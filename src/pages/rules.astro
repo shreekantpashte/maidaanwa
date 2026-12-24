@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Auction rules" index>
+  <main class="wrap page" style="max-width:760px">
+    <h1>Auction rules</h1>
+    <p class="muted" id="which">Standard numbers. An organiser can change them for their auction.</p>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <div class="card panel" id="rules"></div>
+  </main>
+</Base>
+<script>
+  import { DEFAULTS } from '../lib/rules';
+  import { call } from '../lib/supabase';
+  import { $, say, type State } from '../scripts/room';
+  import { showRules } from '../scripts/rules-view';
+  const code = new URLSearchParams(location.search).get('a');
+  if (!code) showRules($('#rules'), DEFAULTS);
+  else call<State | null>('auction_state', { p_code: code }).then((s) => {
+    if (!s) return say('This auction was not found. Check the link.');
+    $('#which').textContent = `For ${s.auction.name}`;
+    showRules($('#rules'), s.auction);
+  }).catch((e) => say(e.message));
+</script>

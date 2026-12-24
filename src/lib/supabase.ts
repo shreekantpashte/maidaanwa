@@ -1,0 +1,19 @@
+import { createClient } from '@supabase/supabase-js';
+
+// Without .env this talks to the practice database on your own computer (npm run mock).
+export const sb = createClient(import.meta.env.PUBLIC_SUPABASE_URL || 'http://localhost:54321', import.meta.env.PUBLIC_SUPABASE_ANON_KEY || 'local');
+
+const FRIENDLY: [string, string][] = [
+  ['teams_name', 'Two teams cannot have the same name'],
+  ['base_prices', 'Points kept for each empty place cannot be more than the lowest base price'],
+  ['max_bid_range', 'The most for one player must be between the highest base price and the points per team'],
+  ['check constraint', 'One of the values is not allowed. Check the numbers and names'],
+  ['not-null', 'Fill in every box'],
+  ['Failed to fetch', 'No connection. Check your internet'],
+];
+
+export async function call<T = any>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw new Error(FRIENDLY.find(([k]) => error.message.includes(k))?.[1] ?? error.message);
+  return data as T;
+}

@@ -1,0 +1,29 @@
+---
+import '../styles/global.css';
+import { BRAND } from '../data/brand';
+interface Props { title: string; description?: string; index?: boolean }
+const { title, description = 'Fair, live player auctions with points for society cricket tournaments.', index = false } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${title} — ${BRAND}`}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="referrer" content="same-origin" />
+    {!index && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+  </head>
+  <body>
+    <header class="nav"><nav class="wrap" aria-label="Main">
+      <a class="logo" href="/"><img src="/icon.svg" width="36" height="36" alt="" />{BRAND}</a>
+      <a href="/rules/">Rules</a>
+      <a href="/organiser/">Organiser</a>
+    </nav></header>
+    <slot />
+  </body>
+</html>

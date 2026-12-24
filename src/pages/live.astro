@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import Room from '../layouts/Room.astro';
+---
+<Base title="Live auction">
+  <main class="wrap page room" id="room">
+    <div class="row" style="justify-content:space-between;margin-bottom:1rem"><h1 id="name">Live auction</h1>
+      <div class="row"><a class="btn btn-ghost btn-sm" id="rules-link" href="/rules/">Rules</a><button type="button" class="btn btn-ghost btn-sm" id="full">Full screen</button></div></div>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <Room />
+  </main>
+</Base>
+<script>
+  import { $, openRoom, say } from '../scripts/room';
+  const code = new URLSearchParams(location.search).get('a');
+  if (!code) say('Open this page from the link the organiser shared.');
+  else {
+    $<HTMLAnchorElement>('#rules-link').href = `/rules/?a=${encodeURIComponent(code)}`;
+    openRoom(code, (s) => { $('#name').textContent = s.auction.name; }, true);
+  }
+  $('#full').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : $('#room').requestFullscreen()).catch(() => {}));
+</script>

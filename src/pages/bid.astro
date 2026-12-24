@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import Room from '../layouts/Room.astro';
+---
+<Base title="Captain's bidding">
+  <main class="wrap page" style="max-width:860px">
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <section id="accept" hidden>
+      <h1 id="hello"></h1>
+      <p>Read the rules, then accept them on the phone you will bid from. The link then works on this phone only.</p>
+      <div class="card panel" id="rules"></div>
+      <button type="button" class="btn btn-primary" id="yes" style="width:100%;margin-top:1rem">I am the captain and I accept these rules</button>
+    </section>
+    <section id="room" hidden>
+      <h1 id="team" style="margin-bottom:1rem"></h1>
+      <Room>
+        <div class="bidbar card">
+          <p id="why" class="num" aria-live="polite"></p>
+          <button type="button" class="btn btn-lime" id="bid" disabled>Wait</button>
+        </div>
+      </Room>
+    </section>
+  </main>
+</Base>
+<script src="../scripts/bid.ts"></script>
+<style is:global>
+  .bidbar { position: sticky; z-index: 5; bottom: .6rem; margin-top: .8rem; padding: .8rem; box-shadow: var(--shadow-lg); }
+  .bidbar p { margin: 0 0 .6rem; font-weight: 650; text-align: center; }
+  #bid { width: 100%; min-height: 68px; font-size: 1.4rem; }
+</style>

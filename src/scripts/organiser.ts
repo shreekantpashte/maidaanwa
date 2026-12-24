@@ -1,0 +1,125 @@
+// Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
+import { sb, call } from '../lib/supabase';
+import { parsePlayers, type NewPlayer } from '../lib/players';
+import { $, chip, esc, ist, openRoom, say, set, type State } from './room';
+
+const code = new URLSearchParams(location.search).get('a');
+let room: ReturnType<typeof openRoom>, links: Record<string, string> = {};
+const errText = (e: unknown) => (e as Error).message;
+
+/** Run one action with its button locked, then show the result. Returns false if it failed. */
+async function act(b: HTMLButtonElement | null, fn: string, args: Record<string, unknown> = {}, done?: string) {
+  if (b) b.disabled = true;
+  try { await call(fn, { p_code: code, ...args }); say(done ?? null, true); await refresh(); return true; }
+  catch (e) { say(errText(e)); return false; }
+  finally { if (b) b.disabled = false; if (room.state) view(room.state); }
+}
+async function refresh() { links = await call('team_links', { p_code: code }); await room.load(); }
+const onForm = (sel: string, fn: (f: HTMLFormElement, d: Record<string, string>, b: HTMLButtonElement) => void) =>
+  $<HTMLFormElement>(sel).addEventListener('submit', (e) => { e.preventDefault(); const f = e.currentTarget as HTMLFormElement; fn(f, Object.fromEntries(new FormData(f)) as Record<string, string>, f.querySelector('button')!); });
+
+let filled = false;
+function view(s: State) {
+  const { auction: a, teams, players, lot } = s, setup = a.status === 'setup', running = ['practice', 'live'].includes(a.status);
+  $('#name').textContent = a.name;
+  $('#setup').hidden = $('#start-box').hidden = !setup;
+  $('#run').hidden = setup;
+  $('#links-box').hidden = a.status === 'finished' || !teams.length;
+  $('#csv').hidden = a.status !== 'finished';
+  if (setup && !filled) {
+    filled = true;
+    for (const i of $('#rules').querySelectorAll('input')) i.value = String((a as any)[i.name] ?? '');
+    // datetime-local has no time zone: show and save India time
+    if (a.event_at) $<HTMLInputElement>('#rules [name=event_at]').value = new Date(Date.parse(a.event_at) + 5.5 * 3600e3).toISOString().slice(0, 16);
+  }
+  $('#count').textContent = players.length ? `(${players.length})` : '';
+  set('#plist', players.map((p) => `<li>${chip(p.grp)}<span class="grow">${esc(p.name)}${p.role ? ` <span class="muted">${esc(p.role)}</span>` : ''}</span><button type="button" class="btn btn-ghost btn-sm" data-rmp="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`).join(''));
+  set('#links', teams.map((t) => `<li><span class="grow"><b>${esc(t.name)}</b> <span class="muted">${esc(t.captain)} · ${t.ready ? 'ready' : 'not accepted yet'}</span></span>
+    ${t.ready ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-copy="${t.id}">Copy link</button><button type="button" class="btn btn-ghost btn-sm" data-wa="${t.id}">WhatsApp</button>`}
+    <button type="button" class="btn btn-ghost btn-sm" data-new="${t.id}">New link</button>${setup ? `<button type="button" class="btn btn-ghost btn-sm" data-rmt="${t.id}" aria-label="Remove ${esc(t.name)}">Remove</button>` : ''}</li>`).join(''));
+
+  const open = lot?.status === 'open', left = players.filter((p) => p.status !== 'placed'), paused = open && lot.paused_left !== null;
+  $('#next').parentElement!.parentElement!.hidden = !running;
+  $<HTMLButtonElement>('#next').disabled = open || (a.status === 'practice' && !left.length);
+  $('#next').textContent = left.length ? (left.every((p) => p.status === 'left') ? 'Draw next player' : 'Next player') : 'Finish auction';
+  $<HTMLButtonElement>('#pause').disabled = !open;
+  $('#pause').textContent = paused ? 'Continue' : 'Pause';
+  $<HTMLButtonElement>('#cancel').disabled = !lot || !['open', 'sold'].includes(lot.status);
+  $('#cancel').textContent = open ? 'Cancel this bidding' : 'Cancel this sale';
+  $('#end').hidden = a.status !== 'practice';
+  $('#for-captain').hidden = !open || paused || lot.next === null;
+  set('#bids', open ? teams.filter((t) => t.id !== lot.team_id && lot.next !== null && (t.max ?? 0) >= lot.next)
+    .map((t) => `<button type="button" class="btn btn-ghost btn-sm" data-bid="${t.id}" data-amt="${lot.next}">${esc(t.name)}: ${lot.next}</button>`).join('') : '');
+}
+
+const linkOf = (id: string) => `${location.origin}/bid/#${links[id]}`;
+const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); say('Link copied', true); } catch { prompt('Copy this link:', text); } };
+
+function manage() {
+  $('#manage').hidden = false;
+  $<HTMLAnchorElement>('#live').href = `/live/?a=${code}`;
+  room = openRoom(code!, view);
+
+  $('#copy-live').addEventListener('click', () => copy(`${location.origin}/live/?a=${code}`));
+  onForm('#rules', (_f, d, b) => act(b, 'save_rules', { p: { ...d, event_at: d.event_at ? d.event_at + ':00+05:30' : null } }, 'Rules saved'));
+  onForm('#team', async (f, d, b) => { if (await act(b, 'add_team', { p_name: d.name, p_captain: d.captain })) f.reset(); });
+  onForm('#add', async (f, d, b) => {
+    const { players, errors } = parsePlayers(d.list);
+    if (errors.length) return say(errors.slice(0, 5).join('. ') + (errors.length > 5 ? `. And ${errors.length - 5} more.` : ''));
+    if (!players.length) return say('Write at least one player');
+    b.disabled = true;
+    try {
+      const n = await call<number>('add_players', { p_code: code, p_players: players as NewPlayer[] });
+      f.reset(); await refresh();
+      say(`${n} players added${n < players.length ? `. ${players.length - n} were already in the list` : ''}`, true);
+    } catch (e) { say(errText(e)); }
+    b.disabled = false;
+  });
+  $('#file').addEventListener('change', async (e) => { const i = e.currentTarget as HTMLInputElement; if (i.files?.[0]) $<HTMLTextAreaElement>('#add textarea').value = await i.files[0].text(); i.value = ''; });
+
+  $('#manage').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-rmp],button[data-rmt],button[data-copy],button[data-wa],button[data-new],button[data-bid]');
+    if (!b) return;
+    const d = b.dataset, s = room.state!, team = (id: string) => s.teams.find((t) => t.id === Number(id))!;
+    if (d.rmp) act(b, 'remove_player', { p_player: Number(d.rmp) });
+    else if (d.rmt && confirm(`Remove ${team(d.rmt).name}?`)) act(b, 'remove_team', { p_team: Number(d.rmt) });
+    else if (d.copy) copy(linkOf(d.copy));
+    else if (d.wa) open(`https://wa.me/?text=${encodeURIComponent(`${s.auction.name}: ${team(d.wa).name}, this is your private bidding link. Open it on the phone you will bid from and accept the rules. Do not forward it.\n${linkOf(d.wa)}`)}`, '_blank', 'noopener');
+    else if (d.new && confirm(`Make a new link for ${team(d.new).name}? The old phone stops working, and everyone sees this in the record.`)) act(b, 'new_link', { p_team: Number(d.new) }, 'New link is ready. Send it to the captain');
+    else if (d.bid) act(b, 'organiser_bid', { p_team: Number(d.bid), p_lot: s.lot!.id, p_amount: Number(d.amt) });
+  });
+
+  const on = (sel: string, fn: (b: HTMLButtonElement) => void) => $(sel).addEventListener('click', () => fn($<HTMLButtonElement>(sel)));
+  on('#practise', (b) => act(b, 'start_auction', { p_practice: true }));
+  on('#go', (b) => confirm('Start the real auction now? Teams, players and rules are locked, and it cannot be run again.') && act(b, 'start_auction', { p_practice: false }));
+  on('#next', (b) => act(b, 'next_player'));
+  on('#pause', (b) => act(b, 'pause_auction', { p_pause: room.state!.lot!.paused_left === null }));
+  on('#end', (b) => confirm('Clear this practice?') && act(b, 'end_practice'));
+  on('#cancel', (b) => { const id = room.state!.lot!.id, reason = prompt('Why? Everyone will see this reason.'); if (reason !== null) act(b, 'cancel_lot', { p_lot: id, p_reason: reason }); });
+  on('#csv', () => {
+    const { teams, players } = room.state!;
+    const cell = (v: unknown) => { let x = String(v ?? ''); if (/^[=+\-@]/.test(x)) x = `'${x}`; return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
+    const rows = [['Team', 'Captain', 'Player', 'Group', 'Role', 'Points'], ...teams.flatMap((t) => players.filter((p) => p.team_id === t.id).map((p) => [t.name, t.captain, p.name, p.grp, p.role, p.price || 'Draw']))];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+    a.download = 'auction-teams.csv'; a.click();
+  });
+  return refresh();
+}
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    $('#signin').hidden = false;
+    $('#google').addEventListener('click', async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } }); if (error) say(error.message); });
+    return;
+  }
+  if (code) return manage();
+  $('#home').hidden = false;
+  $('#out').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+  onForm('#new', async (_f, d) => { try { location.href = `/organiser/?a=${await call<string>('create_auction', { p_name: d.name })}`; } catch (e) { say(errText(e)); } });
+  const mine = await call<{ code: string; name: string; event_at: string | null; status: string }[]>('my_auctions');
+  const label: Record<string, string> = { setup: 'Setting up', practice: 'Practice', live: 'Live', finished: 'Finished' };
+  $('#mine').innerHTML = mine.map((a) => `<li><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${label[a.status]}${a.event_at ? ' · ' + esc(ist(a.event_at, { dateStyle: 'medium' })) : ''}</span></span><a class="btn btn-ghost btn-sm" href="/organiser/?a=${a.code}">Open</a></li>`).join('') || '<li class="muted">No auctions yet.</li>';
+}
+start().catch((e) => say(errText(e)));

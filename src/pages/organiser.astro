@@ -1,0 +1,93 @@
+---
+import Base from '../layouts/Base.astro';
+import Room from '../layouts/Room.astro';
+const nums = [
+  ['purse', 'Points per team'], ['max_bid', 'Most for one player'], ['reserve', 'Points kept per empty place'],
+  ['base_a', 'Base price, Group A'], ['base_b', 'Base price, Group B'], ['base_c', 'Base price, Group C'],
+  ['step_low', 'Bid step'], ['step_from', 'Bigger step from'], ['step_high', 'Bigger bid step'], ['timer', 'Seconds after each bid'],
+];
+---
+<Base title="Organiser">
+  <main class="wrap page">
+    <p class="alert" id="alert" role="alert" hidden></p>
+
+    <section id="signin" hidden>
+      <h1>Run your auction</h1>
+      <p class="muted">Sign in to create an auction. Captains and viewers do not need an account.</p>
+      <button type="button" class="btn btn-primary" id="google">Sign in with Google</button>
+    </section>
+
+    <section id="home" hidden>
+      <div class="row" style="justify-content:space-between"><h1>Your auctions</h1><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
+      <ul class="list" id="mine"></ul>
+      <h2>New auction</h2>
+      <form class="card panel row" id="new"><label class="grow" style="flex:1 1 16rem">Tournament name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form>
+    </section>
+
+    <section id="manage" hidden>
+      <a href="/organiser/">← All auctions</a>
+      <h1 id="name" style="margin:.4rem 0 1rem"></h1>
+      <div class="row" id="share"><a class="btn btn-ghost btn-sm" id="live" target="_blank">Open live screen</a><button type="button" class="btn btn-ghost btn-sm" id="copy-live">Copy live link</button><button type="button" class="btn btn-ghost btn-sm" id="csv" hidden>Download teams (CSV)</button></div>
+
+      <div id="setup" hidden>
+        <h2>1. Rules</h2>
+        <form class="card panel" id="rules">
+          <div class="fields">
+            <label>Tournament name<input name="name" required minlength="3" maxlength="60" /></label>
+            <label>Date and time (India)<input name="event_at" type="datetime-local" /></label>
+            {nums.map(([k, l]) => <label>{l}<input name={k} type="number" inputmode="numeric" min={k === 'step_from' ? 0 : k === 'timer' ? 5 : 1} max={k === 'timer' ? 60 : undefined} required /></label>)}
+          </div>
+          <p class="muted">If you change any number, every captain must accept the rules again and needs to open the link once more.</p>
+          <button class="btn btn-primary">Save rules</button>
+        </form>
+
+        <h2>2. Teams</h2>
+        <form class="card panel row" id="team"><label style="flex:1 1 12rem">Team name<input name="name" required minlength="2" maxlength="40" /></label><label style="flex:1 1 12rem">Captain<input name="captain" required minlength="2" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Add team</button></form>
+
+        <h2>3. Players <span class="muted" id="count"></span></h2>
+        <form class="card panel" id="add">
+          <label>Paste the list from Excel, or type it. One player on each line: name, group, role
+            <textarea name="list" rows="6" placeholder="Amit Rao, A, Batter&#10;Ravi Patil, B, Bowler"></textarea></label>
+          <p class="muted">Do not add the captains. They are already in their own teams.</p>
+          <div class="row"><button class="btn btn-primary">Add players</button><label class="btn btn-ghost btn-sm">Choose a CSV file<input type="file" id="file" accept=".csv,text/csv,text/plain" class="sr-only" /></label></div>
+        </form>
+        <ul class="list" id="plist"></ul>
+      </div>
+
+      <div id="links-box">
+        <h2>Captains' links</h2>
+        <p class="muted">Send each link only to that captain. It locks to the first phone that accepts the rules.</p>
+        <ul class="list" id="links"></ul>
+      </div>
+
+      <div id="start-box" hidden>
+        <h2>4. Start</h2>
+        <div class="card panel"><p style="margin-top:0">Run a practice first. You can clear it and practise again. The real auction can be run only once.</p>
+          <div class="row"><button type="button" class="btn btn-ghost" id="practise">Start practice</button><button type="button" class="btn btn-primary" id="go">Start the real auction</button></div></div>
+      </div>
+
+      <div id="run" hidden>
+        <h2>Auction room</h2>
+        <Room>
+          <div class="card panel" style="margin-top:.8rem">
+            <div class="row">
+              <button type="button" class="btn btn-lime" id="next">Next player</button>
+              <button type="button" class="btn btn-ghost" id="pause">Pause</button>
+              <button type="button" class="btn btn-danger btn-sm" id="cancel">Cancel this sale</button>
+              <button type="button" class="btn btn-danger btn-sm" id="end" hidden>Clear practice</button>
+            </div>
+            <div id="for-captain" hidden>
+              <p class="muted" style="margin:1rem 0 .4rem">Bid for a captain whose phone has failed. It is shown to everyone as entered by organiser.</p>
+              <div class="row" id="bids"></div>
+            </div>
+          </div>
+        </Room>
+      </div>
+    </section>
+  </main>
+</Base>
+<script src="../scripts/organiser.ts"></script>
+<style is:global>
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: .9rem; align-items: end; }
+  .list li { padding: .6rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; flex-wrap: wrap; }
+</style>

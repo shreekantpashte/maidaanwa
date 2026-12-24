@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+const steps = [
+  ['Equal points for every team', 'Points are not real money. The app stops any bid a team cannot afford.'],
+  ['Captains bid from their phones', 'A private link for each captain. No account and no app to install.'],
+  ['Everyone watches live', 'Every bid is recorded with its time, on phones and on the big screen.'],
+];
+---
+<Base title="Live player auctions" index>
+  <main class="wrap page">
+    <section class="hero">
+      <p class="k">For society cricket</p>
+      <h1>A fair player auction, live on every phone.</h1>
+      <p>Teams bid with points, the app picks the next player at random, and no team can spend everything on one star.</p>
+      <div class="row"><a class="btn btn-lime" href="/organiser/">Run an auction</a><a class="btn btn-glass" href="/rules/">Read the rules</a></div>
+    </section>
+    <div class="teams" style="margin-top:1.2rem">{steps.map(([h, p]) => <article class="card team"><h2 style="margin:0 0 .4rem;font-size:1.15rem">{h}</h2><p class="muted" style="margin:0">{p}</p></article>)}</div>
+  </main>
+</Base>
+<style>
+  .hero { padding: clamp(1.6rem, 6vw, 4rem); border-radius: 28px; background: var(--grad); color: #fff; box-shadow: var(--shadow-lg); }
+  .hero h1 { font-size: clamp(2.2rem, 7vw, 4.2rem); max-width: 14ch; }
+  .hero p { max-width: 34rem; font-size: 1.1rem; }
+  .hero .k { color: var(--lime); font-weight: 800; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; }
+</style>

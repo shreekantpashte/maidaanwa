@@ -1,0 +1,110 @@
+// Keeps one auction on screen: loads it, listens for changes, runs the clock. The database decides; this only shows.
+import { sb, call } from '../lib/supabase';
+import type { RuleNumbers } from '../lib/rules';
+
+export type Team = { id: number; name: string; captain: string; ready: boolean; left: number; max: number | null };
+export type Player = { id: number; name: string; grp: string; role: string | null; status: string; team_id: number | null; price: number | null };
+export type Lot = { id: number; player_id: number; round: number; base: number; status: string; team_id: number | null; price: number | null; ends_at: string | null; paused_left: number | null; next: number | null };
+export type State = { now: string; auction: RuleNumbers & { code: string; name: string; event_at: string | null; status: string; places: number | null; a_cap: number | null }; lot: Lot | null; teams: Team[]; players: Player[] };
+type Entry = { id: number; at: string; kind: string; player_id: number | null; team_id: number | null; amount: number | null; by_organiser: boolean; note: string | null };
+
+export const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const chip = (g: string) => `<span class="g g-${esc(g)}">${esc(g)}</span>`;
+export const say = (msg: string | null, good = false) => { const a = $('#alert'); a.hidden = !msg; a.textContent = msg ?? ''; a.classList.toggle('good', good); };
+export const ist = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', ...o });
+/** Redraws only when something changed, so a list is never replaced under someone's finger. */
+export const set = (sel: string, html: string) => { const e = $(sel) as HTMLElement & { was?: string }; if (e.was !== html) { e.was = html; e.innerHTML = html; } };
+
+export function openRoom(code: string, onState: (s: State) => void, watcher = false) {
+  let state: State | null = null, log: Entry[] = [], logStatus = '', offset = 0, busy = false, again = false, settleAt = 0;
+
+  async function load() {
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      do {
+        again = false;
+        const t0 = Date.now();
+        const s = await call<State | null>('auction_state', { p_code: code });
+        if (!s) { say('This auction was not found. Check the link.'); return; }
+        offset = Date.parse(s.now) - (t0 + Date.now()) / 2;       // phone clocks are often wrong; count with the server's
+        if (s.auction.status !== logStatus) { log = []; logStatus = s.auction.status; }  // practice was cleared
+        for (let part: Entry[]; (part = await call<Entry[]>('auction_log', { p_code: code, p_after: log.at(-1)?.id ?? 0 })).length;) { log.push(...part); if (part.length < 1000) break; }
+        state = s;
+        settleAt = 0;
+        if ($('#alert').dataset.net) { delete $('#alert').dataset.net; say(null); }
+        draw(s);
+        onState(s);
+      } while (again);
+    } catch (e) { say((e as Error).message); $('#alert').dataset.net = '1'; }
+    finally { busy = false; }
+  }
+
+  function draw(s: State) {
+    const { auction: a, lot, teams, players } = s;
+    const P = (id: number | null) => players.find((p) => p.id === id), T = (id: number | null) => teams.find((t) => t.id === id)?.name ?? '';
+    $('#practice').hidden = a.status !== 'practice';
+    const p = P(lot?.player_id ?? null);
+    const line = (k: string, who: string, role = '', bid = '') => `<p class="k">${k}</p><p class="who">${who}</p>${role ? `<p class="role">${role}</p>` : ''}${bid ? `<p class="bid">${bid}</p>` : ''}`;
+    let html: string;
+    if (a.status === 'finished') html = line('Auction complete', 'All teams are ready', `${players.length} players in ${teams.length} teams`);
+    else if (!lot || !p) html = line(a.event_at ? esc(ist(a.event_at, { dateStyle: 'full', timeStyle: 'short' })) : 'Starting soon', esc(a.name), `${teams.length} teams · ${players.length} players · ${a.purse} points per team`);
+    else {
+      const role = `${chip(p.grp)} Group ${p.grp}${p.role ? ' · ' + esc(p.role) : ''}`;
+      const top = lot.team_id ? `${esc(T(lot.team_id))} · <b class="num">${lot.price}</b>` : '';
+      html = {
+        open: () => line(lot.paused_left !== null ? 'Paused' : lot.round === 2 ? 'Unsold player, second chance' : 'Bidding now', esc(p.name), role, top || `Base price <b class="num">${lot.base}</b>`),
+        sold: () => line('Sold!', esc(p.name), role, top),
+        unsold: () => line('Unsold', esc(p.name), role, lot.round === 1 ? 'Comes back at the end' : 'Goes to the final draw'),
+        cancelled: () => line('Cancelled', esc(p.name), role, 'This player will come again'),
+        drawn: () => line('Final draw', esc(p.name), role, `Placed in ${esc(T(lot.team_id))}`),
+      }[lot.status]!();
+    }
+    $('#stage').classList.toggle('sold', lot?.status === 'sold' && a.status !== 'finished');
+    set('#st', html);
+    $('#clock').hidden = lot?.status !== 'open';
+
+    set('#teams', teams.map((t) => {
+      const mine = players.filter((x) => x.team_id === t.id);
+      return `<article class="card team${lot?.status === 'open' && lot.team_id === t.id ? ' top' : ''}"><h3>${esc(t.name)}</h3><span class="muted">Captain: ${esc(t.captain)}${a.places === null ? (t.ready ? ' · Rules accepted' : ' · Rules not accepted yet') : ''}</span>
+        <p class="pts num">${t.left} <small class="muted" style="font-size:.9rem">points left</small></p><div class="bar"><i style="width:${(t.left / a.purse) * 100}%"></i></div>
+        ${a.places !== null ? `<span class="muted">${mine.length} of ${a.places} players${t.max !== null ? ` · can bid up to <b>${t.max}</b>` : ''}</span>` : ''}
+        <ul>${mine.map((x) => `<li>${chip(x.grp)}<span>${esc(x.name)}</span><b class="num">${x.price === 0 ? 'Draw' : x.price}</b></li>`).join('')}</ul></article>`;
+    }).join('') || '<p class="muted">No teams yet.</p>');
+
+    const rest = players.filter((x) => x.status !== 'placed' && !(lot?.status === 'open' && x.id === lot.player_id));
+    set('#pool', rest.map((x) => `<span class="chip">${chip(x.grp)}${esc(x.name)}${x.status === 'waiting' ? '' : ' (unsold)'}</span>`).join('') || '<p class="muted">Nobody left.</p>');
+
+    const words = (e: Entry) => {
+      const pl = esc(P(e.player_id)?.name), tm = `<b>${esc(T(e.team_id))}</b>`;
+      return ({
+        rules: `${tm} accepted the rules`, link: `New bidding link made for ${tm}`, start: 'Auction started', finish: 'Auction complete',
+        player: `${pl} comes up. Base price ${e.amount}`, bid: `${tm} bid ${e.amount} for ${pl}${e.by_organiser ? ' <span class="note">(entered by organiser)</span>' : ''}`,
+        sold: `SOLD: ${pl} to ${tm} for ${e.amount}`, unsold: `${pl} unsold`, drawn: `Final draw: ${pl} to ${tm}`, pause: 'Paused by organiser', resume: 'Started again',
+        cancel: `<span class="note">Cancelled: ${pl}${e.team_id ? `, ${tm} at ${e.amount}` : ''}. Reason: ${esc(e.note)}</span>`,
+      } as Record<string, string>)[e.kind] ?? '';
+    };
+    set('#record', log.toReversed().map((e) => `<li class="${e.kind}"><time class="num">${ist(e.at, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</time><span>${words(e)}</span></li>`).join('') || '<li class="muted">Nothing yet.</li>');
+  }
+
+  setInterval(() => {
+    const l = state?.lot;
+    if (!l || l.status !== 'open') return;
+    const left = l.paused_left !== null ? Number(l.paused_left) : (Date.parse(l.ends_at!) - Date.now() - offset) / 1000;
+    const full = state!.auction.timer * (l.team_id ? 1 : 2), c = $('#clock'), text = String(Math.max(0, Math.ceil(left)));
+    if (c.textContent !== text) c.textContent = text;
+    c.style.setProperty('--p', String(Math.max(0, Math.min(100, (left / full) * 100))));
+    c.classList.toggle('low', left <= 5);
+    if (l.paused_left !== null || left > 0) return;
+    // time is over: ask the database to close it. Watchers wait longer, so hundreds of phones don't all ask at once.
+    if (!settleAt) settleAt = Date.now() + (watcher ? 2500 + Math.random() * 3000 : 200);
+    if (Date.now() >= settleAt) { settleAt = Date.now() + 3000; call('settle', { p_code: code }).then(load, () => {}); }
+  }, 200);
+
+  sb.channel('auction-' + code).on('broadcast', { event: 'changed' }, () => setTimeout(load, watcher ? Math.random() * 300 : 0)).subscribe();
+  setInterval(() => { if (!document.hidden) load(); }, watcher ? 5000 : 2000);   // in case a live message is missed
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  load();
+  return { load, get state() { return state; } };
+}
