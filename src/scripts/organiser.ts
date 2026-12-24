@@ -1,5 +1,6 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
-import { sb, call } from '../lib/supabase';
+import { rupees } from '../lib/rules';
+import { sb, call, demoSignIn } from '../lib/supabase';
 import { parsePlayers, type NewPlayer } from '../lib/players';
 import { picture, sameName } from '../lib/pictures';
 import { $, chip, esc, ist, openRoom, pic, say, set, type State } from './room';
@@ -51,7 +52,7 @@ function view(s: State) {
   $('#end').hidden = a.status !== 'practice';
   $('#for-captain').hidden = !open || paused || lot.next === null;
   set('#bids', open ? teams.filter((t) => t.id !== lot.team_id && lot.next !== null && (t.max ?? 0) >= lot.next)
-    .map((t) => `<button type="button" class="btn btn-ghost btn-sm" data-bid="${t.id}" data-amt="${lot.next}">${esc(t.name)}: ${lot.next}</button>`).join('') : '');
+    .map((t) => `<button type="button" class="btn btn-ghost btn-sm" data-bid="${t.id}" data-amt="${lot.next}">${esc(t.name)}: ${rupees(lot.next!)}</button>`).join('') : '');
 }
 
 const linkOf = (id: string) => `${location.origin}/bid/#${links[id]}`;
@@ -123,7 +124,7 @@ function manage() {
   on('#csv', () => {
     const { teams, players } = room.state!;
     const cell = (v: unknown) => { let x = String(v ?? ''); if (/^[=+\-@]/.test(x)) x = `'${x}`; return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
-    const rows = [['Team', 'Captain', 'Player', 'Group', 'Role', 'Points'], ...teams.flatMap((t) => players.filter((p) => p.team_id === t.id).map((p) => [t.name, t.captain, p.name, p.grp, p.role, p.price || 'Draw']))];
+    const rows = [['Team', 'Captain', 'Player', 'Group', 'Role', 'Price (₹ Lakh)'], ...teams.flatMap((t) => players.filter((p) => p.team_id === t.id).map((p) => [t.name, t.captain, p.name, p.grp, p.role, p.price || 'Draw']))];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
     a.download = 'auction-teams.csv'; a.click();
@@ -135,7 +136,8 @@ async function start() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) {
     $('#signin').hidden = false;
-    $('#google').addEventListener('click', async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } }); if (error) say(error.message); });
+    $('#demo-note').hidden = !demoSignIn;
+    $('#google').addEventListener('click', async () => { if (demoSignIn) return demoSignIn(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } }); if (error) say(error.message); });
     return;
   }
   if (code) return manage();
@@ -144,6 +146,6 @@ async function start() {
   onForm('#new', async (_f, d) => { try { location.href = `/organiser/?a=${await call<string>('create_auction', { p_name: d.name })}`; } catch (e) { say(errText(e)); } });
   const mine = await call<{ code: string; name: string; event_at: string | null; status: string }[]>('my_auctions');
   const label: Record<string, string> = { setup: 'Setting up', practice: 'Practice', live: 'Live', finished: 'Finished' };
-  $('#mine').innerHTML = mine.map((a) => `<li><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${label[a.status]}${a.event_at ? ' · ' + esc(ist(a.event_at, { dateStyle: 'medium' })) : ''}</span></span><a class="btn btn-ghost btn-sm" href="/organiser/?a=${a.code}">Open</a></li>`).join('') || '<li class="muted">No auctions yet.</li>';
+  $('#mine').innerHTML = mine.map((a) => `<li><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${label[a.status]}${a.event_at ? ' · ' + esc(ist(a.event_at, { dateStyle: 'medium' })) : ''}</span></span><a class="btn btn-ghost btn-sm" href="/live/?a=${a.code}">Guest view</a><a class="btn btn-ghost btn-sm" href="/organiser/?a=${a.code}">${a.status === 'finished' ? 'See results' : 'Open'}</a></li>`).join('') || '<li class="muted">No auctions yet.</li>';
 }
 start().catch((e) => say(errText(e)));

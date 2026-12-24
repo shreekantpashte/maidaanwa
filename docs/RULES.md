@@ -2,17 +2,17 @@
 
 # Player auction rules
 
-## Points
+## Money
 
-1. Every team gets 1000 points. They are not real money.
-2. Base price: Group A 100, Group B 50, Group C 20.
-3. Each bid goes up by 10 until 200, then by 20.
-4. Points left over are worth nothing after the auction, so use them wisely.
+1. Every team gets ₹1 Cr. It is pretend money for the game, not real money.
+2. Base price: Group A ₹10 Lakh, Group B ₹5 Lakh, Group C ₹2 Lakh.
+3. Each bid goes up by ₹1 Lakh until ₹20 Lakh, then by ₹2 Lakh.
+4. Money left over is worth nothing after the auction, so use it wisely.
 
 ## Limits
 
-1. At most 400 points for one player. The first team to bid 400 gets the player.
-2. 20 points are kept for every empty place, so each team can be completed. Example: a team needs 7 players and buys 2 at 400 each. It has 200 left and 5 to buy, so its next bid cannot be above 120.
+1. At most ₹40 Lakh for one player. The first team to bid ₹40 Lakh gets the player.
+2. ₹2 Lakh is kept for every empty place, so each team can be completed. Example: a team needs 7 players and buys 2 at ₹40 Lakh each. It has ₹20 Lakh left and 5 to buy, so its next bid cannot be above ₹12 Lakh.
 3. The most players a team can buy is the same for all teams. Captains are not counted.
 4. Group A players are shared equally. No single team can buy them all.
 
@@ -25,12 +25,12 @@
 
 ## Unsold players
 
-1. They come back once at the end, starting at 20.
-2. If still unsold, the app places them by a random draw for 0 points, first in the team with the fewest players of that group. Every player gets a team.
+1. They come back once at the end, starting at ₹2 Lakh.
+2. If still unsold, the app places them by a random draw for ₹0, first in the team with the fewest players of that group. Every player gets a team.
 
 ## Transparency
 
-1. Everyone can see every bid, its time and the points each team has left, live. Nobody can change or delete the record in the app.
+1. Everyone can see every bid, its time and the money each team has left, live. Nobody can change or delete the record in the app.
 2. A sale is cancelled only for a mistake, and everyone sees the reason.
 3. If a captain's phone fails, the organiser can bid when the captain asks. It is shown as "entered by organiser".
 4. Each team's link works on one phone only. Making a new link is also shown in the record.
@@ -40,17 +40,17 @@
 
 # खिलाड़ी नीलामी के नियम
 
-## पॉइंट्स
+## रुपये
 
-1. हर टीम को 1000 पॉइंट्स मिलते हैं। ये असली पैसे नहीं हैं।
-2. शुरुआती कीमत: Group A 100, Group B 50, Group C 20।
-3. 200 तक हर बोली 10 से बढ़ती है, उसके बाद 20 से।
-4. बचे हुए पॉइंट्स की नीलामी के बाद कोई कीमत नहीं है, इसलिए उन्हें समझदारी से इस्तेमाल करें।
+1. हर टीम को ₹1 करोड़ मिलते हैं। ये सिर्फ़ खेल के रुपये हैं, असली पैसे नहीं।
+2. शुरुआती कीमत: Group A ₹10 लाख, Group B ₹5 लाख, Group C ₹2 लाख।
+3. ₹20 लाख तक हर बोली ₹1 लाख से बढ़ती है, उसके बाद ₹2 लाख से।
+4. बचे हुए रुपयों की नीलामी के बाद कोई कीमत नहीं है, इसलिए उन्हें समझदारी से इस्तेमाल करें।
 
 ## सीमाएँ
 
-1. एक खिलाड़ी पर ज़्यादा से ज़्यादा 400 पॉइंट्स। जो टीम पहले 400 की बोली लगाती है, खिलाड़ी उसी का।
-2. हर खाली जगह के लिए 20 पॉइंट्स बचे रहते हैं, ताकि हर टीम पूरी बन सके। उदाहरण: 7 खिलाड़ी लेने हैं और 2 खिलाड़ी 400-400 में लिए। 200 बचे, 5 और लेने हैं, तो अगली बोली 120 से ज़्यादा नहीं हो सकती।
+1. एक खिलाड़ी पर ज़्यादा से ज़्यादा ₹40 लाख। जो टीम पहले ₹40 लाख की बोली लगाती है, खिलाड़ी उसी का।
+2. हर खाली जगह के लिए ₹2 लाख बचे रहते हैं, ताकि हर टीम पूरी बन सके। उदाहरण: 7 खिलाड़ी लेने हैं और 2 खिलाड़ी ₹40 लाख प्रति खिलाड़ी में लिए। ₹20 लाख बचे, 5 और लेने हैं, तो अगली बोली ₹12 लाख से ज़्यादा नहीं हो सकती।
 3. सभी टीमों के लिए खिलाड़ियों की अधिकतम संख्या बराबर है। कप्तान इसमें नहीं गिने जाते।
 4. Group A के खिलाड़ी बराबर बाँटे जाते हैं। कोई एक टीम सभी को नहीं खरीद सकती।
 
@@ -63,12 +63,12 @@
 
 ## जो खिलाड़ी नहीं बिके
 
-1. वे अंत में एक बार और आते हैं, कीमत 20 से।
-2. फिर भी न बिकें तो ऐप random draw से, 0 पॉइंट्स में, टीम देता है: पहले वह टीम जिसमें उस Group के सबसे कम खिलाड़ी हों। हर खिलाड़ी को टीम मिलती है।
+1. वे अंत में एक बार और आते हैं, कीमत ₹2 लाख से।
+2. फिर भी न बिकें तो ऐप random draw से, ₹0 में, टीम देता है: पहले वह टीम जिसमें उस Group के सबसे कम खिलाड़ी हों। हर खिलाड़ी को टीम मिलती है।
 
 ## पारदर्शिता
 
-1. हर बोली, उसका समय और हर टीम के बचे पॉइंट्स सबको लाइव दिखते हैं। ऐप में कोई रिकॉर्ड बदल या मिटा नहीं सकता।
+1. हर बोली, उसका समय और हर टीम के बचे रुपये सबको लाइव दिखते हैं। ऐप में कोई रिकॉर्ड बदल या मिटा नहीं सकता।
 2. बिक्री सिर्फ़ गलती होने पर रद्द होती है, और कारण सबको दिखता है।
 3. कप्तान का फ़ोन न चले तो आयोजक उसके कहने पर बोली लगा सकता है। वह "आयोजक ने लगाई" लिखकर दिखती है।
 4. हर टीम का लिंक सिर्फ़ एक फ़ोन पर चलता है। नया लिंक बनाना भी रिकॉर्ड में दिखता है।
@@ -78,17 +78,17 @@
 
 # खेळाडू लिलावाचे नियम
 
-## पॉइंट्स
+## रुपये
 
-1. प्रत्येक टीमला 1000 पॉइंट्स मिळतात. हे खरे पैसे नाहीत.
-2. सुरुवातीची किंमत: Group A 100, Group B 50, Group C 20.
-3. 200 पर्यंत प्रत्येक बोली 10 ने वाढते, त्यानंतर 20 ने.
-4. उरलेल्या पॉइंट्सना लिलावानंतर काही किंमत नाही, म्हणून ते विचार करून वापरा.
+1. प्रत्येक टीमला ₹1 कोटी मिळतात. हे फक्त खेळातले रुपये आहेत, खरे पैसे नाहीत.
+2. सुरुवातीची किंमत: Group A ₹10 लाख, Group B ₹5 लाख, Group C ₹2 लाख.
+3. ₹20 लाख पर्यंत प्रत्येक बोली ₹1 लाख ने वाढते, त्यानंतर ₹2 लाख ने.
+4. उरलेल्या रुपयांना लिलावानंतर काही किंमत नाही, म्हणून ते विचार करून वापरा.
 
 ## मर्यादा
 
-1. एका खेळाडूवर जास्तीत जास्त 400 पॉइंट्स. जी टीम आधी 400 ची बोली लावते, खेळाडू तिचाच.
-2. प्रत्येक रिकाम्या जागेसाठी 20 पॉइंट्स राखून ठेवले जातात, म्हणजे प्रत्येक टीम पूर्ण होईल. उदाहरण: 7 खेळाडू घ्यायचे आहेत आणि 2 खेळाडू प्रत्येकी 400 ला घेतले. 200 उरले, अजून 5 घ्यायचे आहेत, म्हणून पुढची बोली 120 पेक्षा जास्त असू शकत नाही.
+1. एका खेळाडूवर जास्तीत जास्त ₹40 लाख. जी टीम आधी ₹40 लाख ची बोली लावते, खेळाडू तिचाच.
+2. प्रत्येक रिकाम्या जागेसाठी ₹2 लाख राखून ठेवले जातात, म्हणजे प्रत्येक टीम पूर्ण होईल. उदाहरण: 7 खेळाडू घ्यायचे आहेत आणि 2 खेळाडू प्रत्येकी ₹40 लाख ला घेतले. ₹20 लाख उरले, अजून 5 घ्यायचे आहेत, म्हणून पुढची बोली ₹12 लाख पेक्षा जास्त असू शकत नाही.
 3. सर्व टीमसाठी खेळाडूंची कमाल संख्या समान आहे. कर्णधार यात मोजले जात नाहीत.
 4. Group A चे खेळाडू समान वाटले जातात. एकच टीम सगळ्यांना विकत घेऊ शकत नाही.
 
@@ -101,12 +101,12 @@
 
 ## न विकले गेलेले खेळाडू
 
-1. ते शेवटी आणखी एकदा येतात, किंमत 20 पासून.
-2. तरीही विकले गेले नाहीत तर ॲप random draw ने, 0 पॉइंट्समध्ये, टीम देते: आधी ती टीम जिच्याकडे त्या Group चे सर्वात कमी खेळाडू आहेत. प्रत्येक खेळाडूला टीम मिळते.
+1. ते शेवटी आणखी एकदा येतात, किंमत ₹2 लाख पासून.
+2. तरीही विकले गेले नाहीत तर ॲप random draw ने, ₹0 मध्ये, टीम देते: आधी ती टीम जिच्याकडे त्या Group चे सर्वात कमी खेळाडू आहेत. प्रत्येक खेळाडूला टीम मिळते.
 
 ## पारदर्शकता
 
-1. प्रत्येक बोली, तिची वेळ आणि प्रत्येक टीमचे उरलेले पॉइंट्स सर्वांना लाइव्ह दिसतात. ॲपमध्ये कोणीही नोंद बदलू किंवा पुसू शकत नाही.
+1. प्रत्येक बोली, तिची वेळ आणि प्रत्येक टीमचे उरलेले रुपये सर्वांना लाइव्ह दिसतात. ॲपमध्ये कोणीही नोंद बदलू किंवा पुसू शकत नाही.
 2. विक्री फक्त चूक झाल्यास रद्द होते, आणि कारण सर्वांना दिसते.
 3. कर्णधाराचा फोन चालला नाही तर आयोजक त्याच्या सांगण्यावरून बोली लावू शकतो. ती "आयोजकाने लावली" अशी दिसते.
 4. प्रत्येक टीमची लिंक फक्त एकाच फोनवर चालते. नवीन लिंक बनवणेही नोंदीत दिसते.

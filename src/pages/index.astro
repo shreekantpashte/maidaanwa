@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 const steps = [
-  ['Equal points for every team', 'Points are not real money. The app stops any bid a team cannot afford.'],
+  ['Equal money for every team', 'Every team starts with the same pretend rupees, up to ₹1 Cr. The app stops any bid a team cannot afford.'],
   ['Captains bid from their phones', 'A private link for each captain. No account and no app to install.'],
   ['Everyone watches live', 'Every bid is recorded with its time, on phones and on the big screen.'],
 ];
@@ -11,8 +11,8 @@ const steps = [
     <section class="hero">
       <p class="k">For society cricket</p>
       <h1>A fair player auction, live on every phone.</h1>
-      <p>Teams bid with points, the app picks the next player at random, and no team can spend everything on one star.</p>
-      <div class="row"><a class="btn btn-lime" href="/organiser/">Run an auction</a><a class="btn btn-glass" href="/rules/">Read the rules</a></div>
+      <p>Teams bid with pretend rupees, the app picks the next player at random, and no team can spend everything on one star.</p>
+      <div class="row"><a class="btn btn-lime" href="/organiser/">Run an auction</a><a class="btn btn-glass" href="/live/">Watch as a guest</a><a class="btn btn-glass" href="/rules/">Read the rules</a></div>
     </section>
     <div class="teams" style="margin-top:1.2rem">{steps.map(([h, p]) => <article class="card team"><h2 style="margin:0 0 .4rem;font-size:1.15rem">{h}</h2><p class="muted" style="margin:0">{p}</p></article>)}</div>
   </main>

@@ -1,11 +1,11 @@
 # Boli Auction (temporary name)
 
-Live player auctions with points for society cricket. Organisers sign in with Google; captains bid from a private link; everyone watches live.
+Live player auctions in pretend rupees for society cricket. Organisers sign in with Google; captains bid from a private link; everyone watches live.
 
 | Document | For |
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | What we are building, prices, what comes next |
-| [docs/Auction-Guide.pdf](docs/Auction-Guide.pdf) | Guide with pictures for organiser, captains and viewers (made from `docs/guide/guide.html`) |
+| [docs/Auction-Guide-Rupees.pdf](docs/Auction-Guide-Rupees.pdf) | Guide with pictures for organiser, captains and viewers (made from `docs/guide/guide.html`) |
 | [docs/RULES.md](docs/RULES.md) | Auction rules in English, Hindi and Marathi, to share with captains |
 | [docs/SETUP.md](docs/SETUP.md) | New Supabase, Google sign-in, GitHub and Vercel, step by step |
 | [docs/AUCTION-DAY.md](docs/AUCTION-DAY.md) | Checklist for the practice and the auction day |
@@ -13,7 +13,7 @@ Live player auctions with points for society cricket. Organisers sign in with Go
 ## Run it on your computer
 
 `npm install`, then `npm run mock` (practice database, no Supabase needed) and `npm run dev` in a second terminal.
-`npm run demo` instead of `mock` opens a ready IPL-style auction: you run it and are captain of Mumbai Indians, the computer bids for the other teams. Open `/organiser/?a=ipldemo` and `/live/?a=ipldemo`. Photo credits: [tests/demo/CREDITS.md](tests/demo/CREDITS.md).
+`npm run demo` instead of `mock` opens a ready IPL-style auction: you run it and are captain of Mumbai Indians, the computer bids for the other teams. Open `/organiser/` (the sign-in button works with one click) and `/live/?a=ipldemo` (guest view). Photo credits: [tests/demo/CREDITS.md](tests/demo/CREDITS.md).
 `npm test` checks the auction rules. `npm run rules` rewrites docs/RULES.md after changing `src/lib/rules.ts`.
 
 ## How it is built

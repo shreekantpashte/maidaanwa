@@ -2,9 +2,9 @@
 import Base from '../layouts/Base.astro';
 import Room from '../layouts/Room.astro';
 const nums = [
-  ['purse', 'Points per team'], ['max_bid', 'Most for one player'], ['reserve', 'Points kept per empty place'],
-  ['base_a', 'Base price, Group A'], ['base_b', 'Base price, Group B'], ['base_c', 'Base price, Group C'],
-  ['step_low', 'Bid step'], ['step_from', 'Bigger step from'], ['step_high', 'Bigger bid step'], ['timer', 'Seconds after each bid'],
+  ['purse', '₹ Lakh per team (100 = 1 Cr)'], ['max_bid', 'Most for one player, ₹ Lakh'], ['reserve', '₹ Lakh kept per empty place'],
+  ['base_a', 'Base price A, ₹ Lakh'], ['base_b', 'Base price B, ₹ Lakh'], ['base_c', 'Base price C, ₹ Lakh'],
+  ['step_low', 'Bid step, ₹ Lakh'], ['step_from', 'Bigger step from, ₹ Lakh'], ['step_high', 'Bigger bid step, ₹ Lakh'], ['timer', 'Seconds after each bid'],
 ];
 ---
 <Base title="Organiser">
@@ -13,8 +13,9 @@ const nums = [
 
     <section id="signin" hidden>
       <h1>Run your auction</h1>
-      <p class="muted">Sign in to create an auction. Captains and viewers do not need an account.</p>
+      <p class="muted">Sign in to create an auction and to see your auctions and results. Captains and guests do not need an account.</p>
       <button type="button" class="btn btn-primary" id="google">Sign in with Google</button>
+      <p class="practice" id="demo-note" hidden>DEMO: this button signs in a test organiser. On the real website, Google's own sign-in page opens here.</p>
     </section>
 
     <section id="home" hidden>
@@ -35,7 +36,7 @@ const nums = [
           <div class="fields">
             <label>Tournament name<input name="name" required minlength="3" maxlength="60" /></label>
             <label>Date and time (India)<input name="event_at" type="datetime-local" /></label>
-            {nums.map(([k, l]) => <label>{l}<input name={k} type="number" inputmode="numeric" min={k === 'step_from' ? 0 : k === 'timer' ? 5 : 1} max={k === 'timer' ? 60 : undefined} required /></label>)}
+            {nums.map(([k, l]) => <label>{l}<input name={k} type="number" inputmode="numeric" min={k === 'step_from' ? 0 : k === 'timer' ? 5 : k === 'purse' ? 10 : 1} max={k === 'timer' ? 60 : k === 'purse' ? 100 : undefined} required /></label>)}
           </div>
           <p class="muted">If you change any number, every captain must accept the rules again and needs to open the link once more.</p>
           <button class="btn btn-primary">Save rules</button>

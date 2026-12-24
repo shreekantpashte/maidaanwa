@@ -42,4 +42,4 @@ Supabase → **Authentication → URL Configuration**:
 
 ## On your own computer, without any account
 
-Run `npm run demo` in one window and `npm run dev` in a second one, both without a `.env` file. Open the address that `npm run dev` shows and add `/organiser/?a=ipldemo`. No login is needed.
+Run `npm run demo` in one window and `npm run dev` in a second one, both without a `.env` file. Open the address that `npm run dev` shows and add `/organiser/`. The sign-in button works with one click, without a Google account.

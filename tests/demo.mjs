@@ -9,9 +9,10 @@ const PLAYERS = {
   C: { 'Ruturaj Gaikwad': 'Batter', 'Yashasvi Jaiswal': 'Batter', 'Arshdeep Singh': 'Bowler', 'Shivam Dube': 'All-rounder', 'Tilak Varma': 'Batter', 'Washington Sundar': 'All-rounder', 'Bhuvneshwar Kumar': 'Bowler', 'Trent Boult': 'Bowler' },
 };
 
-export async function demo(db, rpc, fast) {
-  const p_code = 'ipldemo', org = (fn, args) => rpc(ORG, fn, { p_code, ...args }), state = () => rpc(null, 'auction_state', { p_code });
-  const made = await rpc(ORG, 'create_auction', { p_name: 'IPL Style Demo Auction' });
+const MOST = { A: 33, B: 20, C: 9 };                   // about the most a team pays, in lakhs
+async function make(db, rpc, p_code, p_name) {
+  const org = (fn, args) => rpc(ORG, fn, { p_code, ...args }), state = () => rpc(null, 'auction_state', { p_code });
+  const made = await rpc(ORG, 'create_auction', { p_name });
   await db.query('update auctions set code = $1 where code = $2', [p_code, made]);
   for (const [p_name, p_captain] of TEAMS) await org('add_team', { p_name, p_captain });
   await org('add_players', { p_players: Object.entries(PLAYERS).flatMap(([grp, list]) => Object.entries(list).map(([name, role]) => ({ name, grp, role }))) });
@@ -24,19 +25,36 @@ export async function demo(db, rpc, fast) {
   }
 
   const keys = {}, want = {};                          // want: what a team would pay for the player on the stage
-  const MOST = { A: 330, B: 200, C: 90 };
+  // One bid or one accepted link per call. false = nobody wants to bid more.
+  const step = async (skip) => {
+    const now = await state(), l = now.lot, bots = now.teams.slice(skip);
+    if (bots.some((t) => !t.ready)) {
+      const links = await org('team_links');           // also after a new link
+      for (const t of bots) if (!t.ready) keys[t.id] = await rpc(null, 'accept_rules', { p_token: links[t.id] });
+    }
+    if (l?.status !== 'open' || l.paused_left !== null) return true;
+    const most = MOST[now.players.find((p) => p.id === l.player_id).grp];
+    const can = bots.filter((t) => t.id !== l.team_id && l.next !== null && l.next <= Math.min(t.max, want[l.id + '-' + t.id] ??= most * (.2 + Math.random() * .8)));
+    if (!can.length) return false;
+    await rpc(null, 'place_bid', { p_key: keys[can[Math.floor(Math.random() * can.length)].id], p_lot: l.id, p_amount: l.next });
+    return true;
+  };
+  const timeUp = async () => { await db.query(`update lots set ends_at = clock_timestamp() where status = 'open' and paused_left is null and auction_id = (select id from auctions where code = $1)`, [p_code]); await rpc(null, 'settle', { p_code }); };
+  return { org, state, step, timeUp };
+}
+
+export async function demo(db, rpc, fast) {
+  const old = await make(db, rpc, 'iplresult', 'IPL Style Demo: finished');
+  await old.step(0);
+  await old.org('start_auction', { p_practice: false });
+  while (await old.org('next_player'), (await old.state()).auction.status !== 'finished') { while ((await old.state()).lot.status === 'open') if (!await old.step(0)) await old.timeUp(); }
+
+  const { step, timeUp } = await make(db, rpc, 'ipldemo', 'IPL Style Demo Auction');
   (async function play() {
     try {
-      const now = await state(), l = now.lot, bots = fast ? now.teams : now.teams.slice(1), links = await org('team_links');
-      for (const t of bots) if (!t.ready) keys[t.id] = await rpc(null, 'accept_rules', { p_token: links[t.id] });   // also after a new link
-      if (l?.status === 'open' && l.paused_left === null) {
-        const most = MOST[now.players.find((p) => p.id === l.player_id).grp];
-        const can = bots.filter((t) => t.id !== l.team_id && l.next !== null && l.next <= Math.min(t.max, want[l.id + '-' + t.id] ??= most * (.2 + Math.random() * .8)));
-        if (can.length) await rpc(null, 'place_bid', { p_key: keys[can[Math.floor(Math.random() * can.length)].id], p_lot: l.id, p_amount: l.next });
-        else if (fast) { await db.exec(`update lots set ends_at = clock_timestamp() where status = 'open' and paused_left is null`); await rpc(null, 'settle', { p_code }); }
-      }
+      if (!await step(fast ? 0 : 1) && fast) await timeUp();
     } catch (e) { if (!/first|paused|not running/.test(e.message)) console.log('Demo captain:', e.message); }   // somebody was quicker
     setTimeout(play, fast ? 50 : 1200 + Math.random() * 1500);
   })();
-  console.log('Demo is ready. Run "npm run dev" in a second window, then open /organiser/?a=ipldemo and /live/?a=ipldemo');
+  console.log('Demo is ready. Run "npm run dev" in a second window, then open /organiser/ (sign in with one click) and /live/?a=ipldemo (guest)');
 }

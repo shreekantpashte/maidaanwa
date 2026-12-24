@@ -15,7 +15,7 @@ If you change any rule number, every captain has to accept the rules again.
 
 ## One hour before
 
-- [ ] Laptop on the big screen: open the live link → **Full screen**.
+- [ ] Laptop on the big screen: open the live link → **Full screen** → **Tap for sound**. Keep the sound off on the captains' phones.
 - [ ] Organiser on a second laptop or phone. The organiser should not be a team captain.
 - [ ] All captains show **ready**. Wi-Fi works, and one phone has a mobile hotspot ready.
 - [ ] Phones charged, screen lock off.
@@ -23,16 +23,16 @@ If you change any rule number, every captain has to accept the rules again.
 
 ## During
 
-1. Read the main rules aloud: points, limit for one player, clock, "a bid cannot be taken back".
+1. Read the main rules aloud: money per team, limit for one player, clock, "a bid cannot be taken back".
 2. **Start the real auction**, then **Next player** for each player. The app chooses who comes.
 3. Announce the name, group and role. Announce the price as it goes up.
-4. Take a short break after Group A and Group B, so captains can count their points. Do not press **Next player** until everyone is ready.
+4. Take a short break after Group A and Group B, so captains can count their money. Do not press **Next player** until everyone is ready.
 
 | Problem | Do this |
 |---|---|
 | A captain's internet fails | **Pause** → fix it, or bid for them with the team buttons after **Continue**. It shows "entered by organiser". |
 | A captain changes phone | **New link** → send it → they accept the rules again. |
-| A real mistake | **Cancel this sale** → write the reason. The player comes again and the points return. |
+| A real mistake | **Cancel this sale** → write the reason. The player comes again and the money returns. |
 | The website does not open for anyone | Stop, note the time, and use the lucky draw. Do not continue on paper. |
 
 ## After

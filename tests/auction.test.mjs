@@ -38,8 +38,9 @@ for (const f of ['do_bid', 'close_lot', 'own', 'own_setup', 'team_max']) ok(!(aw
   ok(!JSON.stringify(await state(code)).includes(keys[t1]) && !JSON.stringify(await rpc(ORG, 'team_links', { p_code: code })).includes(keys[t1]), 'bidding key is never shown');
   ok(await rpc(ORG, 'add_players', { p_code: code, p_players: [{ name: ' player 1 ', grp: 'A' }] }) === 0, 'same name is skipped');
   await no(rpc(ORG, 'add_players', { p_code: code, p_players: [{ name: 'Bad group', grp: 'Z' }] }), 'players_grp_check');
-  await no(rpc(ORG, 'save_rules', { p_code: code, p: { max_bid: 2000 } }), 'max_bid_range');
-  await no(rpc(null, 'place_bid', { p_key: keys[t1], p_lot: 1, p_amount: 100 }), 'not running');
+  await no(rpc(ORG, 'save_rules', { p_code: code, p: { max_bid: 200 } }), 'max_bid_range');
+  await no(rpc(ORG, 'save_rules', { p_code: code, p: { purse: 101 } }), 'purse_check');
+  await no(rpc(null, 'place_bid', { p_key: keys[t1], p_lot: 1, p_amount: 10 }), 'not running');
 
   // pictures: owner only, real images only, and never inside the state that every phone asks for again and again
   const PIC = 'data:image/jpeg;base64,/9j/4AAQ', set = (uid, pic, kind = 'team', id = t1) => rpc(uid, 'set_picture', { p_code: code, p_kind: kind, p_id: id, p_pic: pic });
@@ -61,9 +62,9 @@ for (const f of ['do_bid', 'close_lot', 'own', 'own_setup', 'team_max']) ok(!(aw
   const extra = await setup(2, 'AB');
   await rpc(ORG, 'save_rules', { p_code: extra.code, p: { timer: 20 } });
   await no(rpc(ORG, 'start_auction', { p_code: extra.code, p_practice: false }), 'accept the rules');
-  await rpc(ORG, 'save_rules', { p_code: extra.code, p: { purse: 100, max_bid: 100, reserve: 50 , base_c: 50 } });
+  await rpc(ORG, 'save_rules', { p_code: extra.code, p: { purse: 10, max_bid: 10, reserve: 5, base_c: 5 } });
   await rpc(ORG, 'add_players', { p_code: extra.code, p_players: [1, 2, 3, 4].map((i) => ({ name: 'Extra ' + i, grp: 'C' })) });
-  await no(rpc(ORG, 'start_auction', { p_code: extra.code, p_practice: true }), 'more points');
+  await no(rpc(ORG, 'start_auction', { p_code: extra.code, p_practice: true }), 'more money');
 
   // ── practice, then the real one
   await rpc(ORG, 'start_auction', { p_code: code, p_practice: true });
@@ -81,44 +82,44 @@ for (const f of ['do_bid', 'close_lot', 'own', 'own_setup', 'team_max']) ok(!(aw
   await rpc(ORG, 'next_player', { p_code: code });
   s = await state(code);
   const lot = s.lot.id, bid = (t, amt, l = lot) => rpc(null, 'place_bid', { p_key: keys[t], p_lot: l, p_amount: amt });
-  ok(s.players.find((p) => p.id === s.lot.player_id).grp === 'A' && s.lot.next === 100, 'Group A first, base 100');
-  ok(s.teams[0].max === 400, 'first maximum 400');
+  ok(s.players.find((p) => p.id === s.lot.player_id).grp === 'A' && s.lot.next === 10, 'Group A first, base 10');
+  ok(s.teams[0].max === 40, 'first maximum 40');
   await no(rpc(ORG, 'next_player', { p_code: code }), 'Finish the current');
-  await bid(t1, 100);
-  await no(bid(t1, 110), 'already have the highest');
-  await no(bid(t2, 100), 'Another team bid first');
-  await no(bid(t2, 400), 'Another team bid first');
-  let amt = 100;
-  for (let i = 0; amt < 400; i++) { amt = (await state(code)).lot.next; await bid(i % 2 ? t1 : t2, amt); }
-  ok((await state(code)).lot.next === null, 'nothing above 400');
+  await bid(t1, 10);
+  await no(bid(t1, 11), 'already have the highest');
+  await no(bid(t2, 10), 'Another team bid first');
+  await no(bid(t2, 40), 'Another team bid first');
+  let amt = 10;
+  for (let i = 0; amt < 40; i++) { amt = (await state(code)).lot.next; await bid(i % 2 ? t1 : t2, amt); }
+  ok((await state(code)).lot.next === null, 'nothing above 40');
   await rpc(ORG, 'pause_auction', { p_code: code, p_pause: true });
-  await no(bid(t3, 400), 'paused');
+  await no(bid(t3, 40), 'paused');
   await timeUp(); await rpc(null, 'settle', { p_code: code });
   ok((await state(code)).lot.status === 'open', 'a paused player is not sold');
   await rpc(ORG, 'pause_auction', { p_code: code, p_pause: false });
   await rpc(null, 'settle', { p_code: code });
   ok((await state(code)).lot.status === 'open', 'settle does nothing before time');
   await timeUp();
-  await bid(t3, 400);                                    // late: must not count, and must not undo the sale
+  await bid(t3, 40);                                    // late: must not count, and must not undo the sale
   s = await state(code);
   const winner = s.lot.team_id;
-  ok(s.lot.status === 'sold' && winner !== t3 && s.teams.find((t) => t.id === winner).left === 600, 'late bid ignored, sold for 400');
+  ok(s.lot.status === 'sold' && winner !== t3 && s.teams.find((t) => t.id === winner).left === 60, 'late bid ignored, sold for 40');
 
-  // ── the 120-point example from the rules: two at 400, 5 more to buy, 200 left
-  await db.exec(`update players set team_id = ${t3}, price = 400, status = 'placed' where id in (select id from players where auction_id = (select id from auctions where code = '${code}') and grp = 'A' and status = 'waiting' limit 2)`);
+  // ── the ₹12 Lakh example from the rules: two at 40, 5 more to buy, 20 left
+  await db.exec(`update players set team_id = ${t3}, price = 40, status = 'placed' where id in (select id from players where auction_id = (select id from auctions where code = '${code}') and grp = 'A' and status = 'waiting' limit 2)`);
   await rpc(ORG, 'next_player', { p_code: code });
   s = await state(code);
   ok(s.teams.find((t) => t.id === t3).max === 0, 'two Group A players already: cannot bid on a third');
-  ok((await db.query(`select team_max(a, ${t3}, 'B') m from auctions a where code = '${code}'`)).rows[0].m === 120, 'maximum is 120');
+  ok((await db.query(`select team_max(a, ${t3}, 'B') m from auctions a where code = '${code}'`)).rows[0].m === 12, 'maximum is 12');
 
   // ── cancel, organiser bid, new link
-  await rpc(ORG, 'organiser_bid', { p_code: code, p_team: t1, p_lot: s.lot.id, p_amount: 100 });
+  await rpc(ORG, 'organiser_bid', { p_code: code, p_team: t1, p_lot: s.lot.id, p_amount: 10 });
   await no(rpc(ORG, 'cancel_lot', { p_code: code, p_lot: s.lot.id, p_reason: ' ' }), 'reason');
   await rpc(ORG, 'cancel_lot', { p_code: code, p_lot: lot, p_reason: 'Wrong player called' });
   s = await state(code);
-  ok(s.teams.find((t) => t.id === winner).left === 1000 && s.players.filter((p) => p.status === 'waiting').length === 26, 'cancelled sale returns points and player');
+  ok(s.teams.find((t) => t.id === winner).left === 100 && s.players.filter((p) => p.status === 'waiting').length === 26, 'cancelled sale returns money and player');
   await rpc(ORG, 'new_link', { p_code: code, p_team: t2 });
-  await no(rpc(null, 'place_bid', { p_key: keys[t2], p_lot: s.lot.id, p_amount: 110 }), 'can no longer bid');
+  await no(rpc(null, 'place_bid', { p_key: keys[t2], p_lot: s.lot.id, p_amount: 11 }), 'can no longer bid');
   const log = await rpc(null, 'auction_log', { p_code: code });
   ok(log.some((g) => g.kind === 'cancel' && g.note === 'Wrong player called') && log.some((g) => g.kind === 'bid' && g.by_organiser) && log.some((g) => g.kind === 'link'), 'record shows cancel, organiser bid, new link');
   ok((await rpc(null, 'auction_log', { p_code: code, p_after: log.at(-1).id })).length === 0, 'only new entries are sent');

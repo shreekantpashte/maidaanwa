@@ -1,6 +1,6 @@
 -- Player auction: run ONCE in a NEW, empty Supabase project (SQL Editor → paste → Run).
 -- Browsers cannot read or write any table. They can only call the functions granted at the bottom,
--- so every rule (points, limits, timer, random order) is decided here and not on anyone's phone.
+-- so every rule (money, limits, timer, random order) is decided here and not on anyone's phone.
 
 -- Photos and logos: small pictures made by the organiser's browser. Only plain base64 images, so nothing else can be stored.
 create domain picture as text check (length(value) <= 40000 and value ~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$');
@@ -12,15 +12,16 @@ create table auctions (
   name       text not null check (length(trim(name)) between 3 and 60),
   event_at   timestamptz,
   status     text not null default 'setup' check (status in ('setup','practice','live','finished')),
-  purse      int not null default 1000 check (purse between 100 and 10000000),
-  max_bid    int not null default 400,                 -- most points for one player
-  reserve    int not null default 20 check (reserve > 0),  -- kept for each empty place; also the round 2 base price
-  base_a     int not null default 100,
-  base_b     int not null default 50,
-  base_c     int not null default 20,
-  step_low   int not null default 10 check (step_low > 0),
-  step_from  int not null default 200 check (step_from >= 0),
-  step_high  int not null default 20 check (step_high > 0),
+  -- all amounts are whole lakhs of pretend rupees; 100 = 1 crore
+  purse      int not null default 100 check (purse between 10 and 100),
+  max_bid    int not null default 40,                  -- most for one player
+  reserve    int not null default 2 check (reserve > 0),   -- kept for each empty place; also the round 2 base price
+  base_a     int not null default 10,
+  base_b     int not null default 5,
+  base_c     int not null default 2,
+  step_low   int not null default 1 check (step_low > 0),
+  step_from  int not null default 20 check (step_from >= 0),
+  step_high  int not null default 2 check (step_high > 0),
   timer      int not null default 15 check (timer between 5 and 60),  -- seconds after each bid; the first bid gets double
   places     int,                                      -- players each team can buy; fixed at start
   a_cap      int,                                      -- Group A players each team can buy; fixed at start
@@ -130,7 +131,7 @@ create function next_amount(a auctions, l lots) returns int language sql immutab
 $$;
 
 -- The most a team may bid for a player of this group: never above the limit for one player, and always
--- leaving `reserve` points for every other place it still has to fill. 0 = it cannot bid at all.
+-- leaving `reserve` for every other place it still has to fill. 0 = it cannot bid at all.
 create function team_max(a auctions, p_team bigint, g text) returns int language sql stable security definer set search_path = public as $$
   select case when count(*) >= a.places then 0
               when g = 'A' and count(*) filter (where grp = 'A') >= a.a_cap then 0
@@ -330,7 +331,7 @@ begin
   if nt < 2 then raise exception 'Add at least 2 teams'; end if;
   if np < nt then raise exception 'Add at least one player for each team'; end if;
   pl := ceil(np::numeric / nt);
-  if a.purse < a.reserve * pl then raise exception 'Give each team more points: % players each need at least % points', pl, a.reserve * pl; end if;
+  if a.purse < a.reserve * pl then raise exception 'Give each team more money: % players each need at least ₹% Lakh', pl, a.reserve * pl; end if;
   if not p_practice and exists (select 1 from teams where auction_id = a.id and rules_at is null) then
     raise exception 'Every captain must accept the rules first';
   end if;

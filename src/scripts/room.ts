@@ -1,6 +1,7 @@
 // Keeps one auction on screen: loads it, listens for changes, runs the clock. The database decides; this only shows.
 import { sb, call } from '../lib/supabase';
-import type { RuleNumbers } from '../lib/rules';
+import { rupees, type RuleNumbers } from '../lib/rules';
+import { play, soundButton } from './sound';
 
 export type Team = { id: number; name: string; captain: string; ready: boolean; left: number; max: number | null };
 export type Player = { id: number; name: string; grp: string; role: string | null; status: string; team_id: number | null; price: number | null };
@@ -42,6 +43,7 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
           for (const url of [...Object.values(pics.teams), ...Object.values(pics.players)]) setTimeout(() => URL.revokeObjectURL(url), 5000);
           pics = p; picsAt = s.auction.pics;
         }
+        if (state) announce(state.lot, s.lot);
         state = s;
         settleAt = 0;
         if ($('#alert').dataset.net) { delete $('#alert').dataset.net; say(null); }
@@ -52,6 +54,13 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
     finally { busy = false; }
   }
 
+  function announce(old: Lot | null, l: Lot | null) {
+    if (!l || (old?.id === l.id && old.status === l.status && old.price === l.price)) return;
+    if (l.status === 'sold' || l.status === 'drawn') play('sold');
+    else if (l.status === 'unsold') play('unsold');
+    else if (l.status === 'open' && l.price !== null) play('bid');
+  }
+
   function draw(s: State) {
     const { auction: a, lot, teams, players } = s;
     const P = (id: number | null) => players.find((p) => p.id === id), T = (id: number | null) => teams.find((t) => t.id === id)?.name ?? '';
@@ -60,12 +69,12 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
     const line = (k: string, who: string, role = '', bid = '') => `<p class="k">${k}</p><p class="who">${who}</p>${role ? `<p class="role">${role}</p>` : ''}${bid ? `<p class="bid">${bid}</p>` : ''}`;
     let html: string;
     if (a.status === 'finished') html = line('Auction complete', 'All teams are ready', `${players.length} players in ${teams.length} teams`);
-    else if (!lot || !p) html = line(a.event_at ? esc(ist(a.event_at, { dateStyle: 'full', timeStyle: 'short' })) : 'Starting soon', esc(a.name), `${teams.length} teams · ${players.length} players · ${a.purse} points per team`);
+    else if (!lot || !p) html = line(a.event_at ? esc(ist(a.event_at, { dateStyle: 'full', timeStyle: 'short' })) : 'Starting soon', esc(a.name), `${teams.length} teams · ${players.length} players · ${rupees(a.purse)} per team`);
     else {
       const role = `${chip(p.grp)} Group ${p.grp}${p.role ? ' · ' + esc(p.role) : ''}`;
-      const top = lot.team_id ? `${pic('teams', lot.team_id)}${esc(T(lot.team_id))} · <b class="num">${lot.price}</b>` : '';
+      const top = lot.team_id ? `${pic('teams', lot.team_id)}${esc(T(lot.team_id))} · <b class="num">${rupees(lot.price!)}</b>` : '';
       html = {
-        open: () => line(lot.paused_left !== null ? 'Paused' : lot.round === 2 ? 'Unsold player, second chance' : 'Bidding now', esc(p.name), role, top || `Base price <b class="num">${lot.base}</b>`),
+        open: () => line(lot.paused_left !== null ? 'Paused' : lot.round === 2 ? 'Unsold player, second chance' : 'Bidding now', esc(p.name), role, top || `Base price <b class="num">${rupees(lot.base)}</b>`),
         sold: () => line('Sold!', esc(p.name), role, top),
         unsold: () => line('Unsold', esc(p.name), role, lot.round === 1 ? 'Comes back at the end' : 'Goes to the final draw'),
         cancelled: () => line('Cancelled', esc(p.name), role, 'This player will come again'),
@@ -80,10 +89,15 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
     set('#teams', teams.map((t) => {
       const mine = players.filter((x) => x.team_id === t.id);
       return `<article class="card team${lot?.status === 'open' && lot.team_id === t.id ? ' top' : ''}"><h3>${pic('teams', t.id)}${esc(t.name)}</h3><span class="muted">Captain: ${esc(t.captain)}${a.places === null ? (t.ready ? ' · Rules accepted' : ' · Rules not accepted yet') : ''}</span>
-        <p class="pts num">${t.left} <small class="muted" style="font-size:.9rem">points left</small></p><div class="bar"><i style="width:${(t.left / a.purse) * 100}%"></i></div>
-        ${a.places !== null ? `<span class="muted">${mine.length} of ${a.places} players${t.max !== null ? ` · can bid up to <b>${t.max}</b>` : ''}</span>` : ''}
-        <ul>${mine.map((x) => `<li>${chip(x.grp)}${pic('players', x.id)}<span class="grow">${esc(x.name)}</span><b class="num">${x.price === 0 ? 'Draw' : x.price}</b></li>`).join('')}</ul></article>`;
+        <p class="pts num">${rupees(t.left)} <small class="muted" style="font-size:.9rem">left</small></p><div class="bar"><i style="width:${(t.left / a.purse) * 100}%"></i></div>
+        ${a.places !== null ? `<span class="muted">${mine.length} of ${a.places} players${t.max !== null ? ` · can bid up to <b>${rupees(t.max)}</b>` : ''}</span>` : ''}
+        <ul>${mine.map((x) => `<li>${chip(x.grp)}${pic('players', x.id)}<span class="grow">${esc(x.name)}</span><b class="num">${x.price === 0 ? 'Draw' : rupees(x.price!)}</b></li>`).join('')}</ul></article>`;
     }).join('') || '<p class="muted">No teams yet.</p>');
+
+    if (watcher) {                                           // guests: every bid for the player on the stage, newest first
+      const bids = log.slice(log.findLastIndex((e) => e.kind === 'player') + 1).filter((e) => e.kind === 'bid').reverse();
+      set('#bids-now', lot?.status === 'open' ? bids.map((e) => `<span class="chip">${pic('teams', e.team_id)}${esc(T(e.team_id))} <b class="num">${rupees(e.amount!)}</b></span>`).join('') || '<span class="muted">No bid yet</span>' : '');
+    }
 
     const rest = players.filter((x) => x.status !== 'placed' && !(lot?.status === 'open' && x.id === lot.player_id));
     set('#pool', rest.map((x) => `<span class="chip">${chip(x.grp)}${pic('players', x.id)}${esc(x.name)}${x.status === 'waiting' ? '' : ' (unsold)'}</span>`).join('') || '<p class="muted">Nobody left.</p>');
@@ -92,9 +106,9 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
       const pl = esc(P(e.player_id)?.name), tm = `<b>${esc(T(e.team_id))}</b>`;
       return ({
         rules: `${tm} accepted the rules`, link: `New bidding link made for ${tm}`, start: 'Auction started', finish: 'Auction complete',
-        player: `${pl} comes up. Base price ${e.amount}`, bid: `${tm} bid ${e.amount} for ${pl}${e.by_organiser ? ' <span class="note">(entered by organiser)</span>' : ''}`,
-        sold: `SOLD: ${pl} to ${tm} for ${e.amount}`, unsold: `${pl} unsold`, drawn: `Final draw: ${pl} to ${tm}`, pause: 'Paused by organiser', resume: 'Started again',
-        cancel: `<span class="note">Cancelled: ${pl}${e.team_id ? `, ${tm} at ${e.amount}` : ''}. Reason: ${esc(e.note)}</span>`,
+        player: `${pl} comes up. Base price ${rupees(e.amount!)}`, bid: `${tm} bid ${rupees(e.amount!)} for ${pl}${e.by_organiser ? ' <span class="note">(entered by organiser)</span>' : ''}`,
+        sold: `SOLD: ${pl} to ${tm} for ${rupees(e.amount!)}`, unsold: `${pl} unsold`, drawn: `Final draw: ${pl} to ${tm}`, pause: 'Paused by organiser', resume: 'Started again',
+        cancel: `<span class="note">Cancelled: ${pl}${e.team_id ? `, ${tm} at ${rupees(e.amount!)}` : ''}. Reason: ${esc(e.note)}</span>`,
       } as Record<string, string>)[e.kind] ?? '';
     };
     set('#record', log.toReversed().map((e) => `<li class="${e.kind}"><time class="num">${ist(e.at, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</time><span>${words(e)}</span></li>`).join('') || '<li class="muted">Nothing yet.</li>');
@@ -105,7 +119,7 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
     if (!l || l.status !== 'open') return;
     const left = l.paused_left !== null ? Number(l.paused_left) : (Date.parse(l.ends_at!) - Date.now() - offset) / 1000;
     const full = state!.auction.timer * (l.team_id ? 1 : 2), c = $('#clock'), text = String(Math.max(0, Math.ceil(left)));
-    if (c.textContent !== text) c.textContent = text;
+    if (c.textContent !== text) { c.textContent = text; if (l.paused_left === null && left > 0 && left <= 5) play('tick'); }
     c.style.setProperty('--p', String(Math.max(0, Math.min(100, (left / full) * 100))));
     c.classList.toggle('low', left <= 5);
     if (l.paused_left !== null || left > 0) return;
@@ -114,6 +128,7 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
     if (Date.now() >= settleAt) { settleAt = Date.now() + 3000; call('settle', { p_code: code }).then(load, () => {}); }
   }, 200);
 
+  soundButton();
   sb.channel('auction-' + code).on('broadcast', { event: 'changed' }, () => setTimeout(load, watcher ? Math.random() * 300 : 0)).subscribe();
   setInterval(() => { if (!document.hidden) load(); }, watcher ? 5000 : 2000);   // in case a live message is missed
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

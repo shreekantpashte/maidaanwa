@@ -1,4 +1,5 @@
 // Captain's page: /bid/#<token>. The first phone to accept the rules gets the bidding key and keeps it.
+import { rupees } from '../lib/rules';
 import { call } from '../lib/supabase';
 import { $, esc, openRoom, pic, say, set, type State } from './room';
 import { showRules } from './rules-view';
@@ -39,18 +40,18 @@ function room(inv: Invite, key: string) {
     if (!t) return say('Your team was removed. Ask the organiser.');
     set('#team', pic('teams', t.id) + esc(t.name));
     const l = s.lot, open = l?.status === 'open' && ['practice', 'live'].includes(s.auction.status);
-    let why = `${t.left} points left`, label = 'Wait for the next player';
+    let why = `${rupees(t.left)} left`, label = 'Wait for the next player';
     amount = null;
     if (s.auction.status === 'finished') label = 'Auction complete';
     else if (s.auction.status === 'setup') label = 'The auction has not started';
     else if (open) {
-      why += ` · your maximum now ${t.max}`;
+      why += ` · your maximum now ${rupees(t.max!)}`;
       if (l.paused_left !== null) label = 'Paused';
-      else if (l.team_id === t.id) label = `You are highest at ${l.price}`;
-      else if (l.next === null) label = `Limit of ${s.auction.max_bid} reached`;
+      else if (l.team_id === t.id) label = `You are highest at ${rupees(l.price!)}`;
+      else if (l.next === null) label = `Limit of ${rupees(s.auction.max_bid)} reached`;
       else if (!t.max) label = 'You cannot buy this player';
-      else if (l.next > t.max) label = `${l.next} is above your maximum`;
-      else { amount = l.next; lot = l.id; label = `Bid ${l.next}`; }
+      else if (l.next > t.max) label = `${rupees(l.next)} is above your maximum`;
+      else { amount = l.next; lot = l.id; label = `Bid ${rupees(l.next)}`; }
     }
     $('#why').textContent = why;
     if (label !== shown) {
