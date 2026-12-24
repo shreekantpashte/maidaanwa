@@ -1,5 +1,5 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
-import { rupees } from '../lib/rules';
+import { autoRules, rupees } from '../lib/rules';
 import { sb, call, demoSignIn } from '../lib/supabase';
 import { parsePlayers, type NewPlayer } from '../lib/players';
 import { picture, sameName } from '../lib/pictures';
@@ -20,6 +20,16 @@ async function refresh() { links = await call('team_links', { p_code: code }); a
 const onForm = (sel: string, fn: (f: HTMLFormElement, d: Record<string, string>, b: HTMLButtonElement) => void) =>
   $<HTMLFormElement>(sel).addEventListener('submit', (e) => { e.preventDefault(); const f = e.currentTarget as HTMLFormElement; fn(f, Object.fromEntries(new FormData(f)) as Record<string, string>, f.querySelector('button')!); });
 
+const LETTERS = 'ABCDEFGHIJ', field = (n: string) => $<HTMLInputElement>(`#rules [name=${n}]`);
+type Prices = Omit<ReturnType<typeof autoRules>, 'purse'>;
+/** Puts prices into the form, in lakhs. The number of group boxes follows the prices. */
+function showPrices(p: Prices) {
+  $('#bases').innerHTML = p.bases.map((x, i) => `<label>Base price, Group ${LETTERS[i]}, ₹ Lakh<input name="base${i}" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" required value="${x / 10}" /></label>`).join('');
+  for (const i of $('#rules').querySelectorAll<HTMLInputElement>('[data-money]')) i.value = String((p as any)[i.name] / 10);
+}
+/** What the list really needs: players per team and number of groups. */
+const need = (s: State) => ({ each: Math.ceil(s.players.length / s.teams.length), groups: Math.max(...s.players.map((p) => LETTERS.indexOf(p.grp) + 1)) });
+
 let filled = false;
 function view(s: State) {
   const { auction: a, teams, players, lot } = s, setup = a.status === 'setup', running = ['practice', 'live'].includes(a.status);
@@ -31,9 +41,19 @@ function view(s: State) {
   $('#csv').hidden = a.status !== 'finished';
   if (setup && !filled) {
     filled = true;
-    for (const i of $('#rules').querySelectorAll('input')) i.value = String((a as any)[i.name] ?? '');
+    for (const n of ['name', 'timer', 'squad']) field(n).value = String((a as any)[n]);
+    field('groups').value = String(a.bases.length);
+    field('purse').value = String(a.purse / 10);
+    showPrices(a);
     // datetime-local has no time zone: show and save India time
     if (a.event_at) $<HTMLInputElement>('#rules [name=event_at]').value = new Date(Date.parse(a.event_at) + 5.5 * 3600e3).toISOString().slice(0, 16);
+  }
+  if (setup) {
+    const np = players.length, nt = teams.length, fit = $('#fit'), { each, groups } = nt && np ? need(s) : { each: 0, groups: 0 };
+    const wrong = np < nt * 6 ? `${np} players for ${nt} teams. Add ${nt * 6 - np} more: each team needs at least 6.` : np > nt * 15 ? `${np} players are too many for ${nt} teams: at most 15 each. Add a team.` : '';
+    fit.hidden = !each || (!wrong && each === a.squad && groups === a.bases.length);
+    fit.firstElementChild!.textContent = wrong || `Your list has ${each} players per team and ${groups} groups. The prices were made for ${a.squad} players and ${a.bases.length} groups.`;
+    fit.querySelector('button')!.hidden = !!wrong;
   }
   $('#count').textContent = players.length ? `(${players.length})` : '';
   set('#plist', players.map((p) => `<li>${chip(p.grp)}${pic('players', p.id)}<span class="grow">${esc(p.name)}${p.role ? ` <span class="muted">${esc(p.role)}</span>` : ''}</span><button type="button" class="btn btn-ghost btn-sm" data-pic="player:${p.id}" aria-label="Photo of ${esc(p.name)}">Photo</button><button type="button" class="btn btn-ghost btn-sm" data-rmp="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`).join(''));
@@ -64,7 +84,20 @@ function manage() {
   room = openRoom(code!, view);
 
   $('#copy-live').addEventListener('click', () => copy(`${location.origin}/live/?a=${code}`));
-  onForm('#rules', (_f, d, b) => act(b, 'save_rules', { p: { ...d, event_at: d.event_at ? d.event_at + ':00+05:30' : null } }, 'Rules saved'));
+  onForm('#rules', (_f, d, b) => {
+    const units = (v: string) => Math.round(Number(v) * 10);       // lakhs to steps of 10,000
+    const p: Record<string, unknown> = { name: d.name, timer: d.timer, squad: d.squad, purse: units(d.purse), event_at: d.event_at ? d.event_at + ':00+05:30' : null };
+    for (const i of $('#rules').querySelectorAll<HTMLInputElement>('[data-money]')) p[i.name] = units(i.value);
+    p.bases = [...$('#bases').querySelectorAll('input')].map((i) => units(i.value));
+    act(b, 'save_rules', { p }, 'Rules saved');
+  });
+  $('#rules').addEventListener('input', (e) => {
+    if (!(e.target as HTMLElement).matches('[data-auto]')) return;
+    const [squad, groups, purse] = ['squad', 'groups', 'purse'].map(field);
+    if ([squad, groups, purse].every((i) => i.checkValidity())) showPrices(autoRules(Math.round(Number(purse.value) * 10), Number(squad.value), Number(groups.value)));
+  });
+  const reprice = (squad: number, groups: number) => { filled = false; return { p: autoRules(room.state!.auction.purse, squad, groups) }; };
+  $('#fit button').addEventListener('click', (e) => { const { each, groups } = need(room.state!); act(e.currentTarget as HTMLButtonElement, 'save_rules', reprice(each, groups), 'Prices updated. Captains must accept the rules again'); });
   onForm('#team', async (f, d, b) => { if (await act(b, 'add_team', { p_name: d.name, p_captain: d.captain })) f.reset(); });
   onForm('#add', async (f, d, b) => {
     const { players, errors } = parsePlayers(d.list);
@@ -72,9 +105,11 @@ function manage() {
     if (!players.length) return say('Write at least one player');
     b.disabled = true;
     try {
+      const { bases, squad } = room.state!.auction, groups = Math.max(...players.map((p) => LETTERS.indexOf(p.grp) + 1)), more = groups > bases.length;
+      if (more) await call('save_rules', { p_code: code, ...reprice(squad, groups) });   // a new group needs a price first
       const n = await call<number>('add_players', { p_code: code, p_players: players as NewPlayer[] });
       f.reset(); await refresh();
-      say(`${n} players added${n < players.length ? `. ${players.length - n} were already in the list` : ''}`, true);
+      say(`${n} players added${n < players.length ? `. ${players.length - n} were already in the list` : ''}${more ? `. There are now ${groups} groups, so the prices were updated. Check them in the rules` : ''}`, true);
     } catch (e) { say(errText(e)); }
     b.disabled = false;
   });
@@ -124,7 +159,7 @@ function manage() {
   on('#csv', () => {
     const { teams, players } = room.state!;
     const cell = (v: unknown) => { let x = String(v ?? ''); if (/^[=+\-@]/.test(x)) x = `'${x}`; return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
-    const rows = [['Team', 'Captain', 'Player', 'Group', 'Role', 'Price (₹ Lakh)'], ...teams.flatMap((t) => players.filter((p) => p.team_id === t.id).map((p) => [t.name, t.captain, p.name, p.grp, p.role, p.price || 'Draw']))];
+    const rows = [['Team', 'Captain', 'Player', 'Group', 'Role', 'Price (₹ Lakh)'], ...teams.flatMap((t) => players.filter((p) => p.team_id === t.id).map((p) => [t.name, t.captain, p.name, p.grp, p.role, p.price ? p.price / 10 : 'Draw']))];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
     a.download = 'auction-teams.csv'; a.click();

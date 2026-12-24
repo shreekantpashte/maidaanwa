@@ -9,7 +9,7 @@
     "mock": "node tests/mock-server.mjs",
     "demo": "node tests/mock-server.mjs --demo",
     "rules": "node tests/write-rules.mjs",
-    "test": "node tests/players.test.mjs && node tests/auction.test.mjs"
+    "test": "node --test"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-devanagari": "^5.3.2",

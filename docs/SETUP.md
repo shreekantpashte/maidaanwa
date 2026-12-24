@@ -36,7 +36,7 @@ Supabase → **Authentication → URL Configuration**:
 
 ## 6. Check
 
-1. Open `/organiser/`, sign in and create a test auction with 2 teams and 4 players.
+1. Open `/organiser/`, sign in and create a test auction with 2 teams and 12 players.
 2. Open each captain's link on a different phone and accept the rules.
 3. Start a practice. A bid on one phone should appear on the others within about a second.
 

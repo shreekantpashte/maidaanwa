@@ -12,6 +12,7 @@ export const demoSignIn = import.meta.env.DEV && !import.meta.env.PUBLIC_SUPABAS
 const FRIENDLY: [string, string][] = [
   ['teams_name', 'Two teams cannot have the same name'],
   ['purse_check', 'Each team can have ₹10 Lakh to ₹1 Cr (100 lakh)'],
+  ['squad_check', 'Each team can have 6 to 15 players'],
   ['base_prices', 'Money kept for each empty place cannot be more than the lowest base price'],
   ['max_bid_range', 'The most for one player must be between the highest base price and the money per team'],
   ['check constraint', 'One of the values is not allowed. Check the numbers and names'],

@@ -13,12 +13,12 @@
 
 1. At most ₹40 Lakh for one player. The first team to bid ₹40 Lakh gets the player.
 2. ₹2 Lakh is kept for every empty place, so each team can be completed. Example: a team needs 7 players and buys 2 at ₹40 Lakh each. It has ₹20 Lakh left and 5 to buy, so its next bid cannot be above ₹12 Lakh.
-3. The most players a team can buy is the same for all teams. Captains are not counted.
-4. Group A players are shared equally. No single team can buy them all.
+3. All teams get the same number of players, or one apart. Each team has 6 to 15 players. Captains are not counted.
+4. The players of every group are shared equally. No team can buy more than its share of a group.
 
 ## Bidding
 
-1. The app picks the next player at random: Group A first, then B, then C. The organiser cannot choose.
+1. The app picks the next player at random: Group A first, then B, and so on. The organiser cannot choose.
 2. There are 30 seconds for the first bid. After every bid the clock starts again from 15 seconds. When it ends, the highest bid wins.
 3. A bid cannot be taken back. A late bid does not count.
 4. If two teams press together, the bid that arrives first counts.
@@ -51,12 +51,12 @@
 
 1. एक खिलाड़ी पर ज़्यादा से ज़्यादा ₹40 लाख। जो टीम पहले ₹40 लाख की बोली लगाती है, खिलाड़ी उसी का।
 2. हर खाली जगह के लिए ₹2 लाख बचे रहते हैं, ताकि हर टीम पूरी बन सके। उदाहरण: 7 खिलाड़ी लेने हैं और 2 खिलाड़ी ₹40 लाख प्रति खिलाड़ी में लिए। ₹20 लाख बचे, 5 और लेने हैं, तो अगली बोली ₹12 लाख से ज़्यादा नहीं हो सकती।
-3. सभी टीमों के लिए खिलाड़ियों की अधिकतम संख्या बराबर है। कप्तान इसमें नहीं गिने जाते।
-4. Group A के खिलाड़ी बराबर बाँटे जाते हैं। कोई एक टीम सभी को नहीं खरीद सकती।
+3. सभी टीमों को बराबर खिलाड़ी मिलते हैं, ज़्यादा से ज़्यादा एक का फ़र्क। हर टीम में 6 से 15 खिलाड़ी। कप्तान इसमें नहीं गिने जाते।
+4. हर Group के खिलाड़ी टीमों में बराबर बाँटे जाते हैं। कोई टीम किसी Group में अपने हिस्से से ज़्यादा नहीं खरीद सकती।
 
 ## बोली
 
-1. अगला खिलाड़ी ऐप random चुनता है: पहले Group A, फिर B, फिर C। आयोजक नहीं चुन सकता।
+1. अगला खिलाड़ी ऐप random चुनता है: पहले Group A, फिर B, और इसी तरह आगे। आयोजक नहीं चुन सकता।
 2. पहली बोली के लिए 30 सेकंड। हर बोली के बाद घड़ी फिर 15 सेकंड से शुरू होती है। समय खत्म होने पर सबसे ऊँची बोली जीतती है।
 3. लगाई हुई बोली वापस नहीं ली जा सकती। देर से आई बोली नहीं गिनी जाती।
 4. दो टीमें एक साथ दबाएँ तो जो बोली पहले पहुँची वही गिनी जाती है।
@@ -89,12 +89,12 @@
 
 1. एका खेळाडूवर जास्तीत जास्त ₹40 लाख. जी टीम आधी ₹40 लाख ची बोली लावते, खेळाडू तिचाच.
 2. प्रत्येक रिकाम्या जागेसाठी ₹2 लाख राखून ठेवले जातात, म्हणजे प्रत्येक टीम पूर्ण होईल. उदाहरण: 7 खेळाडू घ्यायचे आहेत आणि 2 खेळाडू प्रत्येकी ₹40 लाख ला घेतले. ₹20 लाख उरले, अजून 5 घ्यायचे आहेत, म्हणून पुढची बोली ₹12 लाख पेक्षा जास्त असू शकत नाही.
-3. सर्व टीमसाठी खेळाडूंची कमाल संख्या समान आहे. कर्णधार यात मोजले जात नाहीत.
-4. Group A चे खेळाडू समान वाटले जातात. एकच टीम सगळ्यांना विकत घेऊ शकत नाही.
+3. सर्व टीमना समान खेळाडू मिळतात, जास्तीत जास्त एकाचा फरक. प्रत्येक टीममध्ये 6 ते 15 खेळाडू. कर्णधार यात मोजले जात नाहीत.
+4. प्रत्येक Group चे खेळाडू टीममध्ये समान वाटले जातात. कोणतीही टीम एका Group मध्ये आपल्या वाट्यापेक्षा जास्त खेळाडू विकत घेऊ शकत नाही.
 
 ## बोली
 
-1. पुढचा खेळाडू ॲप random निवडते: आधी Group A, मग B, मग C. आयोजक निवडू शकत नाही.
+1. पुढचा खेळाडू ॲप random निवडते: आधी Group A, मग B, आणि असेच पुढे. आयोजक निवडू शकत नाही.
 2. पहिल्या बोलीसाठी 30 सेकंद. प्रत्येक बोलीनंतर घड्याळ पुन्हा 15 सेकंदांपासून सुरू होते. वेळ संपल्यावर सर्वात मोठी बोली जिंकते.
 3. लावलेली बोली मागे घेता येत नाही. उशिरा आलेली बोली मोजली जात नाही.
 4. दोन टीमनी एकाच वेळी दाबले तर जी बोली आधी पोहोचली तीच मोजली जाते.

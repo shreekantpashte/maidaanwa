@@ -1,31 +1,40 @@
 // The auction rules in words. Used by the rules page, the captain's "I accept" screen and docs/RULES.md (npm run rules),
 // always with the numbers of that auction, so the text can never disagree with what the database enforces.
-export type RuleNumbers = { purse: number; max_bid: number; reserve: number; base_a: number; base_b: number; base_c: number; step_low: number; step_from: number; step_high: number; timer: number };
-export const DEFAULTS: RuleNumbers = { purse: 100, max_bid: 40, reserve: 2, base_a: 10, base_b: 5, base_c: 2, step_low: 1, step_from: 20, step_high: 2, timer: 15 };
-/** Every amount is a whole number of lakhs of pretend rupees, at most 100 = 1 crore. The fixed space keeps amount and unit on one line. */
+export type RuleNumbers = { purse: number; max_bid: number; reserve: number; squad: number; bases: number[]; step_low: number; step_from: number; step_high: number; timer: number };
+/** Prices and steps that fit any team size (6 to 15 players) and 1 to 10 groups. More players per team = lower prices, so the money lasts.
+ *  A team that buys one equal share of every group at base price spends about a third of its money. */
+export function autoRules(purse: number, squad: number, groups: number) {
+  const step = Math.max(1, Math.round(purse / 100)), near = (x: number) => Math.max(1, Math.round(x / step)) * step;
+  const top = near(.7 * purse / squad), low = near(.14 * purse / squad);
+  const bases = Array.from({ length: groups }, (_, i) => Math.round(low + (top - low) * (groups === 1 ? .5 : 1 - i / (groups - 1)) ** 1.415));
+  return { purse, squad, bases, reserve: low, max_bid: Math.round(.4 * purse), step_low: step, step_from: Math.round(.2 * purse), step_high: 2 * step };
+}
+export const DEFAULTS: RuleNumbers = { ...autoRules(1000, 7, 3), timer: 15 };
+/** Amounts are in steps of ₹10,000: 10 = 1 lakh, 1000 = 1 crore. The fixed space keeps amount and unit on one line. */
 const UNITS = { en: ['Lakh', 'Cr'], hi: ['लाख', 'करोड़'], mr: ['लाख', 'कोटी'] };
-export const rupees = (n: number, lang: Lang = 'en') => n === 100 ? `₹1\u00a0${UNITS[lang][1]}` : `₹${n}\u00a0${UNITS[lang][0]}`;
+export const rupees = (n: number, lang: Lang = 'en') => n === 1000 ? `₹1\u00a0${UNITS[lang][1]}` : `₹${n / 10}\u00a0${UNITS[lang][0]}`;
 export const LANGS = [['en', 'English'], ['hi', 'हिंदी'], ['mr', 'मराठी']] as const;
 export type Lang = (typeof LANGS)[number][0];
 
 type Section = { h: string; items: string[] };
 export function rules(n: RuleNumbers, lang: Lang): Section[] {
-  // example: a team with 7 places buys two players at the limit
-  const left = Math.max(0, n.purse - 2 * n.max_bid), exMax = Math.min(n.max_bid, left - 4 * n.reserve);
+  // example: a team that needs `squad` players buys two at the limit
+  const left = Math.max(0, n.purse - 2 * n.max_bid), exMax = Math.min(n.max_bid, left - (n.squad - 3) * n.reserve);
+  const base = n.bases.map((x, i) => `Group ${'ABCDEFGHIJ'[i]} ${rupees(x, lang)}`).join(', ');
   const ex = exMax > 0, m = (x: number) => rupees(x, lang);
   if (lang === 'hi') return [
     { h: 'रुपये', items: [
       `हर टीम को ${m(n.purse)} मिलते हैं। ये सिर्फ़ खेल के रुपये हैं, असली पैसे नहीं।`,
-      `शुरुआती कीमत: Group A ${m(n.base_a)}, Group B ${m(n.base_b)}, Group C ${m(n.base_c)}।`,
+      `शुरुआती कीमत: ${base}।`,
       `${m(n.step_from)} तक हर बोली ${m(n.step_low)} से बढ़ती है, उसके बाद ${m(n.step_high)} से।`,
       'बचे हुए रुपयों की नीलामी के बाद कोई कीमत नहीं है, इसलिए उन्हें समझदारी से इस्तेमाल करें।'] },
     { h: 'सीमाएँ', items: [
       `एक खिलाड़ी पर ज़्यादा से ज़्यादा ${m(n.max_bid)}। जो टीम पहले ${m(n.max_bid)} की बोली लगाती है, खिलाड़ी उसी का।`,
-      `हर खाली जगह के लिए ${m(n.reserve)} बचे रहते हैं, ताकि हर टीम पूरी बन सके।${ex ? ` उदाहरण: 7 खिलाड़ी लेने हैं और 2 खिलाड़ी ${m(n.max_bid)} प्रति खिलाड़ी में लिए। ${m(left)} बचे, 5 और लेने हैं, तो अगली बोली ${m(exMax)} से ज़्यादा नहीं हो सकती।` : ''}`,
-      'सभी टीमों के लिए खिलाड़ियों की अधिकतम संख्या बराबर है। कप्तान इसमें नहीं गिने जाते।',
-      'Group A के खिलाड़ी बराबर बाँटे जाते हैं। कोई एक टीम सभी को नहीं खरीद सकती।'] },
+      `हर खाली जगह के लिए ${m(n.reserve)} बचे रहते हैं, ताकि हर टीम पूरी बन सके।${ex ? ` उदाहरण: ${n.squad} खिलाड़ी लेने हैं और 2 खिलाड़ी ${m(n.max_bid)} प्रति खिलाड़ी में लिए। ${m(left)} बचे, ${n.squad - 2} और लेने हैं, तो अगली बोली ${m(exMax)} से ज़्यादा नहीं हो सकती।` : ''}`,
+      'सभी टीमों को बराबर खिलाड़ी मिलते हैं, ज़्यादा से ज़्यादा एक का फ़र्क। हर टीम में 6 से 15 खिलाड़ी। कप्तान इसमें नहीं गिने जाते।',
+      'हर Group के खिलाड़ी टीमों में बराबर बाँटे जाते हैं। कोई टीम किसी Group में अपने हिस्से से ज़्यादा नहीं खरीद सकती।'] },
     { h: 'बोली', items: [
-      'अगला खिलाड़ी ऐप random चुनता है: पहले Group A, फिर B, फिर C। आयोजक नहीं चुन सकता।',
+      'अगला खिलाड़ी ऐप random चुनता है: पहले Group A, फिर B, और इसी तरह आगे। आयोजक नहीं चुन सकता।',
       `पहली बोली के लिए ${n.timer * 2} सेकंड। हर बोली के बाद घड़ी फिर ${n.timer} सेकंड से शुरू होती है। समय खत्म होने पर सबसे ऊँची बोली जीतती है।`,
       'लगाई हुई बोली वापस नहीं ली जा सकती। देर से आई बोली नहीं गिनी जाती।',
       'दो टीमें एक साथ दबाएँ तो जो बोली पहले पहुँची वही गिनी जाती है।'] },
@@ -42,16 +51,16 @@ export function rules(n: RuleNumbers, lang: Lang): Section[] {
   if (lang === 'mr') return [
     { h: 'रुपये', items: [
       `प्रत्येक टीमला ${m(n.purse)} मिळतात. हे फक्त खेळातले रुपये आहेत, खरे पैसे नाहीत.`,
-      `सुरुवातीची किंमत: Group A ${m(n.base_a)}, Group B ${m(n.base_b)}, Group C ${m(n.base_c)}.`,
+      `सुरुवातीची किंमत: ${base}.`,
       `${m(n.step_from)} पर्यंत प्रत्येक बोली ${m(n.step_low)} ने वाढते, त्यानंतर ${m(n.step_high)} ने.`,
       'उरलेल्या रुपयांना लिलावानंतर काही किंमत नाही, म्हणून ते विचार करून वापरा.'] },
     { h: 'मर्यादा', items: [
       `एका खेळाडूवर जास्तीत जास्त ${m(n.max_bid)}. जी टीम आधी ${m(n.max_bid)} ची बोली लावते, खेळाडू तिचाच.`,
-      `प्रत्येक रिकाम्या जागेसाठी ${m(n.reserve)} राखून ठेवले जातात, म्हणजे प्रत्येक टीम पूर्ण होईल.${ex ? ` उदाहरण: 7 खेळाडू घ्यायचे आहेत आणि 2 खेळाडू प्रत्येकी ${m(n.max_bid)} ला घेतले. ${m(left)} उरले, अजून 5 घ्यायचे आहेत, म्हणून पुढची बोली ${m(exMax)} पेक्षा जास्त असू शकत नाही.` : ''}`,
-      'सर्व टीमसाठी खेळाडूंची कमाल संख्या समान आहे. कर्णधार यात मोजले जात नाहीत.',
-      'Group A चे खेळाडू समान वाटले जातात. एकच टीम सगळ्यांना विकत घेऊ शकत नाही.'] },
+      `प्रत्येक रिकाम्या जागेसाठी ${m(n.reserve)} राखून ठेवले जातात, म्हणजे प्रत्येक टीम पूर्ण होईल.${ex ? ` उदाहरण: ${n.squad} खेळाडू घ्यायचे आहेत आणि 2 खेळाडू प्रत्येकी ${m(n.max_bid)} ला घेतले. ${m(left)} उरले, अजून ${n.squad - 2} घ्यायचे आहेत, म्हणून पुढची बोली ${m(exMax)} पेक्षा जास्त असू शकत नाही.` : ''}`,
+      'सर्व टीमना समान खेळाडू मिळतात, जास्तीत जास्त एकाचा फरक. प्रत्येक टीममध्ये 6 ते 15 खेळाडू. कर्णधार यात मोजले जात नाहीत.',
+      'प्रत्येक Group चे खेळाडू टीममध्ये समान वाटले जातात. कोणतीही टीम एका Group मध्ये आपल्या वाट्यापेक्षा जास्त खेळाडू विकत घेऊ शकत नाही.'] },
     { h: 'बोली', items: [
-      'पुढचा खेळाडू ॲप random निवडते: आधी Group A, मग B, मग C. आयोजक निवडू शकत नाही.',
+      'पुढचा खेळाडू ॲप random निवडते: आधी Group A, मग B, आणि असेच पुढे. आयोजक निवडू शकत नाही.',
       `पहिल्या बोलीसाठी ${n.timer * 2} सेकंद. प्रत्येक बोलीनंतर घड्याळ पुन्हा ${n.timer} सेकंदांपासून सुरू होते. वेळ संपल्यावर सर्वात मोठी बोली जिंकते.`,
       'लावलेली बोली मागे घेता येत नाही. उशिरा आलेली बोली मोजली जात नाही.',
       'दोन टीमनी एकाच वेळी दाबले तर जी बोली आधी पोहोचली तीच मोजली जाते.'] },
@@ -68,16 +77,16 @@ export function rules(n: RuleNumbers, lang: Lang): Section[] {
   return [
     { h: 'Money', items: [
       `Every team gets ${m(n.purse)}. It is pretend money for the game, not real money.`,
-      `Base price: Group A ${m(n.base_a)}, Group B ${m(n.base_b)}, Group C ${m(n.base_c)}.`,
+      `Base price: ${base}.`,
       `Each bid goes up by ${m(n.step_low)} until ${m(n.step_from)}, then by ${m(n.step_high)}.`,
       'Money left over is worth nothing after the auction, so use it wisely.'] },
     { h: 'Limits', items: [
       `At most ${m(n.max_bid)} for one player. The first team to bid ${m(n.max_bid)} gets the player.`,
-      `${m(n.reserve)} is kept for every empty place, so each team can be completed.${ex ? ` Example: a team needs 7 players and buys 2 at ${m(n.max_bid)} each. It has ${m(left)} left and 5 to buy, so its next bid cannot be above ${m(exMax)}.` : ''}`,
-      'The most players a team can buy is the same for all teams. Captains are not counted.',
-      'Group A players are shared equally. No single team can buy them all.'] },
+      `${m(n.reserve)} is kept for every empty place, so each team can be completed.${ex ? ` Example: a team needs ${n.squad} players and buys 2 at ${m(n.max_bid)} each. It has ${m(left)} left and ${n.squad - 2} to buy, so its next bid cannot be above ${m(exMax)}.` : ''}`,
+      'All teams get the same number of players, or one apart. Each team has 6 to 15 players. Captains are not counted.',
+      'The players of every group are shared equally. No team can buy more than its share of a group.'] },
     { h: 'Bidding', items: [
-      'The app picks the next player at random: Group A first, then B, then C. The organiser cannot choose.',
+      'The app picks the next player at random: Group A first, then B, and so on. The organiser cannot choose.',
       `There are ${n.timer * 2} seconds for the first bid. After every bid the clock starts again from ${n.timer} seconds. When it ends, the highest bid wins.`,
       'A bid cannot be taken back. A late bid does not count.',
       'If two teams press together, the bid that arrives first counts.'] },

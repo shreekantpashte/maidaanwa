@@ -12,23 +12,22 @@ create table auctions (
   name       text not null check (length(trim(name)) between 3 and 60),
   event_at   timestamptz,
   status     text not null default 'setup' check (status in ('setup','practice','live','finished')),
-  -- all amounts are whole lakhs of pretend rupees; 100 = 1 crore
-  purse      int not null default 100 check (purse between 10 and 100),
-  max_bid    int not null default 40,                  -- most for one player
-  reserve    int not null default 2 check (reserve > 0),   -- kept for each empty place; also the round 2 base price
-  base_a     int not null default 10,
-  base_b     int not null default 5,
-  base_c     int not null default 2,
-  step_low   int not null default 1 check (step_low > 0),
-  step_from  int not null default 20 check (step_from >= 0),
-  step_high  int not null default 2 check (step_high > 0),
+  -- all amounts are in steps of 10,000 pretend rupees: 10 = 1 lakh, 1000 = 1 crore
+  purse      int not null default 1000 check (purse between 100 and 1000),
+  squad      int not null default 7 check (squad between 6 and 15),  -- players per team the prices were made for
+  max_bid    int not null default 400,                 -- most for one player
+  reserve    int not null default 20 check (reserve > 0),  -- kept for each empty place; also the round 2 base price
+  bases      int[] not null default '{100,50,20}'      -- base price of group A, B, C ... J; its length is the number of groups
+             check (cardinality(bases) between 1 and 10 and array_position(bases, null) is null),
+  step_low   int not null default 10 check (step_low > 0),
+  step_from  int not null default 200 check (step_from >= 0),
+  step_high  int not null default 20 check (step_high > 0),
   timer      int not null default 15 check (timer between 5 and 60),  -- seconds after each bid; the first bid gets double
-  places     int,                                      -- players each team can buy; fixed at start
-  a_cap      int,                                      -- Group A players each team can buy; fixed at start
+  places     int,                                      -- players in the biggest team; fixed at start
   pics       int not null default 0,                   -- goes up when a picture changes, so pages download pictures only then
   created_at timestamptz not null default now(),
-  constraint base_prices check (reserve <= least(base_a, base_b, base_c)),
-  constraint max_bid_range check (max_bid between greatest(base_a, base_b, base_c) and purse)
+  constraint base_prices check (reserve <= all (bases)),
+  constraint max_bid_range check (max_bid >= all (bases) and max_bid <= purse)
 );
 
 create table teams (
@@ -47,7 +46,7 @@ create table players (
   id         bigint generated always as identity primary key,
   auction_id bigint not null references auctions on delete cascade,
   name       text not null check (length(trim(name)) between 2 and 60),
-  grp        text not null check (grp in ('A','B','C')),
+  grp        text not null check (grp ~ '^[A-J]$'),
   role       text check (length(role) <= 40),
   status     text not null default 'waiting' check (status in ('waiting','unsold','left','placed')),
   team_id    bigint references teams,
@@ -121,7 +120,7 @@ begin
 end $$;
 
 create function base_price(a auctions, g text) returns int language sql immutable as
-$$ select case g when 'A' then a.base_a when 'B' then a.base_b else a.base_c end $$;
+$$ select a.bases[ascii(g) - 64] $$;
 
 -- The only amount that can be bid next; null = the limit for one player is reached.
 create function next_amount(a auctions, l lots) returns int language sql immutable as $$
@@ -130,11 +129,20 @@ create function next_amount(a auctions, l lots) returns int language sql immutab
               else least(l.price + case when l.price < a.step_from then a.step_low else a.step_high end, a.max_bid) end
 $$;
 
+-- Teams end up equal, or one player apart: only as many teams as needed may take the last place.
+create function has_room(a auctions, p_team bigint) returns boolean language sql stable security definer set search_path = public as $$
+  with n as (select t.id, count(p.id) c from teams t left join players p on p.team_id = t.id where t.auction_id = a.id group by t.id)
+  select c < a.places - 1 or (c = a.places - 1 and (select count(*) from n where c >= a.places)
+    < (select count(*) from players where auction_id = a.id) - (a.places - 1) * (select count(*) from n))
+  from n where id = p_team
+$$;
+
 -- The most a team may bid for a player of this group: never above the limit for one player, and always
--- leaving `reserve` for every other place it still has to fill. 0 = it cannot bid at all.
+-- leaving `reserve` for every other place it still has to fill. Every group is shared equally (rounded up).
+-- 0 = it cannot bid at all.
 create function team_max(a auctions, p_team bigint, g text) returns int language sql stable security definer set search_path = public as $$
-  select case when count(*) >= a.places then 0
-              when g = 'A' and count(*) filter (where grp = 'A') >= a.a_cap then 0
+  select case when not has_room(a, p_team) then 0
+              when count(*) filter (where grp = g) >= (select ceil(count(*)::numeric / (select count(*) from teams where auction_id = a.id)) from players where auction_id = a.id and grp = g) then 0
               else greatest(0, least(a.max_bid, a.purse - coalesce(sum(price), 0)::int - a.reserve * (a.places - count(*)::int - 1))) end
   from players where team_id = p_team
 $$;
@@ -264,12 +272,14 @@ create function save_rules(p_code text, p jsonb) returns void language plpgsql s
 declare a auctions := own_setup(p_code); n auctions;
 begin
   n := jsonb_populate_record(a, p);
-  update auctions set name = trim(n.name), event_at = n.event_at, purse = n.purse, max_bid = n.max_bid, reserve = n.reserve,
-    base_a = n.base_a, base_b = n.base_b, base_c = n.base_c, step_low = n.step_low, step_from = n.step_from, step_high = n.step_high, timer = n.timer
+  if exists (select 1 from players where auction_id = a.id and ascii(grp) - 64 > cardinality(n.bases)) then
+    raise exception 'Some players are in a group you are removing. Move or remove them first'; end if;
+  update auctions set name = trim(n.name), event_at = n.event_at, purse = n.purse, squad = n.squad, max_bid = n.max_bid, reserve = n.reserve,
+    bases = n.bases, step_low = n.step_low, step_from = n.step_from, step_high = n.step_high, timer = n.timer
     where id = a.id;
   -- captains agreed to the old numbers, so they must accept again
-  if (n.purse, n.max_bid, n.reserve, n.base_a, n.base_b, n.base_c, n.step_low, n.step_from, n.step_high, n.timer)
-     is distinct from (a.purse, a.max_bid, a.reserve, a.base_a, a.base_b, a.base_c, a.step_low, a.step_from, a.step_high, a.timer) then
+  if (n.purse, n.max_bid, n.reserve, n.bases, n.step_low, n.step_from, n.step_high, n.timer)
+     is distinct from (a.purse, a.max_bid, a.reserve, a.bases, a.step_low, a.step_from, a.step_high, a.timer) then
     update teams set key = null, rules_at = null where auction_id = a.id;
   end if;
 end $$;
@@ -289,6 +299,8 @@ begin delete from teams where id = p_team and auction_id = a.id; end $$;
 create function add_players(p_code text, p_players jsonb) returns int language plpgsql security definer set search_path = public as $$
 declare a auctions := own_setup(p_code); n int;
 begin
+  if exists (select 1 from jsonb_to_recordset(p_players) as x(grp text) where x.grp ~ '^[A-J]$' and ascii(x.grp) - 64 > cardinality(a.bases)) then
+    raise exception 'This auction has only % groups. Add more groups in the rules first', cardinality(a.bases); end if;
   insert into players (auction_id, name, grp, role)
     select a.id, trim(x.name), x.grp, nullif(trim(x.role), '') from jsonb_to_recordset(p_players) as x(name text, grp text, role text)
     on conflict do nothing;
@@ -324,18 +336,19 @@ begin
 end $$;
 
 create function start_auction(p_code text, p_practice boolean) returns void language plpgsql security definer set search_path = public as $$
-declare a auctions := own_setup(p_code); nt int; np int; na int; pl int;
+declare a auctions := own_setup(p_code); nt int; np int; pl int;
 begin
   select count(*) into nt from teams where auction_id = a.id;
-  select count(*), count(*) filter (where grp = 'A') into np, na from players where auction_id = a.id;
+  select count(*) into np from players where auction_id = a.id;
   if nt < 2 then raise exception 'Add at least 2 teams'; end if;
-  if np < nt then raise exception 'Add at least one player for each team'; end if;
+  if np < nt * 6 then raise exception 'Each team needs at least 6 players: % for % teams, and you have %', nt * 6, nt, np; end if;
+  if np > nt * 15 then raise exception 'Each team can have at most 15 players: % for % teams, and you have %. Add a team', nt * 15, nt, np; end if;
   pl := ceil(np::numeric / nt);
-  if a.purse < a.reserve * pl then raise exception 'Give each team more money: % players each need at least ₹% Lakh', pl, a.reserve * pl; end if;
+  if a.purse < a.reserve * pl then raise exception 'Give each team more money: % players each need at least ₹% Lakh', pl, a.reserve * pl / 10.0; end if;
   if not p_practice and exists (select 1 from teams where auction_id = a.id and rules_at is null) then
     raise exception 'Every captain must accept the rules first';
   end if;
-  update auctions set status = case when p_practice then 'practice' else 'live' end, places = pl, a_cap = ceil(na::numeric / nt) where id = a.id;
+  update auctions set status = case when p_practice then 'practice' else 'live' end, places = pl where id = a.id;
   insert into log (auction_id, kind, by_organiser) values (a.id, 'start', true);
 end $$;
 
@@ -347,10 +360,10 @@ begin
   delete from log where auction_id = a.id and kind not in ('rules', 'link');
   delete from lots where auction_id = a.id;
   update players set status = 'waiting', team_id = null, price = null where auction_id = a.id;
-  update auctions set status = 'setup', places = null, a_cap = null where id = a.id;
+  update auctions set status = 'setup', places = null where id = a.id;
 end $$;
 
--- Bring the next player: Group A, B, C in random order; then unsold players once more at the lowest price;
+-- Bring the next player: Group A, then B and so on, random inside a group; then unsold players once more at the lowest price;
 -- then anyone still left is placed by a random draw; then the auction is finished.
 create function next_player(p_code text) returns void language plpgsql security definer set search_path = public as $$
 declare a auctions := own(p_code); p players; tm bigint; r int;
@@ -369,8 +382,8 @@ begin
     return;
   end if;
   if p.status = 'left' then
-    select t.id into tm from teams t left join players q on q.team_id = t.id where t.auction_id = a.id
-      group by t.id having count(q.id) < a.places
+    select t.id into tm from teams t left join players q on q.team_id = t.id where t.auction_id = a.id and has_room(a, t.id)
+      group by t.id
       order by count(q.id) filter (where q.grp = p.grp), count(q.id), gen_random_uuid() limit 1;
     insert into lots (auction_id, player_id, round, base, status, team_id, price) values (a.id, p.id, 3, 0, 'drawn', tm, 0);
     update players set status = 'placed', team_id = tm, price = 0 where id = p.id;

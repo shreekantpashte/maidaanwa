@@ -20,6 +20,7 @@ An auction website that any society tournament can use. KYS Club Season 2 (10 Ja
 | Amounts look like rupees, but are pretend money | It stays a game, not betting. At most ₹1 Cr per team. Never let teams buy more with real money. |
 | One separate database | KYS members' phone numbers and payments stay in the KYS database. Only names, groups and roles come here. |
 | Captains use a link, not an account | Works for captains without Gmail. The link locks to one phone, so the organiser cannot secretly bid as a captain. |
+| 6 to 15 players per team, 1 to 10 groups, prices set automatically | Bigger teams get lower prices, so the money lasts. Every group is shared equally and team sizes differ by at most one. |
 | One bid button with a fixed next amount | No typing mistakes and no jump bids. |
 | Rules checked in the database | A changed web page or a slow phone cannot break them. |
 

@@ -1,5 +1,6 @@
 // npm run demo: the practice server with a ready IPL-style auction. You run the auction and are captain of the first team;
 // the computer bids for the other teams with the same private links and the same rules. "npm run demo -- --fast" skips the waiting and plays all teams.
+import { autoRules } from '../src/lib/rules.ts';
 import { readdirSync, readFileSync } from 'fs';
 const ORG = '00000000-0000-0000-0000-000000000001', DIR = new URL('./demo/', import.meta.url);
 const TEAMS = [['Mumbai Indians', 'Rohit Sharma'], ['Chennai Super Kings', 'MS Dhoni'], ['Royal Challengers Bengaluru', 'Virat Kohli'], ['Kolkata Knight Riders', 'Ajinkya Rahane']];
@@ -9,11 +10,12 @@ const PLAYERS = {
   C: { 'Ruturaj Gaikwad': 'Batter', 'Yashasvi Jaiswal': 'Batter', 'Arshdeep Singh': 'Bowler', 'Shivam Dube': 'All-rounder', 'Tilak Varma': 'Batter', 'Washington Sundar': 'All-rounder', 'Bhuvneshwar Kumar': 'Bowler', 'Trent Boult': 'Bowler' },
 };
 
-const MOST = { A: 33, B: 20, C: 9 };                   // about the most a team pays, in lakhs
+const MOST = { A: 330, B: 200, C: 90 };                // about the most a team pays, in steps of 10,000
 async function make(db, rpc, p_code, p_name) {
   const org = (fn, args) => rpc(ORG, fn, { p_code, ...args }), state = () => rpc(null, 'auction_state', { p_code });
   const made = await rpc(ORG, 'create_auction', { p_name });
   await db.query('update auctions set code = $1 where code = $2', [p_code, made]);
+  await org('save_rules', { p: autoRules(1000, 6, 3) });
   for (const [p_name, p_captain] of TEAMS) await org('add_team', { p_name, p_captain });
   await org('add_players', { p_players: Object.entries(PLAYERS).flatMap(([grp, list]) => Object.entries(list).map(([name, role]) => ({ name, grp, role }))) });
   const s = await state();

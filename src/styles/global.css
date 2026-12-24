@@ -133,7 +133,8 @@ label { font-weight: 650; font-size: .9rem; display: grid; gap: .3rem; }
 input, select, textarea { width: 100%; font: inherit; color: inherit; padding: .7rem .85rem; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 1px; }
 .g { display: inline-grid; place-items: center; flex: none; min-width: 1.6rem; height: 1.6rem; border-radius: 8px; font-size: .8rem; font-weight: 800; color: #fff; background: var(--grade-c); }
-.g-A { background: var(--grade-a); } .g-B { background: var(--grade-b); }
+.g-A { background: var(--grade-a); } .g-B { background: var(--grade-b); } .g-D { background: #7c3aed; } .g-E { background: #be123c; }
+.g-F { background: #0369a1; } .g-G { background: #4d7c0f; } .g-H { background: #a21caf; } .g-I { background: #57534e; } .g-J { background: #1e3a8a; }
 .rules h3 { margin: 1.2rem 0 .4rem; color: var(--brand); }
 .rules ol { margin: 0; padding-left: 1.3rem; display: grid; gap: .4rem; }
 

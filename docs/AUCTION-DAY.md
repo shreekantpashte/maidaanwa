@@ -8,8 +8,8 @@ KYS Club Season 2: Sunday 10 Jan 2027, 7 PM.
 |---|---|
 | Now | Tell members and captains that teams will be made by auction. Share docs/RULES.md. |
 | By 5 Jan | Full practice with all captains on their own phones. Not smooth? Use the lucky draw on the KYS site. |
-| 9 Jan | Captains' ratings done. Every paid player has group A, B or C. Freeze the list. |
-| 10 Jan, morning | Paste the final list (without the captains). Check the count against the paid list. |
+| 9 Jan | Captains' ratings done. Every paid player has a group (A, B, C, up to J). Freeze the list. |
+| 10 Jan, morning | Paste the final list (without the captains). Check the count against the paid list. Yellow note about prices? Press **Update prices**; the captains must then accept again. |
 
 If you change any rule number, every captain has to accept the rules again.
 
@@ -26,7 +26,7 @@ If you change any rule number, every captain has to accept the rules again.
 1. Read the main rules aloud: money per team, limit for one player, clock, "a bid cannot be taken back".
 2. **Start the real auction**, then **Next player** for each player. The app chooses who comes.
 3. Announce the name, group and role. Announce the price as it goes up.
-4. Take a short break after Group A and Group B, so captains can count their money. Do not press **Next player** until everyone is ready.
+4. Take a short break after each big group, so captains can count their money. Do not press **Next player** until everyone is ready.
 
 | Problem | Do this |
 |---|---|

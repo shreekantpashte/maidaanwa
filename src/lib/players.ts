@@ -1,4 +1,4 @@
-// Player list from a CSV file or pasted from Excel / Google Sheets. Columns: name, group (A/B/C), role (optional).
+// Player list from a CSV file or pasted from Excel / Google Sheets. Columns: name, group (A to J), role (optional).
 // With a heading row the columns can be in any order ("grade" also works); without one the order is name, group, role.
 export type NewPlayer = { name: string; grp: string; role: string };
 
@@ -29,7 +29,7 @@ export function parsePlayers(text: string): { players: NewPlayer[]; errors: stri
     if ((nameCol >= 0 && i === 0) || row.every((c) => !c)) return;
     const name = row[n] ?? '', grp = (row[g] ?? '').toUpperCase().replace(/^GROUP\s*/, '');
     if (name.length < 2 || name.length > 60) errors.push(`Line ${i + 1}: the name is missing or too long`);
-    else if (!/^[ABC]$/.test(grp)) errors.push(`Line ${i + 1}: ${name} needs group A, B or C`);
+    else if (!/^[A-J]$/.test(grp)) errors.push(`Line ${i + 1}: ${name} needs a group from A to J`);
     else if (seen.has(name.toLowerCase())) errors.push(`Line ${i + 1}: ${name} is in the list twice. Add a surname or flat number`);
     else { seen.add(name.toLowerCase()); players.push({ name, grp, role: (row[r] ?? '').slice(0, 40) }); }
   });

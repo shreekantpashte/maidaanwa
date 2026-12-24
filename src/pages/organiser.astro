@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import Room from '../layouts/Room.astro';
-const nums = [
-  ['purse', '₹ Lakh per team (100 = 1 Cr)'], ['max_bid', 'Most for one player, ₹ Lakh'], ['reserve', '₹ Lakh kept per empty place'],
-  ['base_a', 'Base price A, ₹ Lakh'], ['base_b', 'Base price B, ₹ Lakh'], ['base_c', 'Base price C, ₹ Lakh'],
-  ['step_low', 'Bid step, ₹ Lakh'], ['step_from', 'Bigger step from, ₹ Lakh'], ['step_high', 'Bigger bid step, ₹ Lakh'], ['timer', 'Seconds after each bid'],
+const size = [
+  ['squad', 'Players per team (6 to 15)', 6, 15], ['groups', 'Player groups (1 to 10)', 1, 10], ['purse', '₹ Lakh per team (100 = 1 Cr)', 10, 100],
+] as const;
+const money = [
+  ['max_bid', 'Most for one player, ₹ Lakh'], ['reserve', '₹ Lakh kept per empty place'],
+  ['step_low', 'Bid step, ₹ Lakh'], ['step_from', 'Bigger step from, ₹ Lakh'], ['step_high', 'Bigger bid step, ₹ Lakh'],
 ];
 ---
 <Base title="Organiser">
@@ -36,7 +38,14 @@ const nums = [
           <div class="fields">
             <label>Tournament name<input name="name" required minlength="3" maxlength="60" /></label>
             <label>Date and time (India)<input name="event_at" type="datetime-local" /></label>
-            {nums.map(([k, l]) => <label>{l}<input name={k} type="number" inputmode="numeric" min={k === 'step_from' ? 0 : k === 'timer' ? 5 : k === 'purse' ? 10 : 1} max={k === 'timer' ? 60 : k === 'purse' ? 100 : undefined} required /></label>)}
+            <label>Seconds after each bid<input name="timer" type="number" inputmode="numeric" min="5" max="60" required /></label>
+            {size.map(([k, l, min, max]) => <label>{l}<input name={k} type="number" inputmode="numeric" min={min} max={max} required data-auto /></label>)}
+          </div>
+          <h3 style="margin-top:1.2rem">Prices</h3>
+          <p class="muted" style="margin:.2rem 0 .8rem">Set automatically when you change the players, groups or money above. You can still change any price before you save.</p>
+          <div class="fields" id="bases" style="margin-bottom:.9rem"></div>
+          <div class="fields">
+            {money.map(([k, l]) => <label>{l}<input name={k} type="number" inputmode="decimal" min={k === 'step_from' ? 0 : .1} max="100" step="0.1" required data-money /></label>)}
           </div>
           <p class="muted">If you change any number, every captain must accept the rules again and needs to open the link once more.</p>
           <button class="btn btn-primary">Save rules</button>
@@ -47,11 +56,12 @@ const nums = [
 
         <h2>3. Players <span class="muted" id="count"></span></h2>
         <form class="card panel" id="add">
-          <label>Paste the list from Excel, or type it. One player on each line: name, group, role
+          <label>Paste the list from Excel, or type it. One player on each line: name, group (A to J), role
             <textarea name="list" rows="6" placeholder="Amit Rao, A, Batter&#10;Ravi Patil, B, Bowler"></textarea></label>
           <p class="muted">Do not add the captains. They are already in their own teams.</p>
           <div class="row"><button class="btn btn-primary">Add players</button><label class="btn btn-ghost btn-sm">Choose a CSV file<input type="file" id="file" accept=".csv,text/csv,text/plain" class="sr-only" /></label></div>
         </form>
+        <div class="practice row" id="fit" hidden style="margin-top:.8rem"><span class="grow" style="flex:1 1 16rem"></span><button type="button" class="btn btn-ghost btn-sm">Update prices</button></div>
         <ul class="list" id="plist"></ul>
       </div>
 
