@@ -1,7 +1,8 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
 import { sb, call } from '../lib/supabase';
 import { parsePlayers, type NewPlayer } from '../lib/players';
-import { $, chip, esc, ist, openRoom, say, set, type State } from './room';
+import { picture, sameName } from '../lib/pictures';
+import { $, chip, esc, ist, openRoom, pic, say, set, type State } from './room';
 
 const code = new URLSearchParams(location.search).get('a');
 let room: ReturnType<typeof openRoom>, links: Record<string, string> = {};
@@ -24,6 +25,7 @@ function view(s: State) {
   $('#name').textContent = a.name;
   $('#setup').hidden = $('#start-box').hidden = !setup;
   $('#run').hidden = setup;
+  $('#pics-box').hidden = !setup || !teams.length && !players.length;
   $('#links-box').hidden = a.status === 'finished' || !teams.length;
   $('#csv').hidden = a.status !== 'finished';
   if (setup && !filled) {
@@ -33,10 +35,10 @@ function view(s: State) {
     if (a.event_at) $<HTMLInputElement>('#rules [name=event_at]').value = new Date(Date.parse(a.event_at) + 5.5 * 3600e3).toISOString().slice(0, 16);
   }
   $('#count').textContent = players.length ? `(${players.length})` : '';
-  set('#plist', players.map((p) => `<li>${chip(p.grp)}<span class="grow">${esc(p.name)}${p.role ? ` <span class="muted">${esc(p.role)}</span>` : ''}</span><button type="button" class="btn btn-ghost btn-sm" data-rmp="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`).join(''));
-  set('#links', teams.map((t) => `<li><span class="grow"><b>${esc(t.name)}</b> <span class="muted">${esc(t.captain)} · ${t.ready ? 'ready' : 'not accepted yet'}</span></span>
+  set('#plist', players.map((p) => `<li>${chip(p.grp)}${pic('players', p.id)}<span class="grow">${esc(p.name)}${p.role ? ` <span class="muted">${esc(p.role)}</span>` : ''}</span><button type="button" class="btn btn-ghost btn-sm" data-pic="player:${p.id}" aria-label="Photo of ${esc(p.name)}">Photo</button><button type="button" class="btn btn-ghost btn-sm" data-rmp="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></li>`).join(''));
+  set('#links', teams.map((t) => `<li>${pic('teams', t.id)}<span class="grow"><b>${esc(t.name)}</b> <span class="muted">${esc(t.captain)} · ${t.ready ? 'ready' : 'not accepted yet'}</span></span>
     ${t.ready ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-copy="${t.id}">Copy link</button><button type="button" class="btn btn-ghost btn-sm" data-wa="${t.id}">WhatsApp</button>`}
-    <button type="button" class="btn btn-ghost btn-sm" data-new="${t.id}">New link</button>${setup ? `<button type="button" class="btn btn-ghost btn-sm" data-rmt="${t.id}" aria-label="Remove ${esc(t.name)}">Remove</button>` : ''}</li>`).join(''));
+    <button type="button" class="btn btn-ghost btn-sm" data-new="${t.id}">New link</button>${setup ? `<button type="button" class="btn btn-ghost btn-sm" data-pic="team:${t.id}" aria-label="Logo of ${esc(t.name)}">Logo</button><button type="button" class="btn btn-ghost btn-sm" data-rmt="${t.id}" aria-label="Remove ${esc(t.name)}">Remove</button>` : ''}</li>`).join(''));
 
   const open = lot?.status === 'open', left = players.filter((p) => p.status !== 'placed'), paused = open && lot.paused_left !== null;
   $('#next').parentElement!.parentElement!.hidden = !running;
@@ -77,11 +79,33 @@ function manage() {
   });
   $('#file').addEventListener('change', async (e) => { const i = e.currentTarget as HTMLInputElement; if (i.files?.[0]) $<HTMLTextAreaElement>('#add textarea').value = await i.files[0].text(); i.value = ''; });
 
+  // one hidden file box: `one` is the row whose button was pressed; empty = match the files by name
+  const box = $<HTMLInputElement>('#pics');
+  let one = '';
+  const choose = (target: string) => { one = target; box.multiple = !target; box.click(); };
+  $('#many').addEventListener('click', () => choose(''));
+  box.addEventListener('change', async () => {
+    const files = [...box.files!], bad: string[] = [], { teams, players } = room.state!;
+    box.value = '';
+    let n = 0;
+    for (const f of files) {
+      const t = teams.find((x) => sameName(f.name, x.name)), p = players.find((x) => sameName(f.name, x.name));
+      const [kind, id] = one ? one.split(':') : t ? ['team', t.id] : ['player', p?.id];
+      if (!id) { bad.push(`${f.name}: no player or team has this name`); continue; }
+      say(`Saving ${n + 1} of ${files.length}…`, true);
+      try { await call('set_picture', { p_code: code, p_kind: kind, p_id: Number(id), p_pic: await picture(f, kind === 'team') }); n++; }
+      catch (e) { bad.push(`${f.name}: ${errText(e)}`); }
+    }
+    await refresh();
+    say([`${n} pictures saved`, ...bad.slice(0, 5), ...(bad.length > 5 ? [`And ${bad.length - 5} more`] : [])].join('. '), !bad.length);
+  });
+
   $('#manage').addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-rmp],button[data-rmt],button[data-copy],button[data-wa],button[data-new],button[data-bid]');
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-pic],button[data-rmp],button[data-rmt],button[data-copy],button[data-wa],button[data-new],button[data-bid]');
     if (!b) return;
     const d = b.dataset, s = room.state!, team = (id: string) => s.teams.find((t) => t.id === Number(id))!;
-    if (d.rmp) act(b, 'remove_player', { p_player: Number(d.rmp) });
+    if (d.pic) choose(d.pic);
+    else if (d.rmp) act(b, 'remove_player', { p_player: Number(d.rmp) });
     else if (d.rmt && confirm(`Remove ${team(d.rmt).name}?`)) act(b, 'remove_team', { p_team: Number(d.rmt) });
     else if (d.copy) copy(linkOf(d.copy));
     else if (d.wa) open(`https://wa.me/?text=${encodeURIComponent(`${s.auction.name}: ${team(d.wa).name}, this is your private bidding link. Open it on the phone you will bid from and accept the rules. Do not forward it.\n${linkOf(d.wa)}`)}`, '_blank', 'noopener');

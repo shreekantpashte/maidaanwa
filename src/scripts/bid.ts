@@ -1,6 +1,6 @@
 // Captain's page: /bid/#<token>. The first phone to accept the rules gets the bidding key and keeps it.
 import { call } from '../lib/supabase';
-import { $, openRoom, say, type State } from './room';
+import { $, esc, openRoom, pic, say, set, type State } from './room';
 import { showRules } from './rules-view';
 
 const token = location.hash.slice(1), store = 'key-' + token;
@@ -37,7 +37,7 @@ function room(inv: Invite, key: string) {
   const view = (s: State) => {
     const t = s.teams.find((x) => x.id === inv.team_id);
     if (!t) return say('Your team was removed. Ask the organiser.');
-    $('#team').textContent = t.name;
+    set('#team', pic('teams', t.id) + esc(t.name));
     const l = s.lot, open = l?.status === 'open' && ['practice', 'live'].includes(s.auction.status);
     let why = `${t.left} points left`, label = 'Wait for the next player';
     amount = null;

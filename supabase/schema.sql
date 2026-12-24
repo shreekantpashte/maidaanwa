@@ -2,6 +2,9 @@
 -- Browsers cannot read or write any table. They can only call the functions granted at the bottom,
 -- so every rule (points, limits, timer, random order) is decided here and not on anyone's phone.
 
+-- Photos and logos: small pictures made by the organiser's browser. Only plain base64 images, so nothing else can be stored.
+create domain picture as text check (length(value) <= 40000 and value ~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$');
+
 create table auctions (
   id         bigint generated always as identity primary key,
   code       text not null unique default substr(replace(gen_random_uuid()::text, '-', ''), 1, 10),  -- public, in the live link
@@ -21,6 +24,7 @@ create table auctions (
   timer      int not null default 15 check (timer between 5 and 60),  -- seconds after each bid; the first bid gets double
   places     int,                                      -- players each team can buy; fixed at start
   a_cap      int,                                      -- Group A players each team can buy; fixed at start
+  pics       int not null default 0,                   -- goes up when a picture changes, so pages download pictures only then
   created_at timestamptz not null default now(),
   constraint base_prices check (reserve <= least(base_a, base_b, base_c)),
   constraint max_bid_range check (max_bid between greatest(base_a, base_b, base_c) and purse)
@@ -33,7 +37,8 @@ create table teams (
   captain    text not null check (length(trim(captain)) between 2 and 60),
   token      uuid not null unique default gen_random_uuid(),  -- in the captain's link; the organiser can see it
   key        uuid unique,                                     -- given once to the phone that accepts the rules; nobody else sees it
-  rules_at   timestamptz
+  rules_at   timestamptz,
+  pic        picture                                          -- logo
 );
 create unique index teams_name on teams (auction_id, lower(trim(name)));
 
@@ -45,7 +50,8 @@ create table players (
   role       text check (length(role) <= 40),
   status     text not null default 'waiting' check (status in ('waiting','unsold','left','placed')),
   team_id    bigint references teams,
-  price      int                                       -- 0 = placed by the final draw
+  price      int,                                      -- 0 = placed by the final draw
+  pic        picture                                   -- photo
 );
 create unique index players_name on players (auction_id, lower(trim(name)));
 
@@ -179,7 +185,15 @@ create function auction_state(p_code text) returns jsonb language sql stable sec
                 'left', a.purse - coalesce((select sum(price) from players p where p.team_id = t.id), 0),
                 'max', (select team_max(a, t.id, p.grp) from lots l join players p on p.id = l.player_id where l.auction_id = a.id and l.status = 'open')
               ) order by t.id), '[]') from teams t where t.auction_id = a.id),
-    'players', (select coalesce(jsonb_agg(to_jsonb(p) - 'auction_id' order by p.grp, p.name), '[]') from players p where p.auction_id = a.id))
+    'players', (select coalesce(jsonb_agg(to_jsonb(p) - 'auction_id' - 'pic' order by p.grp, p.name), '[]') from players p where p.auction_id = a.id))
+  from auctions a where a.code = p_code
+$$;
+
+-- shortcut: all pictures of an auction in one answer (about 15 KB each), move to Supabase Storage if auctions pass 100 photos.
+create function auction_pics(p_code text) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'teams', (select coalesce(jsonb_object_agg(id, pic), '{}') from teams where auction_id = a.id and pic is not null),
+    'players', (select coalesce(jsonb_object_agg(id, pic), '{}') from players where auction_id = a.id and pic is not null))
   from auctions a where a.code = p_code
 $$;
 
@@ -285,6 +299,16 @@ end $$;
 create function remove_player(p_code text, p_player bigint) returns void language plpgsql security definer set search_path = public as $$
 declare a auctions := own_setup(p_code);
 begin delete from players where id = p_player and auction_id = a.id; end $$;
+
+-- One team logo or one player photo. Allowed at any time: a picture changes no rule.
+create function set_picture(p_code text, p_kind text, p_id bigint, p_pic text) returns void language plpgsql security definer set search_path = public as $$
+declare a auctions := own(p_code);
+begin
+  if p_kind = 'team' then update teams set pic = p_pic where id = p_id and auction_id = a.id;
+  else update players set pic = p_pic where id = p_id and auction_id = a.id; end if;
+  if not found then raise exception 'No such team or player'; end if;
+  update auctions set pics = pics + 1 where id = a.id;
+end $$;
 
 create function team_links(p_code text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a auctions := own(p_code);
@@ -394,8 +418,8 @@ end $$;
 -- ───────────── who may call what (Supabase grants everything by default, so take it back first) ─────────────
 revoke all on all tables in schema public from public, anon, authenticated;
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function auction_state(text), auction_log(text, bigint), settle(text), team_invite(uuid), accept_rules(uuid),
+grant execute on function auction_state(text), auction_pics(text), auction_log(text, bigint), settle(text), team_invite(uuid), accept_rules(uuid),
   key_works(uuid), place_bid(uuid, bigint, int) to anon, authenticated;
 grant execute on function my_auctions(), create_auction(text), save_rules(text, jsonb), add_team(text, text, text), remove_team(text, bigint),
-  add_players(text, jsonb), remove_player(text, bigint), team_links(text), new_link(text, bigint), start_auction(text, boolean),
+  add_players(text, jsonb), remove_player(text, bigint), set_picture(text, text, bigint, text), team_links(text), new_link(text, bigint), start_auction(text, boolean),
   end_practice(text), next_player(text), pause_auction(text, boolean), cancel_lot(text, bigint, text), organiser_bid(text, bigint, bigint, int) to authenticated;

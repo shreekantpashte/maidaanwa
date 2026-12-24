@@ -3,6 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 // Without .env this talks to the practice database on your own computer (npm run mock).
 export const sb = createClient(import.meta.env.PUBLIC_SUPABASE_URL || 'http://localhost:54321', import.meta.env.PUBLIC_SUPABASE_ANON_KEY || 'local');
 
+// Practice database only: sign in as its test organiser, so no login is needed. Never part of the real website.
+if (import.meta.env.DEV && !import.meta.env.PUBLIC_SUPABASE_URL) localStorage.setItem('sb-localhost-auth-token', JSON.stringify({ access_token: 'tok-00000000-0000-0000-0000-000000000001', refresh_token: 'x', token_type: 'bearer', expires_at: 4102444800, user: { id: '00000000-0000-0000-0000-000000000001' } }));
+
 const FRIENDLY: [string, string][] = [
   ['teams_name', 'Two teams cannot have the same name'],
   ['base_prices', 'Points kept for each empty place cannot be more than the lowest base price'],

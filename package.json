@@ -7,6 +7,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "mock": "node tests/mock-server.mjs",
+    "demo": "node tests/mock-server.mjs --demo",
     "rules": "node tests/write-rules.mjs",
     "test": "node tests/players.test.mjs && node tests/auction.test.mjs"
   },

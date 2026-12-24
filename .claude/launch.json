@@ -2,6 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "boli-mock-db", "runtimeExecutable": "npm", "runtimeArgs": ["run", "mock"], "port": 54321 },
+    { "name": "boli-demo", "runtimeExecutable": "npm", "runtimeArgs": ["run", "demo"], "port": 54321 },
     { "name": "boli-dev", "runtimeExecutable": "npx", "runtimeArgs": ["astro", "dev", "--port", "4340"], "port": 4340 }
   ]
 }

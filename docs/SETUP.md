@@ -42,8 +42,4 @@ Supabase → **Authentication → URL Configuration**:
 
 ## On your own computer, without any account
 
-Run `npm run mock` and `npm run dev`. To sign in as the test organiser, open the browser console on the site and run:
-
-```js
-localStorage.setItem('sb-localhost-auth-token', JSON.stringify({ access_token: 'tok-00000000-0000-0000-0000-000000000001', refresh_token: 'x', token_type: 'bearer', expires_at: 4102444800, user: { id: '00000000-0000-0000-0000-000000000001' } }))
-```
+Run `npm run demo` in one window and `npm run dev` in a second one, both without a `.env` file. Open the address that `npm run dev` shows and add `/organiser/?a=ipldemo`. No login is needed.

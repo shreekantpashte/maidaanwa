@@ -10,6 +10,7 @@ An auction website that any society tournament can use. KYS Club Season 2 (10 Ja
 - Captain: private link, accept the rules, one big bid button showing the next amount.
 - Everyone: live page for phones and the big screen, with every team's points and a public record of every bid.
 - Practice mode that can be cleared and repeated. A real auction can run only once.
+- Player photos and team logos, if the organiser wants them.
 - Rules in English, Hindi and Marathi. The other screens are in English for now.
 
 ## Decisions
@@ -33,4 +34,4 @@ Suggested prices: 2 teams free, 4 teams ₹999, 8 teams ₹1,999. Other sites ch
 
 ## Later, only if customers ask
 
-Player photos, WhatsApp messages, sold posters, YouTube overlay, other sports, Hindi and Marathi screens.
+WhatsApp messages, sold posters, YouTube overlay, other sports, Hindi and Marathi screens.

@@ -54,6 +54,12 @@ const nums = [
         <ul class="list" id="plist"></ul>
       </div>
 
+      <div id="pics-box" hidden>
+        <h2>Photos and logos <span class="muted" style="font-size:1rem">(if you want)</span></h2>
+        <div class="card panel"><p style="margin-top:0">Choose many pictures together. Name each file like the player or team, for example <b>Amit Rao.jpg</b>. For one picture, use the button next to the name. Ask players first: everyone with the live link can see the photos.</p>
+          <button type="button" class="btn btn-ghost" id="many">Choose pictures</button><input type="file" id="pics" accept="image/*" multiple hidden /></div>
+      </div>
+
       <div id="links-box">
         <h2>Captains' links</h2>
         <p class="muted">Send each link only to that captain. It locks to the first phone that accepts the rules.</p>

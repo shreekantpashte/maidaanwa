@@ -1,9 +1,10 @@
 // Practice database on your own computer: the real schema.sql, no Supabase needed. Data is lost when it stops.
-// Sign in as a test organiser by running in the browser console: see docs/SETUP.md.
+// "npm run dev" without .env signs in as its test organiser by itself.
 import { createServer } from 'http';
 import { makeDb } from './db.mjs';
 const { db, rpc } = await makeDb();
 await db.exec(`insert into auth.users values ('00000000-0000-0000-0000-000000000001', 'test')`);
+if (process.argv.includes('--demo')) await (await import('./demo.mjs')).demo(db, rpc, process.argv.includes('--fast'));
 createServer(async (req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }); res.end(JSON.stringify(body)); };
   if (req.method === 'OPTIONS') return send(200, {});

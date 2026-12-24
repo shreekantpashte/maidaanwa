@@ -26,7 +26,7 @@ for (const role of ['anon', 'authenticated']) {
 }
 await no(rpc(null, 'create_auction', { p_name: 'Hack' }), 'permission denied');
 const granted = (await db.query(`select string_agg(proname, ',' order by proname) f from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute')`)).rows[0].f;
-ok(granted === 'accept_rules,auction_log,auction_state,key_works,place_bid,settle,team_invite', 'anon may call only: ' + granted);
+ok(granted === 'accept_rules,auction_log,auction_pics,auction_state,key_works,place_bid,settle,team_invite', 'anon may call only: ' + granted);
 for (const f of ['do_bid', 'close_lot', 'own', 'own_setup', 'team_max']) ok(!(await db.query(`select has_function_privilege('authenticated', oid, 'execute') h from pg_proc where proname = '${f}'`)).rows[0].h, f + ' is internal');
 
 // ── setup, links and start checks
@@ -40,6 +40,20 @@ for (const f of ['do_bid', 'close_lot', 'own', 'own_setup', 'team_max']) ok(!(aw
   await no(rpc(ORG, 'add_players', { p_code: code, p_players: [{ name: 'Bad group', grp: 'Z' }] }), 'players_grp_check');
   await no(rpc(ORG, 'save_rules', { p_code: code, p: { max_bid: 2000 } }), 'max_bid_range');
   await no(rpc(null, 'place_bid', { p_key: keys[t1], p_lot: 1, p_amount: 100 }), 'not running');
+
+  // pictures: owner only, real images only, and never inside the state that every phone asks for again and again
+  const PIC = 'data:image/jpeg;base64,/9j/4AAQ', set = (uid, pic, kind = 'team', id = t1) => rpc(uid, 'set_picture', { p_code: code, p_kind: kind, p_id: id, p_pic: pic });
+  await set(ORG, PIC);
+  await set(ORG, PIC, 'player', (await state(code)).players[0].id);
+  await no(set(OTHER, PIC), 'not yours');
+  await no(set(null, PIC), 'permission denied');
+  await no(set(ORG, 'data:image/jpeg;base64,x" onerror="alert(1)'), 'picture_check');
+  await no(set(ORG, 'data:image/svg+xml;base64,AAAA'), 'picture_check');
+  await no(set(ORG, 'data:image/jpeg;base64,' + 'A'.repeat(40000)), 'picture_check');
+  await no(set(ORG, PIC, 'team', 999999), 'No such');
+  const pics = await rpc(null, 'auction_pics', { p_code: code });
+  ok(pics.teams[t1] === PIC && Object.keys(pics.players).length === 1, 'pictures are served');
+  ok((await state(code)).auction.pics === 2 && !JSON.stringify(await state(code)).includes('base64'), 'state has only the picture count');
 
   // changed rules must be accepted again; a new name alone does not matter
   await rpc(ORG, 'save_rules', { p_code: code, p: { name: 'KYS Season 2' } });

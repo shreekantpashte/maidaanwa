@@ -5,19 +5,22 @@ import type { RuleNumbers } from '../lib/rules';
 export type Team = { id: number; name: string; captain: string; ready: boolean; left: number; max: number | null };
 export type Player = { id: number; name: string; grp: string; role: string | null; status: string; team_id: number | null; price: number | null };
 export type Lot = { id: number; player_id: number; round: number; base: number; status: string; team_id: number | null; price: number | null; ends_at: string | null; paused_left: number | null; next: number | null };
-export type State = { now: string; auction: RuleNumbers & { code: string; name: string; event_at: string | null; status: string; places: number | null; a_cap: number | null }; lot: Lot | null; teams: Team[]; players: Player[] };
+export type State = { now: string; auction: RuleNumbers & { code: string; name: string; event_at: string | null; status: string; places: number | null; a_cap: number | null; pics: number }; lot: Lot | null; teams: Team[]; players: Player[] };
 type Entry = { id: number; at: string; kind: string; player_id: number | null; team_id: number | null; amount: number | null; by_organiser: boolean; note: string | null };
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const chip = (g: string) => `<span class="g g-${esc(g)}">${esc(g)}</span>`;
+type Pics = { teams: Record<string, string>; players: Record<string, string> };
+let pics: Pics = { teams: {}, players: {} };
+export const pic = (kind: keyof Pics, id: number | null, cls = '') => pics[kind][id ?? ''] ? `<img class="pic ${kind} ${cls}" src="${pics[kind][id!]}" alt="" />` : '';
 export const say = (msg: string | null, good = false) => { const a = $('#alert'); a.hidden = !msg; a.textContent = msg ?? ''; a.classList.toggle('good', good); };
 export const ist = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', ...o });
 /** Redraws only when something changed, so a list is never replaced under someone's finger. */
 export const set = (sel: string, html: string) => { const e = $(sel) as HTMLElement & { was?: string }; if (e.was !== html) { e.was = html; e.innerHTML = html; } };
 
 export function openRoom(code: string, onState: (s: State) => void, watcher = false) {
-  let state: State | null = null, log: Entry[] = [], logStatus = '', offset = 0, busy = false, again = false, settleAt = 0;
+  let state: State | null = null, log: Entry[] = [], logStatus = '', offset = 0, picsAt = 0, busy = false, again = false, settleAt = 0;
 
   async function load() {
     if (busy) { again = true; return; }
@@ -31,6 +34,14 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
         offset = Date.parse(s.now) - (t0 + Date.now()) / 2;       // phone clocks are often wrong; count with the server's
         if (s.auction.status !== logStatus) { log = []; logStatus = s.auction.status; }  // practice was cleared
         for (let part: Entry[]; (part = await call<Entry[]>('auction_log', { p_code: code, p_after: log.at(-1)?.id ?? 0 })).length;) { log.push(...part); if (part.length < 1000) break; }
+        if (s.auction.pics !== picsAt) {
+          const p = await call<Pics>('auction_pics', { p_code: code });
+          for (const k of ['teams', 'players'] as const) for (const [id, data] of Object.entries(p[k])) {
+            p[k][id] = URL.createObjectURL(await (await fetch(data)).blob());   // short addresses keep the redraw check fast
+          }
+          for (const url of [...Object.values(pics.teams), ...Object.values(pics.players)]) setTimeout(() => URL.revokeObjectURL(url), 5000);
+          pics = p; picsAt = s.auction.pics;
+        }
         state = s;
         settleAt = 0;
         if ($('#alert').dataset.net) { delete $('#alert').dataset.net; say(null); }
@@ -52,29 +63,30 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
     else if (!lot || !p) html = line(a.event_at ? esc(ist(a.event_at, { dateStyle: 'full', timeStyle: 'short' })) : 'Starting soon', esc(a.name), `${teams.length} teams · ${players.length} players · ${a.purse} points per team`);
     else {
       const role = `${chip(p.grp)} Group ${p.grp}${p.role ? ' · ' + esc(p.role) : ''}`;
-      const top = lot.team_id ? `${esc(T(lot.team_id))} · <b class="num">${lot.price}</b>` : '';
+      const top = lot.team_id ? `${pic('teams', lot.team_id)}${esc(T(lot.team_id))} · <b class="num">${lot.price}</b>` : '';
       html = {
         open: () => line(lot.paused_left !== null ? 'Paused' : lot.round === 2 ? 'Unsold player, second chance' : 'Bidding now', esc(p.name), role, top || `Base price <b class="num">${lot.base}</b>`),
         sold: () => line('Sold!', esc(p.name), role, top),
         unsold: () => line('Unsold', esc(p.name), role, lot.round === 1 ? 'Comes back at the end' : 'Goes to the final draw'),
         cancelled: () => line('Cancelled', esc(p.name), role, 'This player will come again'),
-        drawn: () => line('Final draw', esc(p.name), role, `Placed in ${esc(T(lot.team_id))}`),
+        drawn: () => line('Final draw', esc(p.name), role, `Placed in ${pic('teams', lot.team_id)}${esc(T(lot.team_id))}`),
       }[lot.status]!();
     }
     $('#stage').classList.toggle('sold', lot?.status === 'sold' && a.status !== 'finished');
     set('#st', html);
+    set('#face', a.status === 'finished' ? '' : pic('players', p?.id ?? null));
     $('#clock').hidden = lot?.status !== 'open';
 
     set('#teams', teams.map((t) => {
       const mine = players.filter((x) => x.team_id === t.id);
-      return `<article class="card team${lot?.status === 'open' && lot.team_id === t.id ? ' top' : ''}"><h3>${esc(t.name)}</h3><span class="muted">Captain: ${esc(t.captain)}${a.places === null ? (t.ready ? ' · Rules accepted' : ' · Rules not accepted yet') : ''}</span>
+      return `<article class="card team${lot?.status === 'open' && lot.team_id === t.id ? ' top' : ''}"><h3>${pic('teams', t.id)}${esc(t.name)}</h3><span class="muted">Captain: ${esc(t.captain)}${a.places === null ? (t.ready ? ' · Rules accepted' : ' · Rules not accepted yet') : ''}</span>
         <p class="pts num">${t.left} <small class="muted" style="font-size:.9rem">points left</small></p><div class="bar"><i style="width:${(t.left / a.purse) * 100}%"></i></div>
         ${a.places !== null ? `<span class="muted">${mine.length} of ${a.places} players${t.max !== null ? ` · can bid up to <b>${t.max}</b>` : ''}</span>` : ''}
-        <ul>${mine.map((x) => `<li>${chip(x.grp)}<span>${esc(x.name)}</span><b class="num">${x.price === 0 ? 'Draw' : x.price}</b></li>`).join('')}</ul></article>`;
+        <ul>${mine.map((x) => `<li>${chip(x.grp)}${pic('players', x.id)}<span class="grow">${esc(x.name)}</span><b class="num">${x.price === 0 ? 'Draw' : x.price}</b></li>`).join('')}</ul></article>`;
     }).join('') || '<p class="muted">No teams yet.</p>');
 
     const rest = players.filter((x) => x.status !== 'placed' && !(lot?.status === 'open' && x.id === lot.player_id));
-    set('#pool', rest.map((x) => `<span class="chip">${chip(x.grp)}${esc(x.name)}${x.status === 'waiting' ? '' : ' (unsold)'}</span>`).join('') || '<p class="muted">Nobody left.</p>');
+    set('#pool', rest.map((x) => `<span class="chip">${chip(x.grp)}${pic('players', x.id)}${esc(x.name)}${x.status === 'waiting' ? '' : ' (unsold)'}</span>`).join('') || '<p class="muted">Nobody left.</p>');
 
     const words = (e: Entry) => {
       const pl = esc(P(e.player_id)?.name), tm = `<b>${esc(T(e.team_id))}</b>`;
