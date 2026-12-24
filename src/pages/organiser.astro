@@ -37,16 +37,17 @@ const money = [
         <form class="card panel" id="rules">
           <div class="fields">
             <label>Tournament name<input name="name" required minlength="3" maxlength="60" /></label>
-            <label>Date and time (India)<input name="event_at" type="datetime-local" /></label>
-            <label>Seconds after each bid<input name="timer" type="number" inputmode="numeric" min="5" max="60" required /></label>
-            {size.map(([k, l, min, max]) => <label>{l}<input name={k} type="number" inputmode="numeric" min={min} max={max} required data-auto /></label>)}
+            <div class="f"><label>Date and time (India)<input name="event_at" type="datetime-local" /></label><button type="button" class="info" data-info="event_at" aria-label="About date and time">i</button></div>
+            <div class="f"><label>Seconds after each bid<input name="timer" type="number" inputmode="numeric" min="5" max="60" required /></label><button type="button" class="info" data-info="timer" aria-label="About seconds after each bid">i</button></div>
+            {size.map(([k, l, min, max]) => <div class="f"><label>{l}<input name={k} type="number" inputmode="numeric" min={min} max={max} required data-auto /></label><button type="button" class="info" data-info={k} aria-label={`About ${l}`}>i</button></div>)}
           </div>
           <h3 style="margin-top:1.2rem">Prices</h3>
           <p class="muted" style="margin:.2rem 0 .8rem">Set automatically when you change the players, groups or money above. You can still change any price before you save.</p>
           <div class="fields" id="bases" style="margin-bottom:.9rem"></div>
           <div class="fields">
-            {money.map(([k, l]) => <label>{l}<input name={k} type="number" inputmode="decimal" min={k === 'step_from' ? 0 : .1} max="100" step="0.1" required data-money /></label>)}
+            {money.map(([k, l]) => <div class="f"><label>{l}<input name={k} type="number" inputmode="decimal" min={k === 'step_from' ? 0 : .1} max="100" step="0.1" required data-money /></label><button type="button" class="info" data-info={k} aria-label={`About ${l}`}>i</button></div>)}
           </div>
+          <div class="limits" id="limits"></div>
           <p class="muted">If you change any number, every captain must accept the rules again and needs to open the link once more.</p>
           <button class="btn btn-primary">Save rules</button>
         </form>
@@ -56,10 +57,10 @@ const money = [
 
         <h2>3. Players <span class="muted" id="count"></span></h2>
         <form class="card panel" id="add">
-          <label>Paste the list from Excel, or type it. One player on each line: name, group (A to J), role
-            <textarea name="list" rows="6" placeholder="Amit Rao, A, Batter&#10;Ravi Patil, B, Bowler"></textarea></label>
+          <div class="f"><label>Paste the list from Excel, or type it. One player on each line: name, group (A to J), role
+            <textarea name="list" rows="6" placeholder="Amit Rao, A, Batter&#10;Ravi Patil, B, Bowler"></textarea></label><button type="button" class="info" data-info="list" aria-label="About the player list">i</button></div>
           <p class="muted">Do not add the captains. They are already in their own teams.</p>
-          <div class="row"><button class="btn btn-primary">Add players</button><label class="btn btn-ghost btn-sm">Choose a CSV file<input type="file" id="file" accept=".csv,text/csv,text/plain" class="sr-only" /></label></div>
+          <div class="row"><button class="btn btn-primary">Add players</button><label class="btn btn-ghost btn-sm">Choose Excel or CSV file<input type="file" id="file" accept=".xlsx,.csv,text/csv,text/plain" class="sr-only" /></label><a class="btn btn-ghost btn-sm" href="/sample-players.xlsx" download>Download sample Excel</a></div>
         </form>
         <div class="practice row" id="fit" hidden style="margin-top:.8rem"><span class="grow" style="flex:1 1 16rem"></span><button type="button" class="btn btn-ghost btn-sm">Update prices</button></div>
         <ul class="list" id="plist"></ul>
@@ -101,10 +102,12 @@ const money = [
         </Room>
       </div>
     </section>
+    <div class="card pop" id="info" popover role="dialog" aria-labelledby="info-title"><h3 id="info-title"></h3><p></p><button type="button" class="btn btn-ghost btn-sm" popovertarget="info" popovertargetaction="hide">Close</button></div>
   </main>
 </Base>
 <script src="../scripts/organiser.ts"></script>
 <style is:global>
-  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: .9rem; align-items: end; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: .9rem; align-items: end; }
+  .f { position: relative; }
   .list li { padding: .6rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; flex-wrap: wrap; }
 </style>

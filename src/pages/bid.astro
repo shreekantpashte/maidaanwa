@@ -15,11 +15,12 @@ import Room from '../layouts/Room.astro';
       <h1 id="team" style="margin-bottom:1rem"></h1>
       <Room>
         <div class="bidbar card">
-          <p id="why" class="num" aria-live="polite"></p>
+          <p><span id="why" class="num" aria-live="polite"></span> <button type="button" class="info inline" id="calc-open" popovertarget="calc" aria-label="How is my maximum worked out?" hidden>i</button></p>
           <button type="button" class="btn btn-lime" id="bid" disabled>Wait</button>
         </div>
       </Room>
     </section>
+    <div class="card pop" id="calc" popover role="dialog" aria-label="How is my maximum worked out?"><div id="calc-text"></div><button type="button" class="btn btn-ghost btn-sm" popovertarget="calc" popovertargetaction="hide">Close</button></div>
   </main>
 </Base>
 <script src="../scripts/bid.ts"></script>

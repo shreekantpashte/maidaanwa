@@ -138,6 +138,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .rules h3 { margin: 1.2rem 0 .4rem; color: var(--brand); }
 .rules ol { margin: 0; padding-left: 1.3rem; display: grid; gap: .4rem; }
 
+.info { position: absolute; top: -.35rem; right: 0; width: 2rem; height: 2rem; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; font: italic 800 .8rem/1 Georgia, serif; color: #fff; }
+.info::before { content: ''; position: absolute; z-index: -1; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--accent-2); }
+.info { isolation: isolate; } .info.inline { position: relative; display: inline-grid; top: 0; vertical-align: middle; }
+.pop { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100% - 2rem); overflow: auto; padding: 1.3rem; width: min(27rem, 100% - 2rem); color: var(--text); box-shadow: var(--shadow-lg); }
+.pop::backdrop { background: #0c1c2c66; }
+.pop p { margin: .6rem 0 1rem; }
+.limits { margin-top: 1.3rem; padding: 1rem; border-radius: 14px; background: var(--grad-soft); }
+.limits p { margin: .5rem 0; } .scroll { overflow-x: auto; }
+.calc { width: 100%; border-collapse: collapse; font-size: .92rem; } .calc :is(td, th) { padding: .45rem .6rem .45rem 0; text-align: left; border-bottom: 1px solid var(--line); }
+
 /* ── Auction room (live, captain and organiser pages) ── */
 .stage { position: relative; padding: clamp(1.1rem, 3.5vw, 2.4rem); border-radius: 24px; background: var(--grad-dark); color: #fff; box-shadow: var(--shadow-lg); display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center; min-height: 13rem; }
 .stage .k { margin: 0 0 .4rem; color: var(--lime); font-size: .8rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }

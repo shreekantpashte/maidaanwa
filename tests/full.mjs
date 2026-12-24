@@ -1,3 +1,4 @@
+import { highestBid } from '../src/lib/explain.ts';
 import { autoRules } from '../src/lib/rules.ts';
 import { no, ok, ORG, rpc, setup, state, timeUp } from './kit.mjs';
 
@@ -11,6 +12,7 @@ export async function play(cases) { for (const [nTeams, groups, eager] of cases)
     let s = await state(code);
     if (s.auction.status === 'finished') break;
     while (s.lot.status === 'open') {
+      for (const t of s.teams) if (t.max) ok(t.max === highestBid(s.auction, t.left, s.auction.places - s.players.filter((p) => p.team_id === t.id).length), 'the explanation shows the real maximum');
       const can = s.teams.filter((t) => t.id !== s.lot.team_id && s.lot.next !== null && t.max >= s.lot.next);
       if (!can.length || Math.random() > eager) { await timeUp(); await rpc(null, 'settle', { p_code: code }); }
       else await rpc(null, 'place_bid', { p_key: keys[can[Math.floor(Math.random() * can.length)].id], p_lot: s.lot.id, p_amount: s.lot.next });

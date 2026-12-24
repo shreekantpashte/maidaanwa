@@ -1,5 +1,7 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
-import { autoRules, rupees } from '../lib/rules';
+import { excelText } from '../lib/excel';
+import { info, limitsHtml } from '../lib/explain';
+import { autoRules, rupees, type RuleNumbers } from '../lib/rules';
 import { sb, call, demoSignIn } from '../lib/supabase';
 import { parsePlayers, type NewPlayer } from '../lib/players';
 import { picture, sameName } from '../lib/pictures';
@@ -18,14 +20,21 @@ async function act(b: HTMLButtonElement | null, fn: string, args: Record<string,
 }
 async function refresh() { links = await call('team_links', { p_code: code }); await room.load(); }
 const onForm = (sel: string, fn: (f: HTMLFormElement, d: Record<string, string>, b: HTMLButtonElement) => void) =>
-  $<HTMLFormElement>(sel).addEventListener('submit', (e) => { e.preventDefault(); const f = e.currentTarget as HTMLFormElement; fn(f, Object.fromEntries(new FormData(f)) as Record<string, string>, f.querySelector('button')!); });
+  $<HTMLFormElement>(sel).addEventListener('submit', (e) => { e.preventDefault(); const f = e.currentTarget as HTMLFormElement; fn(f, Object.fromEntries(new FormData(f)) as Record<string, string>, f.querySelector('button:not([type=button])')!); });
 
 const LETTERS = 'ABCDEFGHIJ', field = (n: string) => $<HTMLInputElement>(`#rules [name=${n}]`);
 type Prices = Omit<ReturnType<typeof autoRules>, 'purse'>;
 /** Puts prices into the form, in lakhs. The number of group boxes follows the prices. */
 function showPrices(p: Prices) {
-  $('#bases').innerHTML = p.bases.map((x, i) => `<label>Base price, Group ${LETTERS[i]}, ₹ Lakh<input name="base${i}" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" required value="${x / 10}" /></label>`).join('');
+  $('#bases').innerHTML = p.bases.map((x, i) => `<div class="f"><label>Base price, Group ${LETTERS[i]}, ₹ Lakh<input name="base${i}" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" required value="${x / 10}" /></label><button type="button" class="info" data-info="base${i}" aria-label="About base price, Group ${LETTERS[i]}">i</button></div>`).join('');
   for (const i of $('#rules').querySelectorAll<HTMLInputElement>('[data-money]')) i.value = String((p as any)[i.name] / 10);
+  $('#limits').innerHTML = limitsHtml(typed());
+}
+/** The numbers in the form now, saved or not. */
+function typed(): RuleNumbers {
+  const units = (i: HTMLInputElement) => Math.round(Number(i.value) * 10);       // lakhs to steps of 10,000
+  const money = [...$('#rules').querySelectorAll<HTMLInputElement>('[data-money]')].map((i) => [i.name, units(i)]);
+  return { ...Object.fromEntries(money), purse: units(field('purse')), timer: Number(field('timer').value), squad: Number(field('squad').value), bases: [...$('#bases').querySelectorAll('input')].map(units) };
 }
 /** What the list really needs: players per team and number of groups. */
 const need = (s: State) => ({ each: Math.ceil(s.players.length / s.teams.length), groups: Math.max(...s.players.map((p) => LETTERS.indexOf(p.grp) + 1)) });
@@ -85,16 +94,13 @@ function manage() {
 
   $('#copy-live').addEventListener('click', () => copy(`${location.origin}/live/?a=${code}`));
   onForm('#rules', (_f, d, b) => {
-    const units = (v: string) => Math.round(Number(v) * 10);       // lakhs to steps of 10,000
-    const p: Record<string, unknown> = { name: d.name, timer: d.timer, squad: d.squad, purse: units(d.purse), event_at: d.event_at ? d.event_at + ':00+05:30' : null };
-    for (const i of $('#rules').querySelectorAll<HTMLInputElement>('[data-money]')) p[i.name] = units(i.value);
-    p.bases = [...$('#bases').querySelectorAll('input')].map((i) => units(i.value));
-    act(b, 'save_rules', { p }, 'Rules saved');
+    act(b, 'save_rules', { p: { ...typed(), name: d.name, event_at: d.event_at ? d.event_at + ':00+05:30' : null } }, 'Rules saved');
   });
   $('#rules').addEventListener('input', (e) => {
-    if (!(e.target as HTMLElement).matches('[data-auto]')) return;
+    if (!$<HTMLFormElement>('#rules').checkValidity()) return;
+    if (!(e.target as HTMLElement).matches('[data-auto]')) { $('#limits').innerHTML = limitsHtml(typed()); return; }
     const [squad, groups, purse] = ['squad', 'groups', 'purse'].map(field);
-    if ([squad, groups, purse].every((i) => i.checkValidity())) showPrices(autoRules(Math.round(Number(purse.value) * 10), Number(squad.value), Number(groups.value)));
+    showPrices(autoRules(Math.round(Number(purse.value) * 10), Number(squad.value), Number(groups.value)));
   });
   const reprice = (squad: number, groups: number) => { filled = false; return { p: autoRules(room.state!.auction.purse, squad, groups) }; };
   $('#fit button').addEventListener('click', (e) => { const { each, groups } = need(room.state!); act(e.currentTarget as HTMLButtonElement, 'save_rules', reprice(each, groups), 'Prices updated. Captains must accept the rules again'); });
@@ -113,7 +119,7 @@ function manage() {
     } catch (e) { say(errText(e)); }
     b.disabled = false;
   });
-  $('#file').addEventListener('change', async (e) => { const i = e.currentTarget as HTMLInputElement; if (i.files?.[0]) $<HTMLTextAreaElement>('#add textarea').value = await i.files[0].text(); i.value = ''; });
+  $('#file').addEventListener('change', async (e) => { const i = e.currentTarget as HTMLInputElement; const f = i.files?.[0]; i.value = ''; if (!f) return; try { $<HTMLTextAreaElement>('#add textarea').value = /\.xlsx?$/i.test(f.name) ? await excelText(f) : await f.text(); say('List loaded. Check it, then press Add players', true); } catch (err) { say(errText(err)); } });
 
   // one hidden file box: `one` is the row whose button was pressed; empty = match the files by name
   const box = $<HTMLInputElement>('#pics');
@@ -136,6 +142,13 @@ function manage() {
     say([`${n} pictures saved`, ...bad.slice(0, 5), ...(bad.length > 5 ? [`And ${bad.length - 5} more`] : [])].join('. '), !bad.length);
   });
 
+  $('#manage').addEventListener('click', (e) => {
+    const key = (e.target as HTMLElement).closest<HTMLElement>('[data-info]')?.dataset.info;
+    if (!key) return;
+    const [title, text] = info(key, typed()), box = $('#info');
+    $('#info-title').textContent = title; box.querySelector('p')!.textContent = text;
+    box.showPopover();
+  });
   $('#manage').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-pic],button[data-rmp],button[data-rmt],button[data-copy],button[data-wa],button[data-new],button[data-bid]');
     if (!b) return;

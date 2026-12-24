@@ -1,7 +1,7 @@
 // Captain's page: /bid/#<token>. The first phone to accept the rules gets the bidding key and keeps it.
 import { rupees } from '../lib/rules';
 import { call } from '../lib/supabase';
-import { $, esc, openRoom, pic, say, set, type State } from './room';
+import { $, esc, openRoom, pic, say, set, type State, type Team } from './room';
 import { showRules } from './rules-view';
 
 const token = location.hash.slice(1), store = 'key-' + token;
@@ -40,6 +40,8 @@ function room(inv: Invite, key: string) {
     if (!t) return say('Your team was removed. Ask the organiser.');
     set('#team', pic('teams', t.id) + esc(t.name));
     const l = s.lot, open = l?.status === 'open' && ['practice', 'live'].includes(s.auction.status);
+    $('#calc-open').hidden = !open;
+    if (open) set('#calc-text', myLimit(s, t));
     let why = `${rupees(t.left)} left`, label = 'Wait for the next player';
     amount = null;
     if (s.auction.status === 'finished') label = 'Auction complete';
@@ -72,6 +74,16 @@ function room(inv: Invite, key: string) {
     await r.load();
     sending = false; enable();
   });
+}
+
+/** The sum behind "your maximum now", in words. The number itself always comes from the database. */
+function myLimit(s: State, t: Team) {
+  const a = s.auction, mine = s.players.filter((p) => p.team_id === t.id), grp = s.players.find((p) => p.id === s.lot!.player_id)!.grp;
+  const share = Math.ceil(s.players.filter((p) => p.grp === grp).length / s.teams.length), others = a.places! - mine.length - 1;
+  if (!t.max) return `<h3>You cannot buy this player</h3><p>${others < 0 ? 'Your team is full.' : mine.filter((p) => p.grp === grp).length >= share ? `You already have your share of Group ${grp}: ${share} for each team.` : 'Your team has enough players. The places left belong to the other teams, so all teams stay equal.'}</p>`;
+  return `<h3>Your highest bid now: ${rupees(t.max)}</h3><table class="calc num"><tbody><tr><td>Money left</td><td>${rupees(t.left)}</td></tr>
+    <tr><td>Kept for ${others} other empty places (${rupees(a.reserve)} each)</td><td>−\u00a0${rupees(a.reserve * others)}</td></tr>
+    <tr><td>You could spend</td><td>${rupees(t.left - a.reserve * others)}</td></tr><tr><td>Limit for one player</td><td>${rupees(a.max_bid)}</td></tr></tbody></table><p>The smaller of the last two is your highest bid.</p>`;
 }
 
 start().catch((e) => say(e.message));

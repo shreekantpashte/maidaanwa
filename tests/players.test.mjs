@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { parsePlayers } from '../src/lib/players.ts';
 import { autoRules, DEFAULTS, rupees } from '../src/lib/rules.ts';
+import { readFileSync } from 'fs';
+import { excelText } from '../src/lib/excel.ts';
+import { highestBid, info, ladder } from '../src/lib/explain.ts';
 import { sameName } from '../src/lib/pictures.ts';
 assert.deepEqual(parsePlayers('Amit Rao, a, Batter\r\nRavi,B').players, [{ name: 'Amit Rao', grp: 'A', role: 'Batter' }, { name: 'Ravi', grp: 'B', role: '' }]);
 assert.deepEqual(parsePlayers('\uFEFFFlat,Grade,Name\nB-702,Group C,"Rao, ""Bunty"" Amit"\n').players, [{ name: 'Rao, "Bunty" Amit', grp: 'C', role: '' }]);
@@ -11,4 +14,10 @@ assert.ok(sameName('amit_rao.JPG', 'Amit Rao') && sameName('अमित रा�
 assert.deepEqual([rupees(1000), rupees(38), rupees(1000, 'mr')], ['₹1\u00a0Cr', '₹3.8\u00a0Lakh', '₹1\u00a0कोटी']);
 assert.deepEqual([DEFAULTS.bases, DEFAULTS.reserve, DEFAULTS.max_bid], [[100, 50, 20], 20, 400]);
 assert.ok(autoRules(1000, 15, 3).bases[0] < autoRules(1000, 6, 3).bases[0]);   // bigger teams, lower prices
+const sample = parsePlayers(await excelText(new Blob([readFileSync(new URL('../public/sample-players.xlsx', import.meta.url))])));
+assert.deepEqual([sample.errors.length, sample.players.length, sample.players[2]], [0, 6, { name: 'Imran Shaikh', grp: 'B', role: 'All-rounder' }]);
+await assert.rejects(excelText(new Blob(['not excel'])), /could not be read/);
+assert.deepEqual([highestBid(DEFAULTS, 1000, 7), highestBid(DEFAULTS, 200, 5), highestBid(DEFAULTS, 20, 1)], [400, 120, 20]);
+assert.deepEqual(ladder(DEFAULTS, 180).slice(0, 5), [180, 190, 200, 220, 240]);
+for (const k of ['event_at', 'timer', 'squad', 'groups', 'purse', 'max_bid', 'reserve', 'step_low', 'step_from', 'step_high', 'list', 'base0', 'base2']) assert.ok(info(k, DEFAULTS)[1].length > 20 && !/undefined|NaN/.test(info(k, DEFAULTS).join()), k);
 console.log('players OK');
