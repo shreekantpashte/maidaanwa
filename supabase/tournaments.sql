@@ -165,14 +165,14 @@ create function tournament_state(p_code text) returns jsonb language sql stable 
                   'changes', (select coalesce(jsonb_agg(jsonb_build_object('at', at, 'by', by_role, 'now', now) order by id), '[]') from changes where match_id = m.id)) order by stage_no(m.stage), m.at nulls last, m.id), '[]') from matches m where m.tournament_id = t.id),
     'news', (select coalesce(jsonb_agg(to_jsonb(w) - 'tournament_id' order by w.id desc), '[]') from (select * from news where tournament_id = t.id order by id desc limit 50) w),
     'table', (select coalesce(jsonb_agg(s), '[]') from standings(t) s))
-  from tournaments t where t.code = p_code and (t.status <> 'draft' or t.owner_id = auth.uid())
+  from tournaments t where t.code = p_code and (t.status <> 'draft' or my_role(t) is not null)
 $$;
 
 create function tournament_pics(p_code text) returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
   select jsonb_build_object('tournament', t.pic,
     'sides', (select coalesce(jsonb_object_agg(id, pic), '{}') from sides where tournament_id = t.id and pic is not null),
     'members', (select coalesce(jsonb_object_agg(m.id, m.pic), '{}') from members m join sides d on d.id = m.side_id where d.tournament_id = t.id and m.pic is not null))
-  from tournaments t where t.code = p_code and (t.status <> 'draft' or t.owner_id = auth.uid())
+  from tournaments t where t.code = p_code and (t.status <> 'draft' or my_role(t) is not null)
 $$;
 
 -- ───────────── organiser ─────────────

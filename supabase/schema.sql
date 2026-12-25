@@ -268,6 +268,7 @@ create function create_auction(p_name text) returns text language plpgsql securi
 declare c text;
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if (select count(*) from auctions where owner_id = auth.uid()) >= 50 then raise exception 'At most 50 auctions for one account'; end if;
   insert into auctions (owner_id, name) values (auth.uid(), trim(p_name)) returning code into c;
   return c;
 end $$;

@@ -9,14 +9,14 @@ import { STAGES } from '../../lib/fixtures';
     <p class="alert" id="alert" role="alert" hidden></p>
     <div id="manage" hidden>
       <div class="row"><a class="btn btn-ghost btn-sm" id="public" target="_blank">Open public page</a><button type="button" class="btn btn-ghost btn-sm" id="copy">Copy public link</button></div>
-      <p class="practice" id="draft" hidden style="margin-top:.8rem">Draft: only you can see this tournament. Choose Upcoming or Live below to publish it.</p>
+      <p class="practice" id="draft" hidden style="margin-top:.8rem">Draft: only you and your helpers can see this tournament. Choose Upcoming or Live below to publish it.</p>
 
       <div data-plan>
       <h2>1. Details</h2>
       <form class="card panel" id="details">
         <div class="fields">
           <label>Tournament name<input name="name" required minlength="3" maxlength="60" /></label>
-          <label>Status<select name="status"><option value="draft">Draft (only you)</option><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="completed">Completed</option></select></label>
+          <label>Status<select name="status"><option value="draft">Draft (not public)</option><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="completed">Completed</option></select></label>
           <label>First day<input name="starts_on" type="date" /></label>
           <label>Last day<input name="ends_on" type="date" /></label>
           <label>Ground or place<input name="place" maxlength="100" /></label>
