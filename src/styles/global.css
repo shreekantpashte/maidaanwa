@@ -130,6 +130,8 @@ h3 { font-size: 1.1rem; font-weight: 700; line-height: 1.3; letter-spacing: -.01
 .alert.good { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
 .practice { padding: .7rem 1rem; border-radius: 14px; background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; font-weight: 700; }
 .plan { padding: .7rem 1rem; border-radius: 14px; background: var(--grad-soft); }
+.fixbox { margin-top: .6rem; } .fixbox summary { padding: 1rem 1.2rem; font-weight: 700; } .fixbox form { display: grid; gap: .9rem; padding: 0 1.2rem 1.2rem; justify-items: start; } .fixbox form > :is(label, .fields, p) { width: 100%; margin: 0; }
+.locked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .8rem; background: var(--grad-soft); } .locked > div { flex: 1 1 18rem; } .locked p { margin: .3rem 0 0; }
 .myplans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: .8rem; } .myplan p { margin: 0 0 .5rem; } .myplan p:last-child { margin: 0; } .myplan ul { margin: 0 0 .6rem; padding-left: 1.2rem; } .myplan .pname { font-size: 1.2rem; } .myplan .order { font-weight: 700; margin-left: .3rem; } .myplan.on { border-color: #72d104; box-shadow: inset 0 0 0 1px #72d104, var(--shadow); }
 .order { padding: .3rem .7rem; border-radius: 99px; font-size: .85rem; background: #fef3c7; color: #78350f; } .order.approved { background: #dcfce7; color: #14532d; } .order.rejected { background: #fff1f2; color: #9f1239; }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }

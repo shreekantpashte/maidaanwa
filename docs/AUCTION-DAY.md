@@ -33,6 +33,9 @@ If you change any rule number, every captain has to accept the rules again.
 | A captain's internet fails | **Pause** → fix it, or bid for them with the team buttons after **Continue**. It shows "entered by organiser". |
 | A captain changes phone | **New link** → send it → they accept the rules again. |
 | A real mistake | **Cancel this sale** → write the reason. The player comes again and the money returns. |
+| An older sale was wrong | **Corrections → Undo an older sale** → write the reason. |
+| A new player joins late, also after the end | **Corrections → Add players who came late** → **Next player**. |
+| A player is injured after the auction | **Corrections → Replace a player**. Same team, group and price. |
 | The website does not open for anyone | Stop, note the time, and use the lucky draw. Do not continue on paper. |
 
 ## After

@@ -37,8 +37,25 @@ export function showPlans(box: HTMLElement, p: Plans) {
     return `<div class="card panel myplan${active ? ' on' : ''}"><p><b class="pname">${PLANS.find((x) => x.id === o.service)?.name ?? esc(o.service)}</b> <span class="order ${active ? 'approved' : ''}">${active ? 'Active' : unused ? 'Expired' : 'Used'}</span></p><ul>${part('1 real auction', o.auction, '/organiser/?a=', over)}${full ? part('1 tournament', o.tournament, '/organiser/tournament/?t=', over) : ''}</ul><p class="muted">Paid ${inr(o.amount)} on ${esc(date(o.created_at))}. For one event, not monthly.${unused && o.until ? ` ${over ? 'Ended on' : 'Use it before'} <b>${esc(date(o.until))}</b>.` : ''}</p></div>`;
   });
   const none = `<div class="card panel myplan"><p><b class="pname">No active plan</b></p><p class="muted">${waiting ? 'We are checking your payment. Your plan appears here after that.' : 'Setting up and practice are free. You need a plan for a real auction or a public tournament.'}</p>${waiting ? '' : '<a class="btn btn-lime btn-sm" href="/pricing/">See plans</a>'}</div>`;
-  box.innerHTML = `<h2>Your plan</h2><div class="myplans">${cards.some((c) => c.includes(' on"')) ? '' : none}${cards.join('')}</div>`;
+  const extra = paid.length ? `<div class="row guides" style="margin-top:.8rem"><a class="btn btn-ghost btn-sm" href="/organiser/help/">Help: search a problem</a>${guideButtons(paid.some((o) => o.service === 'full'))}</div>` : '';
+  box.innerHTML = `<h2>Your plan</h2><div class="myplans">${cards.some((c) => c.includes(' on"')) ? '' : none}${cards.join('')}</div>${extra}`;
+  const g = box.querySelector<HTMLElement>('.guides'); if (g) onGuide(g);
 }
+
+/** The PDF guides are in a private folder: the database gives them only to an account that paid. */
+export const guideButtons = (full: boolean) => [['auction-guide', 'Auction guide (PDF)'], ...(full ? [['tournament-guide', 'Tournament guide (PDF)']] : [])].map(([f, t]) => `<button type="button" class="btn btn-ghost btn-sm" data-guide="${f}.pdf">${t}</button>`).join('');
+export const onGuide = (box: HTMLElement) => box.addEventListener('click', async (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-guide]');
+  if (!b) return;
+  b.disabled = true;
+  const { data, error } = await sb.storage.from('guides').download(b.dataset.guide!);
+  b.disabled = false;
+  if (error) return say('The guide could not be downloaded. Try again, or contact us');
+  const a = document.createElement('a'), url = URL.createObjectURL(data);
+  a.href = url; a.download = 'maidaanwa-' + b.dataset.guide; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+/** Paid for the auction only: tournaments stay locked until the full plan is paid. The database checks it too. */
+export const cupsLocked = (p: Plans) => p.must_pay && p.orders.some((o) => o.status === 'approved') && !p.orders.some((o) => o.status === 'approved' && o.service === 'full');
 export const loadPlans = (box: HTMLElement) => call<Plans>('my_plans').then((p) => { showPlans(box, p); return p; }, () => null);
 
 /** The line next to "Start the real auction" and the tournament status: does this need a payment? */

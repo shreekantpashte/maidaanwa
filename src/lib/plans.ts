@@ -1,9 +1,9 @@
 // The three services. Prices are real rupees for one event; supabase/payments.sql has the same numbers (a test compares them).
 export const PLANS = [
   { id: 'full', name: 'Full tournament', price: 1999, ready: true, gear: 'trophy', text: 'From the player auction to the champions.',
-    items: ['One real player auction', 'One tournament with its own public page', 'Fixtures: league, groups or knockout', 'Live scores, results and points table', 'Helpers, announcements and WhatsApp messages'] },
+    items: ['One real player auction', 'One tournament with its own public page', 'Fixtures: league, groups or knockout', 'Live scores, results and points table', 'Helpers, announcements and WhatsApp messages', 'Searchable help and two PDF guides'] },
   { id: 'auction', name: 'Auction only', price: 999, ready: true, gear: 'both', text: 'You already have a tournament. You need fair teams.',
-    items: ['One real player auction', '2 to 30 teams, 6 to 15 players in each', 'Private bidding link for every captain', 'Live page for the big screen and families', 'Team list to download after the auction'] },
+    items: ['One real player auction', '2 to 30 teams, 6 to 15 players in each', 'Private bidding link for every captain', 'Live page for the big screen and families', 'Late players and replacements after the auction', 'Searchable help and a PDF guide'] },
   { id: 'score', name: 'Scorecard only', price: 499, ready: false, gear: 'book', text: 'You only want to score your matches.',
     items: ['Score every ball on a phone', 'Batting and bowling cards', 'A live link for everyone at home'] },
 ] as const;

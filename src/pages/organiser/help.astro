@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Help and guides">
+  <main class="wrap page" style="max-width:920px">
+    <a href="/organiser/">← All auctions and tournaments</a>
+    <h1 style="margin:.4rem 0 1rem">Help and guides</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <section class="card panel" id="locked" hidden><h2 style="margin-top:0">Help comes with your plan</h2><p id="locked-text"></p><a class="btn btn-lime" href="/pricing/">See plans</a></section>
+    <div id="open" hidden>
+      <form class="ask" id="ask" role="search"><label for="q">What happened? Write it in your own words</label>
+        <div class="row"><input id="q" name="q" type="search" autocomplete="off" placeholder="Example: a player is injured before the match" /><button class="btn btn-lime">Find answer</button></div>
+        <p class="row" id="try"></p></form>
+      <div id="found" aria-live="polite"></div>
+      <h2>Guides to download</h2>
+      <div class="row" id="guides"></div>
+      <h2>All questions</h2>
+      <div id="all"></div>
+      <p class="muted" id="contact"></p>
+    </div>
+  </main>
+</Base>
+<script>
+  import { search, type Topic } from '../../lib/help';
+  import { call, sb } from '../../lib/supabase';
+  import { guideButtons, onGuide } from '../../scripts/account';
+  import { $, esc, say } from '../../scripts/room';
+  type Help = { paid: boolean; full: boolean; count: number; contact: string | null; topics: Topic[] };
+  let h: Help;
+  // answers are plain text: **bold**, lines "1. " make a list, other lines are paragraphs
+  function html(a: string) {
+    const out: string[] = [];
+    for (const line of a.split('\n').filter((l) => l.trim())) {
+      const text = esc(line.replace(/^\d+\. /, '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      if (!/^\d+\. /.test(line)) out.push(`<p>${text}</p>`);
+      else if (out.at(-1)?.endsWith('</ol>')) out.push(out.pop()!.replace(/<\/ol>$/, `<li>${text}</li></ol>`));
+      else out.push(`<ol><li>${text}</li></ol>`);
+    }
+    return out.join('');
+  }
+  const item = (t: Topic, open = false) => `<details class="card qa"${open ? ' open' : ''}><summary>${esc(t.q)}</summary><div>${html(t.a)}</div></details>`;
+  const contact = () => h.contact ? ` Contact us: <b>${esc(h.contact)}</b>` : '';
+  function find(q: string) {
+    if (!q.trim()) { $('#found').innerHTML = ''; return; }
+    const r = search(h.topics, q);
+    $('#found').innerHTML = r.length ? `<h2>Best answers</h2>${r.map((t, i) => item(t, i === 0)).join('')}<p class="muted">Not what you need? Try other words.${contact()}</p>` : `<p class="practice" style="margin-top:1rem">No answer found. Try other words, for example “wrong bid” or “new player”.${contact()}</p>`;
+  }
+  (async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { location.replace('/organiser/'); return; }
+    h = await call<Help>('help_list');
+    $('#locked').hidden = h.paid; $('#open').hidden = !h.paid;
+    $('#locked-text').textContent = `After you buy a plan you can search ${h.count} answers for problems before, during and after the event, and download the guide with examples as a PDF.`;
+    if (!h.paid) return;
+    $('#guides').innerHTML = guideButtons(h.full);
+    onGuide($('#guides'));
+    const tries = ['Three new players came after the auction', 'Player injured before the match', 'Captain’s phone stopped', 'Sold to the wrong team'];
+    $('#try').innerHTML = tries.map((t) => `<button type="button" class="btn btn-ghost btn-sm">${esc(t)}</button>`).join('');
+    const box = $<HTMLInputElement>('#q'), sections = [...new Set(h.topics.map((t) => t.section))];
+    $('#all').innerHTML = sections.map((s) => { const list = h.topics.filter((t) => t.section === s); return `<details class="group"><summary><b>${esc(s)}</b> <span class="muted">${list.length}</span></summary>${list.map((t) => item(t)).join('')}</details>`; }).join('');
+    if (h.contact) $('#contact').innerHTML = `Still a problem?${contact()}`;
+    $('#ask').addEventListener('submit', (e) => { e.preventDefault(); find(box.value); });
+    box.addEventListener('input', () => find(box.value));
+    $('#try').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) { box.value = b.textContent!; find(box.value); } });
+    const q = new URLSearchParams(location.search).get('q'); if (q) { box.value = q; find(q); }
+  })().catch((e) => say(e.message));
+</script>
+<style is:global>
+  .ask { padding: clamp(1.2rem, 3.5vw, 2rem); border-radius: 24px; color: #fff; background: var(--grad-dark); } .ask label { font-size: clamp(1.2rem, 3vw, 1.6rem); font-weight: 800; margin-bottom: .8rem; } .ask input { flex: 1 1 16rem; width: auto; min-height: 54px; color: var(--text); } .ask p { margin: .9rem 0 0; }
+  .qa { margin-top: .6rem; } .qa summary { padding: .9rem 1.1rem; font-weight: 700; } .qa > div { padding: 0 1.1rem 1rem; } .qa p { margin: 0 0 .6rem; } .qa ol { margin: 0 0 .6rem; padding-left: 1.4rem; display: grid; gap: .35rem; }
+  .group { border-bottom: 1px solid var(--line); padding: .3rem 0; } .group > summary { padding: .7rem 0; font-size: 1.05rem; } .group[open] { padding-bottom: 1rem; }
+</style>

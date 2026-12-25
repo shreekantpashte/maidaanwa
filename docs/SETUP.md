@@ -55,3 +55,11 @@ Supabase → **Authentication → URL Configuration**:
 ## On your own computer, without any account
 
 Run `npm run demo` in one window and `npm run dev` in a second one, both without a `.env` file. Open the address that `npm run dev` shows and add `/organiser/`. The sign-in button works with one click, without a Google account.
+
+## Help and PDF guides (paid)
+
+The answers and the guides are not in this public repository. They are in the folder `private/` on the owner's computer only, so keep a copy of it.
+
+1. `node private/build.mjs` makes `private/run-this.sql`: plan-year.sql, corrections.sql and all answers. Paste it in the Supabase SQL Editor and run it. Running it again is safe.
+2. In Supabase open **Storage → guides** and upload `private/auction-guide.pdf` and `private/tournament-guide.pdf`. Keep the names and keep the bucket private.
+3. To change an answer: edit `private/topics.txt`, then do step 1 again. For new PDFs run `node private/guide.mjs logo.webp` and upload them again.

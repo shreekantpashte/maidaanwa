@@ -11,6 +11,7 @@ export const demoSignIn = import.meta.env.DEV && !import.meta.env.PUBLIC_SUPABAS
 
 const FRIENDLY: [string, string][] = [
   ['teams_name', 'Two teams cannot have the same name'],
+  ['players_name', 'A player with this name is already in the list. Add a surname or flat number'],
   ['sides_name', 'Two teams cannot have the same name'],
   ['tournament_dates', 'The last day cannot be before the first day'],
   ['helpers_user', 'You already help with this tournament'],

@@ -5,3 +5,6 @@ dist/
 .env.*
 !.env.example
 .claude/settings.local.json
+
+# paid help texts and PDF guides: this repository is public
+private/

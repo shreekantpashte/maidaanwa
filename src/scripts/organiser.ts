@@ -1,12 +1,12 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
-import { auctionRow, cupRow, loadPlans, myAuctions, myTournaments, planNote, showUser, signIn, signOut } from './account';
+import { auctionRow, cupRow, cupsLocked, loadPlans, myAuctions, myTournaments, planNote, showUser, signIn, signOut } from './account';
 import { excelText } from '../lib/excel';
 import { info, limitsHtml } from '../lib/explain';
 import { autoRules, rupees, type RuleNumbers } from '../lib/rules';
 import { sb, call, demoSignIn } from '../lib/supabase';
 import { parsePlayers, type NewPlayer } from '../lib/players';
 import { picture, sameName } from '../lib/pictures';
-import { $, chip, esc, openRoom, pic, say, set, type State } from './room';
+import { $, chip, esc, openRoom, pic, say, set, type Player, type State } from './room';
 
 const code = new URLSearchParams(location.search).get('a');
 let room: ReturnType<typeof openRoom>, links: Record<string, string> = {};
@@ -80,6 +80,14 @@ function view(s: State) {
   $<HTMLButtonElement>('#cancel').disabled = !lot || !['open', 'sold'].includes(lot.status);
   $('#cancel').textContent = open ? 'Cancel this bidding' : 'Cancel this sale';
   $('#end').hidden = a.status !== 'practice';
+  // corrections after the start; not while somebody is on the stage
+  $('#fix').hidden = setup && !teams.length && !players.length;
+  $('#fix-late').hidden = $('#fix-swap').hidden = $('#fix-undo').hidden = !['live', 'finished'].includes(a.status);
+  $('#fix-wait').hidden = !(a.status === 'live' && open);
+  const inTeam = (p: Player) => teams.find((t) => t.id === p.team_id)?.name, opt = (v: string | number, text: string) => `<option value="${v}">${esc(text)}</option>`;
+  set('#fix-swap select', opt('', 'Choose') + players.map((p) => opt(p.id, `${p.name} (${inTeam(p) ?? 'no team'})`)).join(''));
+  set('#fix-undo select', opt('', 'Choose') + players.filter((p) => p.price).map((p) => opt(p.id, `${p.name}: ${inTeam(p)}, ${rupees(p.price!)}`)).join(''));
+  set('#fix-name select', opt('', 'Choose') + teams.map((t) => opt('team:' + t.id, `Team ${t.name}`)).join('') + players.map((p) => opt('player:' + p.id, p.name)).join(''));
   $('#for-captain').hidden = !open || paused || lot.next === null;
   set('#bids', open ? teams.filter((t) => t.id !== lot.team_id && lot.next !== null && (t.max ?? 0) >= lot.next)
     .map((t) => `<button type="button" class="btn btn-ghost btn-sm" data-bid="${t.id}" data-amt="${lot.next}">${esc(t.name)}: ${rupees(lot.next!)}</button>`).join('') : '');
@@ -106,6 +114,24 @@ function manage() {
   });
   const reprice = (squad: number, groups: number) => { filled = false; return { p: autoRules(room.state!.auction.purse, squad, groups) }; };
   $('#fit button').addEventListener('click', (e) => { const { each, groups } = need(room.state!); act(e.currentTarget as HTMLButtonElement, 'save_rules', reprice(each, groups), 'Prices updated. Captains must accept the rules again'); });
+  onForm('#fix-late form', async (f, d, b) => {
+    const { players, errors } = parsePlayers(d.list);
+    if (errors.length || !players.length) return say(errors.slice(0, 5).join('. ') || 'Write at least one player');
+    if (!confirm(`Add ${players.length} players? Teams get more places, and the auction opens again for them.`)) return;
+    if (await act(b, 'late_players', { p_players: players, p_reason: d.reason }, 'Players added. Press Next player to auction them')) { f.reset(); $('#run').scrollIntoView(); }
+  });
+  onForm('#fix-swap form', async (f, d, b) => { if (await act(b, 'replace_player', { p_player: Number(d.id), p_name: d.name, p_role: d.role, p_reason: d.reason }, 'Player replaced. Everyone sees it in the record')) f.reset(); });
+  onForm('#fix-undo form', async (f, d, b) => {
+    if (!confirm('Undo this sale? The money returns and the player comes up for bidding again.')) return;
+    if (await act(b, 'cancel_sale', { p_player: Number(d.id), p_reason: d.reason }, 'Sale cancelled. Press Next player to auction the player again')) { f.reset(); $('#run').scrollIntoView(); }
+  });
+  const fixName = $<HTMLFormElement>('#fix-name form'), box2 = (n: string) => fixName.querySelector<HTMLInputElement>(`[name=${n}]`)!;
+  fixName.querySelector('select')!.addEventListener('change', (e) => {
+    const [kind, id] = (e.target as HTMLSelectElement).value.split(':'), s = room.state!, t = s.teams.find((x) => x.id === Number(id)), p = s.players.find((x) => x.id === Number(id));
+    $('#extra-label').textContent = kind === 'team' ? 'Captain' : 'Role';
+    box2('name').value = (kind === 'team' ? t?.name : p?.name) ?? ''; box2('extra').value = (kind === 'team' ? t?.captain : p?.role) ?? ''; box2('extra').required = kind === 'team';
+  });
+  onForm('#fix-name form', async (f, d, b) => { const [kind, id] = d.id.split(':'); if (await act(b, 'fix_name', { p_kind: kind, p_id: Number(id), p_name: d.name, p_extra: d.extra }, 'Name corrected')) f.reset(); });
   onForm('#team', async (f, d, b) => { if (await act(b, 'add_team', { p_name: d.name, p_captain: d.captain })) f.reset(); });
   onForm('#add', async (f, d, b) => {
     const { players, errors } = parsePlayers(d.list);
@@ -174,7 +200,7 @@ function manage() {
   on('#csv', () => {
     const { teams, players } = room.state!;
     const cell = (v: unknown) => { let x = String(v ?? ''); if (/^[=+\-@]/.test(x)) x = `'${x}`; return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
-    const rows = [['Team', 'Captain', 'Player', 'Group', 'Role', 'Price (₹ Lakh)'], ...teams.flatMap((t) => players.filter((p) => p.team_id === t.id).map((p) => [t.name, t.captain, p.name, p.grp, p.role, p.price ? p.price / 10 : 'Draw']))];
+    const rows = [['Team', 'Captain', 'Player', 'Group', 'Role', 'Price (₹ Lakh)', 'In place of'], ...teams.flatMap((t) => players.filter((p) => p.team_id === t.id).map((p) => [t.name, t.captain, p.name, p.grp, p.role, p.price ? p.price / 10 : 'Draw', p.instead_of]))];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
     a.download = 'auction-teams.csv'; a.click();
@@ -193,7 +219,7 @@ async function start() {
   if (code) return manage();
   $('#home').hidden = false;
   showUser($('#me'), session.user);
-  loadPlans($('#plans'));
+  loadPlans($('#plans')).then((p) => { const no = !!p && cupsLocked(p); $('#cups-open').hidden = no; $('#cups-locked').hidden = !no; });
   $('#out').addEventListener('click', signOut);
   onForm('#new', async (_f, d) => { try { location.href = `/organiser/?a=${await call<string>('create_auction', { p_name: d.name })}`; } catch (e) { say(errText(e)); } });
   $('#mine').innerHTML = (await myAuctions()).map(auctionRow).join('') || '<li class="muted">No auctions yet.</li>';

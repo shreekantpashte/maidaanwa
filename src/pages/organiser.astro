@@ -33,17 +33,18 @@ const money = [
     </section>
 
     <section id="home" hidden>
-      <div class="card panel me" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><a class="btn btn-ghost btn-sm" href="/organiser/pay/">Plans and payments</a><a class="btn btn-ghost btn-sm" href="/organiser/account/">Account and history</a><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
+      <div class="card panel me" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><a class="btn btn-ghost btn-sm" href="/organiser/help/">Help</a><a class="btn btn-ghost btn-sm" href="/organiser/pay/">Plans and payments</a><a class="btn btn-ghost btn-sm" href="/organiser/account/">Account and history</a><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
       <section id="plans" hidden></section>
       <h1 style="margin-top:2rem">Your auctions</h1>
       <ul class="list" id="mine"></ul>
       <h2>New auction</h2>
-      <form class="card panel row" id="new"><label class="grow" style="flex:1 1 16rem">Tournament name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form>
+      <form class="card panel row" id="new"><label class="grow" style="flex:1 1 16rem">Auction name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form>
       <h1 style="margin-top:3rem">Your tournaments</h1>
       <p class="muted">Teams, fixtures, results and points table, with one public link.</p>
       <ul class="list" id="cups"></ul>
-      <h2>New tournament</h2>
-      <form class="card panel row" id="newcup"><label class="grow" style="flex:1 1 16rem">Tournament name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form>
+      <div class="card panel locked" id="cups-locked" hidden><div><b>Tournaments are locked</b><p class="muted">Your plan is for the auction only. The Full tournament plan opens fixtures, results, points table and helpers.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=full">Unlock tournaments</a></div>
+      <div id="cups-open"><h2>New tournament</h2>
+      <form class="card panel row" id="newcup"><label class="grow" style="flex:1 1 16rem">Tournament name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form></div>
     </section>
 
     <section id="manage" hidden>
@@ -120,6 +121,16 @@ const money = [
             </div>
           </div>
         </Room>
+      </div>
+
+      <div id="fix" hidden>
+        <h2>Corrections</h2>
+        <p class="muted">Everyone sees each correction in the auction record. <a href="/organiser/help/">Search your problem in Help</a></p>
+        <p class="practice" id="fix-wait" hidden>Finish the player on the stage first.</p>
+        <details class="card fixbox" id="fix-late"><summary>Add players who came late</summary><form><p class="muted">They are auctioned with the money the teams still have. A finished auction opens again only for them; all other sales stay.</p><label>One player on each line: name, group, role<textarea name="list" rows="3" required placeholder="Amit Rao, B, Batter"></textarea></label><label>Reason<input name="reason" required minlength="3" maxlength="200" /></label><button class="btn btn-primary btn-sm">Add players</button></form></details>
+        <details class="card fixbox" id="fix-swap"><summary>Replace a player (injured or not coming)</summary><form><p class="muted">The new player gets the same team, group and price.</p><label>Player who leaves<select name="id" required></select></label><div class="fields"><label>New player<input name="name" required minlength="2" maxlength="60" /></label><label>Role<input name="role" maxlength="40" /></label></div><label>Reason<input name="reason" required minlength="3" maxlength="100" /></label><button class="btn btn-primary btn-sm">Replace</button></form></details>
+        <details class="card fixbox" id="fix-undo"><summary>Undo an older sale</summary><form><p class="muted">The money returns to the team and the player comes up again. For the last sale you can also press Cancel this sale above.</p><label>Sale<select name="id" required></select></label><label>Reason<input name="reason" required minlength="3" maxlength="200" /></label><button class="btn btn-danger btn-sm">Undo this sale</button></form></details>
+        <details class="card fixbox" id="fix-name"><summary>Correct a name</summary><form><label>Team or player<select name="id" required></select></label><div class="fields"><label>Name<input name="name" required minlength="2" maxlength="60" /></label><label><span id="extra-label">Role</span><input name="extra" maxlength="60" /></label></div><button class="btn btn-primary btn-sm">Save name</button></form></details>
       </div>
     </section>
     <div class="card pop" id="info" popover role="dialog" aria-labelledby="info-title"><h3 id="info-title"></h3><p></p><button type="button" class="btn btn-ghost btn-sm" popovertarget="info" popovertargetaction="hide">Close</button></div>

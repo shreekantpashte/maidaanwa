@@ -12,10 +12,13 @@ export async function makeDb() {
     create schema auth; create schema realtime;
     create table auth.users (id uuid primary key, email text);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
+    create schema storage; grant usage on schema storage to authenticated;
+    create table storage.buckets (id text primary key, name text, public boolean);
+    create table storage.objects (bucket_id text, name text); alter table storage.objects enable row level security; grant select on storage.objects to authenticated;
     create table realtime.sent (topic text);
     create function realtime.send(payload jsonb, event text, topic text, private boolean) returns void language sql as $$ insert into realtime.sent values (topic) $$;
   `);
-  for (const f of ['schema', 'tournaments', 'payments', 'plan-year']) await db.exec(readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['schema', 'tournaments', 'payments', 'plan-year', 'corrections']) await db.exec(readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8'));
 
   // Call a function the way a browser does: as anon, or as a signed-in user. One transaction, like Supabase.
   const rpc = (uid, fn, args = {}) => db.transaction(async (tx) => {
