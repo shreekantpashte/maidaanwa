@@ -49,7 +49,8 @@ Supabase → **Authentication → URL Configuration**:
    insert into admins select id from auth.users where lower(email) = lower('YOUR-GOOGLE-EMAIL') returning 'You are the site owner now' as result;
    ```
 3. On the website: **Account and history → Payments admin** → save your UPI ID. Until then everything is free. An empty UPI ID switches payments off again.
-4. For each payment, check your bank app for the amount and the reference number, then press **Approve**. The site owner's own account never pays.
+4. For each payment, check your bank app for the amount and the reference number, then press **Approve**. The site owner's own account never pays. For a refund, send the money in your UPI app first, then press **Money returned** and write its UTR.
+   Before you sell: fill `SELLER` in `src/data/brand.ts`. The legal pages show it.
 5. Prices are in `src/lib/plans.ts` and in `price_of` in `supabase/payments.sql`. Change both.
 
 ## On your own computer, without any account
@@ -60,6 +61,6 @@ Run `npm run demo` in one window and `npm run dev` in a second one, both without
 
 The answers and the guides are not in this public repository. They are in the folder `private/` on the owner's computer only, so keep a copy of it.
 
-1. `node private/build.mjs` makes `private/run-this.sql`: plan-year.sql, corrections.sql, scoring.sql, free-demo.sql and all answers. Paste it in the Supabase SQL Editor and run it. Running it again is safe.
+1. `node private/build.mjs` makes `private/run-this.sql`: plan-year.sql, corrections.sql, scoring.sql, free-demo.sql, refunds.sql and all answers. Paste it in the Supabase SQL Editor and run it. Running it again is safe.
 2. In Supabase open **Storage → guides** and upload `private/auction-guide.pdf` and `private/tournament-guide.pdf`. Keep the names and keep the bucket private.
 3. To change an answer: edit `private/topics.txt`, then do step 1 again. For new PDFs run `node private/guide.mjs logo.webp` and upload them again.

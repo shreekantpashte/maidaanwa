@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Icon from '../../layouts/Icon.astro';
 ---
 <Base title="My account">
   <main class="wrap page">
@@ -7,7 +8,17 @@ import Base from '../../layouts/Base.astro';
     <h1 style="margin:.4rem 0 1rem">My account</h1>
     <p class="alert" id="alert" role="alert" hidden></p>
     <div id="account" hidden>
-      <section class="card panel me big" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><a class="btn btn-ghost btn-sm" href="/organiser/admin/" id="admin" hidden>Payments admin</a><a class="btn btn-ghost btn-sm" href="/organiser/pay/">Plans and payments</a><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></section>
+      <section class="card panel me big" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div></section>
+      <ul class="menu card">
+        <li><a href="/organiser/"><Icon name="trophy" />My events</a></li>
+        <li><a href="/organiser/pay/"><Icon name="card" />Plans, payments and refunds</a></li>
+        <li id="admin" hidden><a href="/organiser/admin/"><Icon name="chart" />Payments admin</a></li>
+        <li><a href="/organiser/help/"><Icon name="help" />Help and guides</a></li>
+        <li><a href="/rules/"><Icon name="book" />Auction rules</a></li>
+        <li data-install><button type="button"><Icon name="get" />Get the app</button></li>
+        <li><a href="/terms/"><Icon name="shield" />Terms, refunds and privacy</a></li>
+        <li><button type="button" class="red" id="out"><Icon name="out" />Sign out</button></li>
+      </ul>
       <section id="plans" hidden></section>
       <dl class="facts num" id="facts"></dl>
       <p class="muted">Your name, email and photo come from your Google account. Change them there; the new ones appear after your next sign in. Captains and guests cannot see them.</p>

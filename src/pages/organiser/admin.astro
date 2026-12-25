@@ -40,10 +40,10 @@ import Base from '../../layouts/Base.astro';
     $('#orders').innerHTML = orders.map((o) => orderRow(o, true)).join('') || '<li class="muted">No payments yet.</li>';
     const r = revenue(orders), box = (name: string, x: { count: number; sum: number }, note: string) => `<div class="card panel"><p class="muted">${name}</p><p class="sum num">${inr(x.sum)}</p><p class="muted">${x.count} payment${x.count === 1 ? '' : 's'}. ${note}</p></div>`;
     const row = (cells: (string | number)[], tag = 'td') => `<tr><th scope="row">${cells[0]}</th>${cells.slice(1).map((c) => `<${tag}>${c}</${tag}>`).join('')}</tr>`;
-    $('#money').innerHTML = `<div class="sums">${box('Revenue', r.total, `From ${r.customers} customer${r.customers === 1 ? '' : 's'}`)}${box('Waiting for your check', r.waiting, 'Not counted yet')}${box('Paid, not used yet', r.unused, 'Part of the revenue')}${box('Not accepted', r.refused, 'Not counted')}</div>
+    $('#money').innerHTML = `<div class="sums">${box('Revenue', r.total, `From ${r.customers} customer${r.customers === 1 ? '' : 's'}`)}${box('Waiting for your check', r.waiting, 'Not counted yet')}${box('Paid, not used yet', r.unused, 'Part of the revenue')}${box('Refund asked', r.asked, 'Send it back or keep the plan')}${box('Money returned', r.returned, 'Not counted')}${box('Not accepted', r.refused, 'Not counted')}</div>
       <h3>By plan</h3><div class="scroll"><table class="calc num sheet"><thead>${row(['Plan', 'Sold', 'Revenue'], 'th')}</thead><tbody>${r.plans.map((p) => row([p.name, p.count, inr(p.sum)])).join('')}</tbody></table></div>
       <h3>By month</h3>${r.months.length ? `<div class="scroll"><table class="calc num sheet"><thead>${row(['Month', ...PLANS.map((p) => p.name), 'Sold', 'Revenue'], 'th')}</thead><tbody>${r.months.map((m) => row([new Date(m.month + '-15').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }), ...m.plans.map(inr), m.count, `<b>${inr(m.sum)}</b>`])).join('')}</tbody></table></div>` : '<p class="muted">The first approved payment appears here.</p>'}
-      <p class="muted">Months count from the day you approved the payment. If you give money back for a plan that was not used, press Reject on that payment: it leaves the revenue. Report of ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>`;
+      <p class="muted">Months count from the day you approved the payment. After you send money back, press Money returned on that payment: it leaves the revenue. Report of ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>`;
   }
   (async () => {
     const { data: { session } } = await sb.auth.getSession();
@@ -53,6 +53,14 @@ import Base from '../../layouts/Base.astro';
     $('#admin').hidden = false; $('#off').hidden = !!pay;
     for (const k of ['upi', 'payee', 'contact'] as const) form.querySelector<HTMLInputElement>(`[name=${k}]`)!.value = pay?.[k] ?? '';
     $('#orders').addEventListener('click', async (e) => {
+      const back = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-back]'), r = orders.find((x) => x.id === Number(back?.dataset.back));
+      if (back && r) {
+        const utr = prompt(`${r.status === 'pending' ? 'You have not approved this payment. First check that the money really arrived.\n\n' : ''}${r.auction || r.tournament ? 'This plan was USED. The refund rule gives money back only if our service failed.\n\n' : ''}Send ${inr(r.amount)} back in your UPI app first. Then write the 12-digit UTR of that payment:`);
+        if (utr === null) return;
+        back.disabled = true;
+        try { await call('refund_order', { p_order: r.id, p_utr: utr }); say('Saved. The customer sees the reference number', true); await load(); } catch (x) { say((x as Error).message); back.disabled = false; }
+        return;
+      }
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ok]'), o = orders.find((x) => x.id === Number(b?.dataset.id));
       if (!b || !o) return;
       const yes = b.dataset.ok === '1';

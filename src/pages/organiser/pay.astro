@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { inr, PLANS } from '../../lib/plans';
+import { inr, PLANS, REFUND_DAYS } from '../../lib/plans';
 ---
 <Base title="Plans and payments">
   <main class="wrap page">
@@ -30,6 +30,7 @@ import { inr, PLANS } from '../../lib/plans';
       </fieldset>
       <fieldset><legend>3. Paste the UTR and send</legend>
         <label>UTR / UPI reference number (12 digits)<input name="utr" required inputmode="numeric" autocomplete="off" pattern="(\s*\d){12}\s*" title="12 digits" /></label>
+        <label class="tick" style="margin-top:.9rem"><input type="checkbox" name="agree" required /><span>I agree to the <a href="/terms/" target="_blank">terms</a> and the <a href="/refunds/" target="_blank">refund rule</a>: money back within {REFUND_DAYS} days if the plan is not used, no refund after I use it.</span></label>
         <button class="btn btn-primary" style="margin-top:.9rem">Send</button>
         <p class="muted" id="help"></p>
       </fieldset>
@@ -39,6 +40,7 @@ import { inr, PLANS } from '../../lib/plans';
 </Base>
 <script>
   import { encode } from 'uqr';
+  import { TERMS } from '../../data/brand';
   import { call, sb } from '../../lib/supabase';
   import { inr, PLANS } from '../../lib/plans';
   import { orderRow, showPlans, signIn, type Plans } from '../../scripts/account';
@@ -84,11 +86,19 @@ import { inr, PLANS } from '../../lib/plans';
       try { await navigator.clipboard.writeText(p.pay!.upi); b.textContent = 'Copied ✓'; } catch { b.textContent = 'Could not copy: type it by hand'; }
       setTimeout(() => { b.textContent = 'Copy UPI ID'; }, 2500);
     });
+    $('#orders').addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-refund]');
+      if (!b || !confirm('Ask for your money back? The plan stops now and you cannot use it any more.')) return;
+      b.disabled = true;
+      try { await call('ask_refund', { p_order: Number(b.dataset.refund) }); await load(); say('We got your request. The money comes to the UPI account you paid from, within 7 working days', true); }
+      catch (x) { say((x as Error).message); b.disabled = false; }
+      $('#alert').scrollIntoView({ block: 'center' });
+    });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = new FormData(form), b = form.querySelector<HTMLButtonElement>('button:not([type])')!;
       b.disabled = true;
-      try { await call('place_order', { p_service: d.get('service'), p_utr: d.get('utr') }); form.querySelector<HTMLInputElement>('[name=utr]')!.value = ''; await load(); say('Thank you. We will check your payment', true); }
+      try { await call('place_order', { p_service: d.get('service'), p_utr: d.get('utr'), p_terms: TERMS }); form.reset(); form.querySelector<HTMLInputElement>(`input[value="${d.get('service')}"]`)!.checked = true; await load(); say('Thank you. We will check your payment', true); }
       catch (x) { say((x as Error).message); }
       b.disabled = false; $('#alert').scrollIntoView({ block: 'center' });
     });

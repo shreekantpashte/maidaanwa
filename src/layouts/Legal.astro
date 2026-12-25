@@ -1,0 +1,24 @@
+---
+import Base from './Base.astro';
+import { SELLER, TERMS } from '../data/brand';
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+const lines = [['Name', SELLER.name], ['Address', SELLER.address], ['Email', SELLER.email], ['Phone', SELLER.phone]].filter(([, v]) => v);
+const pages = [['/terms/', 'Terms'], ['/refunds/', 'Refunds'], ['/privacy/', 'Privacy']];
+---
+<Base title={title} description={description} index>
+  <main class="wrap page legal-page">
+    <h1>{title}</h1>
+    <p class="muted">In force from {new Date(TERMS).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+    <nav class="row" aria-label="Legal pages">{pages.map(([href, t]) => <a class="btn btn-ghost btn-sm" href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>{t}</a>)}</nav>
+    <slot />
+    <h2 id="contact">Contact and complaints</h2>
+    {lines.length > 0 && <dl>{lines.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+    <p>{lines.length ? 'Customers can also use the help contact under Plans and payments.' : 'Sign in and open Plans and payments: our help contact is below the payment form.'} We answer a complaint within 48 hours and try to solve it within one month.</p>
+  </main>
+</Base>
+<style is:global>
+  .legal-page { max-width: 760px; } .legal-page h2 { margin: 2.2rem 0 .5rem; } .legal-page p, .legal-page li { line-height: 1.7; } .legal-page li { margin-bottom: .4rem; } .legal-page nav { margin: 1rem 0; } .legal-page [aria-current] { background: var(--brand-2); color: #fff; }
+  .legal-page .sum { padding: 1rem 1.2rem; border-radius: 16px; background: var(--grad-soft); } .legal-page .sum p { margin: 0 0 .4rem; } .legal-page dl div { display: flex; gap: .8rem; } .legal-page dt { min-width: 5rem; color: var(--muted); } .legal-page dd { margin: 0; font-weight: 650; }
+  .legal-page table { width: 100%; border-collapse: collapse; } .legal-page :is(th, td) { text-align: left; vertical-align: top; padding: .7rem .6rem .7rem 0; border-bottom: 1px solid var(--line); font-weight: 400; } .legal-page thead th { font-weight: 750; } .legal-page td:last-child { font-weight: 650; }
+</style>

@@ -1,0 +1,26 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { BRAND } from '../data/brand';
+---
+<Legal title="Privacy" description="Which data Maidaanwa keeps, why, who can see it and how to have it deleted.">
+  <div class="sum"><p><b>In short</b></p><p>We keep only what your event needs. We do not sell data, and there are no advertising trackers on this website.</p></div>
+  <h2>What we keep</h2>
+  <table>
+    <thead><tr><th scope="col">Who</th><th scope="col">Data</th><th scope="col">Why</th></tr></thead>
+    <tbody>
+      <tr><td>Organisers and helpers</td><td>Name, email and photo from the Google account</td><td>Sign-in and your account</td></tr>
+      <tr><td>Players and captains</td><td>Name, role, group, team and photo, as the organiser enters them</td><td>To run the event</td></tr>
+      <tr><td>Everyone in an event</td><td>Bids, scores, results and announcements</td><td>To show the event and its record</td></tr>
+      <tr><td>Customers</td><td>Plan, amount, date and UPI reference number (UTR)</td><td>To check payments and refunds</td></tr>
+    </tbody>
+  </table>
+  <p>We never see your Google password, your UPI PIN or your bank details.</p>
+  <h2>On your phone</h2>
+  <p>Your browser stores your sign-in, the captain’s key and your sound setting. Without them the website would forget you. We use no advertising cookies.</p>
+  <h2>Who can see it</h2>
+  <ul><li>Anyone with the link can see a live auction, its results and a published tournament, with player names and photos.</li><li>Private drafts are seen only by the organiser and helpers.</li><li>These companies process data for us: Google (sign-in), Supabase (database) and Vercel (website). Their computers can be outside India, and they keep technical records such as IP addresses for security.</li><li>We give data to the authorities only when the law requires it.</li></ul>
+  <h2>Players and children</h2>
+  <p>The organiser adds the players and must have their permission, or a parent’s permission for anyone under 18. Please do not write phone numbers or addresses in a player’s name.</p>
+  <h2>How long, and your rights</h2>
+  <p>We keep an event until the organiser deletes it or asks us to delete it. We keep payment records as long as tax law asks. You can ask to see, correct or delete your data, and you can take back your permission. A player can ask the organiser or {BRAND}. We answer within one month.</p>
+</Legal>

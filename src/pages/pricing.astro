@@ -1,8 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { DEMO, inr, PLANS } from '../lib/plans';
+import { DEMO, inr, PLANS, REFUND_DAYS } from '../lib/plans';
 const faq = [
   ['What is free?', `Setting up teams, players and rules, and a free demo: a practice auction with your own captains that stops after ${DEMO.players} sold players, and one private tournament with ${DEMO.overs} overs of scoring in each innings. You pay when you start the real auction, or publish the tournament or the scorecards.`],
+  ['Can I get my money back?', `Yes, all of it, within ${REFUND_DAYS} days after we approve the payment, if you have not used the plan. After you start the real auction, or publish the tournament or scorecards, there is no refund.`],
   ['Can I practise the whole auction?', 'Yes, after we approve your payment. Then you can run full practice auctions with all players until you start the real one.'],
   ['Is this a monthly plan?', 'No. One payment is for one event: one auction, one auction with its tournament, or the scorecards of one event. Nothing is charged again. A new event needs a new payment.'],
   ['How long is a plan valid?', 'One year from the day we approve your payment. Start your auction and publish your tournament or scorecards within that year. After that they keep working, and the results stay open.'],

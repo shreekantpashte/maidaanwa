@@ -1,0 +1,53 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { BRAND } from '../data/brand';
+import { DEMO } from '../lib/plans';
+---
+<Legal title="Terms and conditions" description="The rules for using Maidaanwa: plans, what organisers must do, what is not allowed, and the limits of our responsibility.">
+  <div class="sum"><p><b>In short</b></p><p>You run your event. {BRAND} is the software. Bidding money is only pretend. Betting is not allowed. If our service fails, the most we pay back is the price of your plan.</p></div>
+  <h2>1. Who these terms are for</h2>
+  <p>They are for everyone who uses {BRAND}: organisers, helpers, captains and visitors. By making an account, opening a captain’s link or paying for a plan, you agree to them. An organiser must be at least 18 years old. If you act for a club, a turf or a company, you confirm that you may do so.</p>
+  <h2>2. What we give</h2>
+  <p>Software to run a player auction, a tournament and match scorecards. We do not organise your event. We do not provide grounds, players, umpires, prizes or insurance.</p>
+  <h2>3. Plans and payment</h2>
+  <ul>
+    <li>The price on the pricing page is for one event. It is not a monthly fee and nothing is charged by itself.</li>
+    <li>You pay by UPI. We check each payment by hand, so please pay at least 2 days before your event.</li>
+    <li>An approved plan must be used within 1 year.</li>
+    <li>The free demo has limits: {DEMO.players} sold players in a practice, and one private tournament with {DEMO.overs} overs in each innings. We may change the demo.</li>
+    <li>We can change prices for new payments. A plan you already paid for does not change.</li>
+    <li>Refunds follow the <a href="/refunds/">refund rule</a>.</li>
+  </ul>
+  <h2>4. What the organiser is responsible for</h2>
+  <ul>
+    <li>The rules, the player list, the groups, the results and every decision in the event.</li>
+    <li>Permission from each player to use their name and photo. For a player under 18 you need permission from a parent.</li>
+    <li>Fees, prizes, ground bookings, safety, first aid and local permissions.</li>
+    <li>Keeping captains’ links and helpers’ links private. Whoever has a link can use it.</li>
+    <li>A practice run, working phones, good internet, and a paper copy of important lists on the event day.</li>
+  </ul>
+  <h2 id="money">5. Pretend money only, no betting</h2>
+  <p>The rupees in an auction are points in a game. Nobody can buy them, win them, change them into money or take them out. You may not use {BRAND} for betting, for fantasy contests with money, or for any game where people pay and hope to win money from the bidding. We can close such an event at once and without a refund.</p>
+  <h2>6. What is not allowed</h2>
+  <ul><li>False payment numbers, or accounts made to get around the limits of the demo or a plan.</li><li>Insults, hate, illegal content, or names, logos and photos you have no right to use.</li><li>Attacks on the service, copying it, or selling it to others without our written agreement.</li></ul>
+  <p>We can remove such content or close such an account. If we can, we tell you first.</p>
+  <h2>7. Your content</h2>
+  <p>Your lists, photos and results stay yours. You allow us to store and show them so that the service can work. A live auction page and a published tournament can be seen by anyone who has the link.</p>
+  <h2 id="disclaimer">8. Disclaimer</h2>
+  <ul>
+    <li>We work with care, but we cannot promise that the service is always online or without mistakes. It is given as it is.</li>
+    <li>It depends on others: your internet, phones, browsers, Google sign-in, UPI apps, banks and hosting companies. We are not responsible for their failures.</li>
+    <li>Scores, points tables and Net Run Rate depend on what people enter. Check them before you give a prize. The organiser’s decision is final, not the app’s.</li>
+    <li>Cricket can cause injuries. We are not responsible for injuries, damage, or arguments between organisers, teams, players, sponsors and ground owners.</li>
+    <li>We have no connection with the BCCI, the ICC, the IPL or any professional team.</li>
+  </ul>
+  <h2>9. The limit of our responsibility</h2>
+  <p>As far as the law allows, the most we pay for all claims about one event is the amount you paid us for that event. We do not pay for indirect losses, such as ground rent, prizes, sponsors, travel, lost profit or lost reputation. These limits do not cover fraud, or anything for which the law does not allow a limit.</p>
+  <p>If someone makes a claim against us because of your event, your content or because you broke these terms, you pay the reasonable costs of that claim.</p>
+  <h2>10. Things nobody can control</h2>
+  <p>Nobody is responsible for a delay or failure because of events outside their control, such as rain, power or network failure, a strike, an epidemic or an order from the authorities.</p>
+  <h2>11. Changes and end</h2>
+  <p>We can change these terms. The new text and its date appear on this page. For a plan you already paid for, the terms of that day stay valid. You can stop using {BRAND} at any time. If we close the service, we return the money for plans that are still valid and not used.</p>
+  <h2>12. Law and disputes</h2>
+  <p>Indian law applies. Please write to us first: most problems can be solved in a few days. Otherwise the courts that are responsible under Indian law decide. These terms do not take away your rights as a consumer. If one part is not valid, the other parts stay in force.</p>
+</Legal>

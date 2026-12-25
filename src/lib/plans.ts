@@ -10,3 +10,5 @@ export const PLANS = [
 export const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
 /** What works without a plan. The database has the same numbers (supabase/free-demo.sql); a test compares them. */
 export const DEMO = { players: 6, overs: 2 };
+/** Money back within this many days, if the plan is not used. Same number in supabase/refunds.sql. */
+export const REFUND_DAYS = 7;

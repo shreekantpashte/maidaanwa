@@ -1,21 +1,28 @@
 ---
 import '../styles/global.css';
 import { BRAND } from '../data/brand';
+import Icon from './Icon.astro';
 interface Props { title: string; description?: string; index?: boolean; foot?: boolean }
 const { title, description = 'Fair, live player auctions for society cricket tournaments.', index = false, foot = true } = Astro.props;
+// the menu of the app, at the bottom of a phone; the account is always the last one
+const at = Astro.url.pathname, account = /^\/organiser\/(account|pay|admin|help)\//.test(at);
+const TABS = [['/', 'home', 'Home', at === '/'], ['/organiser/', 'trophy', 'My events', at.startsWith('/organiser/') && !account], ['/live/', 'tv', 'Watch', /^\/(live|tournament|scorecard)\//.test(at)], ['/pricing/', 'card', 'Plans', at === '/pricing/'], ['/organiser/account/', 'user', 'Account', account]] as const;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{`${title} — ${BRAND}`}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#001231" />
     <meta name="referrer" content="same-origin" />
     {!index && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/icon.png" type="image/png" />
-    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/app-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content={BRAND} />
+    <script is:inline>addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.askInstall = e; });</script>
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={new URL('/og.png', Astro.site)} />
@@ -25,20 +32,36 @@ const { title, description = 'Fair, live player auctions for society cricket tou
       <a class="logo" href="/"><img src="/logo-mark.webp" width="37" height="44" alt="" /><img class="word" src="/logo-word.webp" width="154" height="18" alt={BRAND} /></a>
       <a href="/pricing/">Pricing</a>
       <a href="/rules/">Rules</a>
-      <a class="btn btn-primary btn-sm" href="/organiser/">Organiser</a>
+      <button type="button" class="btn btn-ghost btn-sm" data-install><Icon name="get" />Get the app</button>
+      <a class="btn btn-primary btn-sm organiser" href="/organiser/">Organiser</a>
     </nav></header>
     <slot />
     {foot && <footer class="foot">
       <div class="wrap">
         <div class="cols">
-          <div><a href="/"><img src="/logo.webp" width="220" height="65" alt="Maidaanwa. Apna maidaan. Apna tournament." loading="lazy" /></a><p>Live player auctions, tournaments and ball-by-ball scoring for society cricket.</p><a class="btn btn-lime btn-sm" href="/organiser/">Try it for free</a></div>
+          <div><a href="/"><img src="/logo.webp" width="220" height="65" alt="Maidaanwa. Apna maidaan. Apna tournament." loading="lazy" /></a><p>Live player auctions, tournaments and ball-by-ball scoring for society cricket.</p><div class="row"><a class="btn btn-lime btn-sm" href="/organiser/">Try it for free</a><button type="button" class="btn btn-glass btn-sm" data-install><Icon name="get" />Get the app</button></div></div>
           <nav aria-label="Cricket"><h2>For everyone</h2><a href="/live/">Watch an auction</a><a href="/rules/">Auction rules</a><a href="/pricing/">Pricing</a></nav>
           <nav aria-label="Organisers"><h2>For organisers</h2><a href="/organiser/">Sign in</a><a href="/organiser/account/">Account and history</a><a href="/organiser/pay/">Plans and payments</a><a href="/organiser/help/">Help for customers</a></nav>
-          <div><h2>For captains</h2><p>You do not sign in. Open the private link your organiser sent you, on the phone you will bid with.</p></div>
+          <nav aria-label="Legal"><h2>Good to know</h2><a href="/refunds/">Refund rule</a><a href="/terms/">Terms and conditions</a><a href="/terms/#disclaimer">Disclaimer</a><a href="/privacy/">Privacy</a><a href="/terms/#contact">Contact</a></nav>
         </div>
         <p class="legal"><span>© {new Date().getFullYear()} {BRAND}</span><span>Teams bid with pretend money. Only plan prices are real.</span></p>
       </div>
       <p class="mark" aria-hidden="true">{BRAND}</p>
     </footer>}
+    {foot && <nav class="tabs" aria-label="App menu">{TABS.map(([href, icon, text, on]) => <a href={href} aria-current={on ? 'page' : undefined}><Icon name={icon} /><span>{text}</span></a>)}</nav>}
+    <dialog class="pop card" id="install" aria-labelledby="install-title"><h2 id="install-title">Get the app</h2><p>It opens from your home screen, without the browser bar. It is small and free, and there is no app store.</p>
+      <ol><li data-for="ios">Open this website in <b>Safari</b></li><li data-for="ios">Press <b>Share</b> (the square with an arrow)</li><li data-for="ios">Choose <b>Add to Home Screen</b>, then <b>Add</b></li><li data-for="other">Open this website in <b>Chrome</b></li><li data-for="other">Open the menu <b>⋮</b> at the top right</li><li data-for="other">Choose <b>Install app</b> or <b>Add to Home screen</b></li></ol>
+      <form method="dialog"><button class="btn btn-primary">OK</button></form></dialog>
+    <script>
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1), w = window as Window & { askInstall?: Event & { prompt(): Promise<unknown> } };
+      document.querySelectorAll<HTMLElement>('#install [data-for]').forEach((li) => { li.hidden = (li.dataset.for === 'ios') !== ios; });
+      document.addEventListener('click', async (e) => {
+        if (!(e.target as Element).closest('[data-install]')) return;
+        const ask = w.askInstall; w.askInstall = undefined;                       // the browser allows each question once
+        if (ask) await ask.prompt(); else document.querySelector<HTMLDialogElement>('#install')!.showModal();
+      });
+      addEventListener('appinstalled', () => document.documentElement.classList.add('installed'));
+      if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch(() => {});
+    </script>
   </body>
 </html>

@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="No internet" foot={false}>
+  <main class="wrap page" style="text-align:center;max-width:32rem;padding-top:5rem">
+    <img src="/app-192.png" width="96" height="96" alt="" style="border-radius:22px;display:block;margin:0 auto" />
+    <h1 style="margin:1rem 0 .6rem">No internet</h1>
+    <p class="muted">Check your mobile data or Wi-Fi. In a live auction, call your organiser: the auction can be paused, or your bid can be entered for you.</p>
+    <button type="button" class="btn btn-primary" onclick="location.reload()">Try again</button>
+  </main>
+</Base>
