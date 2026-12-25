@@ -8,3 +8,5 @@ export const PLANS = [
     items: ['All matches of one event', 'Score every ball on a phone', 'Batting and bowling cards', 'A live link for everyone at home', 'Helpers who score for you', 'Searchable help and a PDF guide'] },
 ] as const;
 export const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
+/** What works without a plan. The database has the same numbers (supabase/free-demo.sql); a test compares them. */
+export const DEMO = { players: 6, overs: 2 };

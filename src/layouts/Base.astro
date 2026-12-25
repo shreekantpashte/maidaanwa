@@ -1,8 +1,8 @@
 ---
 import '../styles/global.css';
 import { BRAND } from '../data/brand';
-interface Props { title: string; description?: string; index?: boolean }
-const { title, description = 'Fair, live player auctions for society cricket tournaments.', index = false } = Astro.props;
+interface Props { title: string; description?: string; index?: boolean; foot?: boolean }
+const { title, description = 'Fair, live player auctions for society cricket tournaments.', index = false, foot = true } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -28,5 +28,17 @@ const { title, description = 'Fair, live player auctions for society cricket tou
       <a class="btn btn-primary btn-sm" href="/organiser/">Organiser</a>
     </nav></header>
     <slot />
+    {foot && <footer class="foot">
+      <div class="wrap">
+        <div class="cols">
+          <div><a href="/"><img src="/logo.webp" width="220" height="65" alt="Maidaanwa. Apna maidaan. Apna tournament." loading="lazy" /></a><p>Live player auctions, tournaments and ball-by-ball scoring for society cricket.</p><a class="btn btn-lime btn-sm" href="/organiser/">Try it for free</a></div>
+          <nav aria-label="Cricket"><h2>For everyone</h2><a href="/live/">Watch an auction</a><a href="/rules/">Auction rules</a><a href="/pricing/">Pricing</a></nav>
+          <nav aria-label="Organisers"><h2>For organisers</h2><a href="/organiser/">Sign in</a><a href="/organiser/account/">Account and history</a><a href="/organiser/pay/">Plans and payments</a><a href="/organiser/help/">Help for customers</a></nav>
+          <div><h2>For captains</h2><p>You do not sign in. Open the private link your organiser sent you, on the phone you will bid with.</p></div>
+        </div>
+        <p class="legal"><span>© {new Date().getFullYear()} {BRAND}</span><span>Teams bid with pretend money. Only plan prices are real.</span></p>
+      </div>
+      <p class="mark" aria-hidden="true">{BRAND}</p>
+    </footer>}
   </body>
 </html>

@@ -21,13 +21,14 @@ for (const fn of ['my_plans', 'place_order']) await no(rpc(null, fn, fn === 'my_
 for (const tb of ['admins', 'pay_settings', 'orders']) await no(db.transaction(async (tx) => { await tx.exec('set local role authenticated'); await tx.query(`select * from ${tb}`); }), 'permission denied');
 for (const f of ['price_of', 'must_pay', 'use_plan', 'only_admin']) ok(!(await db.query(`select has_function_privilege('authenticated', oid, 'execute') h from pg_proc where proname = '${f}'`)).rows[0].h, f + ' is internal');
 await no(rpc(A, 'save_payment', { p_upi: 'not a upi', p_payee: 'Boss', p_contact: '' }), 'upi_check');
+const t1 = await cup(), t2 = await cup();
 await rpc(A, 'save_payment', { p_upi: 'boss@upi', p_payee: 'Boss', p_contact: '' });
 
 // now a plan is needed, but practice is free
 await go(a2, true); await rpc(ORG, 'end_practice', { p_code: a2 });
 await no(go(a2), 'needs a plan'); ok((await rpc(null, 'auction_state', { p_code: a2 })).auction.status === 'setup', 'nothing changed');
 await t0('live'); await t0('completed');               // published before payments opened: still works
-const t1 = await cup(), t2 = await cup(); await no(t1('upcoming'), 'needs a plan');
+await no(t1('upcoming'), 'needs a plan');
 
 // reference numbers
 await no(buy('auction', '12345'), 'utr_check'); await no(buy('free', '123456789012'), 'not on sale');

@@ -97,14 +97,15 @@ ok(over([mk({}, 1)], 1, 5, 10, 0) === 'All out' && over([mk({ kind: 'end' }, 1)]
 
 // ── the scorecard plan
 const A = '00000000-0000-0000-0000-000000000009'; let utr = 700000000000; await db.exec(`insert into auth.users values ('${A}'); insert into admins values ('${A}'); insert into help_topics values (1,'auction','S','Q','A'),(2,'tournament','S','Q','A'),(3,'score','S','Q','A'); insert into storage.objects values ('guides','auction-guide.pdf'),('guides','tournament-guide.pdf'),('guides','score-guide.pdf')`);
+const early = await make('create_tournament', OTHER), book = await make('create_scorebook', OTHER), second = await rpc(OTHER, 'create_scorebook', { p_name: 'Second' });
 await rpc(A, 'save_payment', { p_upi: 'boss@upi', p_payee: 'Boss', p_contact: '' });
 const buy = async (s) => { await rpc(OTHER, 'place_order', { p_service: s, p_utr: String(++utr) }); await rpc(A, 'decide_order', { p_order: (await rpc(OTHER, 'my_plans')).orders[0].id, p_ok: true }); };
 const files = () => db.transaction(async (tx) => { await tx.query(`select set_config('app.uid', $1, true)`, [OTHER]); await tx.exec('set local role authenticated'); return (await tx.query('select name from storage.objects')).rows.map((r) => r.name.split('-')[0]).join(); });
-const book = await make('create_scorebook', OTHER), live = (x) => x.t('save_tournament', { p: { status: 'live' } }); await no(live(book), 'needs a plan'); const early = await make('create_tournament', OTHER);
+const live = (x) => x.t('save_tournament', { p: { status: 'live' } }); await no(live(book), 'needs a plan');
 await buy('score'); await live(book); await no(live(early), 'needs a plan');
 await no(rpc(OTHER, 'create_tournament', { p_name: 'Big Cup' }), 'Full tournament plan'); await no(rpc(OTHER, 'create_auction', { p_name: 'Big Auction' }), 'Scorecard only'); await no(book.t('add_matches', { p_matches: [{ stage: 'final', side1: book.ids[0], side2: book.ids[1] }] }), 'Full tournament');
 ok(await files() === 'score' && (await rpc(OTHER, 'help_list')).topics.map((x) => x.area).join() === 'score', 'own help and guide only');
-const second = await rpc(OTHER, 'create_scorebook', { p_name: 'Second' }); await no(rpc(OTHER, 'save_tournament', { p_code: second, p: { status: 'live' } }), 'needs a plan');
+await no(rpc(OTHER, 'save_tournament', { p_code: second, p: { status: 'live' } }), 'needs a plan');
 await buy('auction'); await rpc(OTHER, 'create_auction', { p_name: 'My Auction' }); ok(JSON.stringify((await rpc(OTHER, 'my_plans')).can) === '{"score":0,"auction":1,"tournament":0}', JSON.stringify((await rpc(OTHER, 'my_plans')).can));
 await buy('full'); await live(early); ok((await files()).split(',').length === 3, 'full opens all');
 finish();

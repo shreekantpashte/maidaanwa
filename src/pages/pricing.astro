@@ -1,9 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import Gear from '../layouts/Gear.astro';
-import { inr, PLANS } from '../lib/plans';
+import { DEMO, inr, PLANS } from '../lib/plans';
 const faq = [
-  ['What is free?', 'Setting up teams, players and rules, and as many practice auctions as you like. You pay only when you start the real auction, or publish the tournament or the scorecards.'],
+  ['What is free?', `Setting up teams, players and rules, and a free demo: a practice auction with your own captains that stops after ${DEMO.players} sold players, and one private tournament with ${DEMO.overs} overs of scoring in each innings. You pay when you start the real auction, or publish the tournament or the scorecards.`],
+  ['Can I practise the whole auction?', 'Yes, after we approve your payment. Then you can run full practice auctions with all players until you start the real one.'],
   ['Is this a monthly plan?', 'No. One payment is for one event: one auction, one auction with its tournament, or the scorecards of one event. Nothing is charged again. A new event needs a new payment.'],
   ['How long is a plan valid?', 'One year from the day we approve your payment. Start your auction and publish your tournament or scorecards within that year. After that they keep working, and the results stay open.'],
   ['How do I pay?', 'With any UPI app. Send the amount, then enter the 12-digit UPI reference number. We check each payment by hand and then switch your plan on.'],
@@ -11,16 +11,15 @@ const faq = [
   ['Is the money in the auction real?', 'No. Teams bid with pretend rupees. Only the price on this page is real money.'],
 ];
 ---
-<Base title="Pricing" description="One price for one event: full tournament, auction only, or scorecard only. Practice is free." index>
+<Base title="Pricing" description="One price for one event: full tournament, auction only, or scorecard only. The demo is free." index>
   <main class="pricing">
-    <Gear />
     <section class="top"><div class="wrap">
-      <h1>Pay for one event. Practise for free.</h1>
+      <h1>Pay for one event. Try it for free.</h1>
       <p>No monthly plan. Pay only when your real auction or tournament is ready to start.</p>
     </div></section>
     <ul class="wrap plans">
       {PLANS.map((p) => <li class={`card ${p.id}`}>
-        <svg class="gear" aria-hidden="true"><use href={`#${p.gear}`} /></svg>
+        <img class="gear" src={`/icons/${p.gear}.webp`} width="320" height="320" alt="" />
         <h2>{p.name}</h2>
         <p class="text">{p.text}</p>
         <p class="price num"><b>{inr(p.price)}</b> for one event</p>
@@ -28,7 +27,7 @@ const faq = [
         <ul class="has">{p.items.map((i) => <li>{i}</li>)}</ul>
       </li>)}
     </ul>
-    <section class="wrap free"><div><h2>Not sure yet? Try it first</h2><p class="muted">Sign in, add your teams and run a full practice auction. It costs nothing.</p></div><a class="btn btn-ghost" href="/organiser/">Start a free practice</a></section>
+    <section class="wrap free"><div><h2>Not sure yet? Try it first</h2><p class="muted">Sign in, add your teams and sell the first {DEMO.players} players in a practice auction. It costs nothing.</p></div><a class="btn btn-ghost" href="/organiser/">Start the free demo</a></section>
     <section class="wrap ask"><h2>Questions about paying</h2><div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div></section>
   </main>
 </Base>

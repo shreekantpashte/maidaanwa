@@ -14,7 +14,7 @@ function draw() {
   const [name, grp, role, gear] = LOTS[i], now = next(), secs = state === 'open' ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : CLOCK, b = $<HTMLButtonElement>('#t-bid');
   $('#t-kind').textContent = state === 'sold' ? 'Sold' : `Group ${'ABC'[grp]} · ${role}`;
   $('#t-who').textContent = name;
-  $('#t-gear').setAttribute('href', '#' + gear);
+  $('#t-gear').setAttribute('src', `/icons/${gear}.webp`);
   $('#t-price').textContent = rupees(price);
   $('#t-top').textContent = `${state === 'sold' ? 'to' : 'Highest:'} ${TEAMS[top]}${top ? '' : ' (you)'}`;
   $('#t-secs').textContent = state === 'sold' ? '✓' : String(secs);

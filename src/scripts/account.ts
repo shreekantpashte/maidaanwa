@@ -1,7 +1,7 @@
 // The signed-in organiser: who they are and what they made. Used by the organiser's home and the account page.
 import type { User } from '@supabase/supabase-js';
 import { call, demoSignIn, sb } from '../lib/supabase';
-import { inr, PLANS } from '../lib/plans';
+import { inr, DEMO, PLANS } from '../lib/plans';
 import { esc, ist, say } from './room';
 
 type Auction = { code: string; name: string; event_at: string | null; status: string };
@@ -36,7 +36,7 @@ export function showPlans(box: HTMLElement, p: Plans) {
     const full = o.service === 'full', book = o.service === 'score', unused = book ? !o.tournament : !o.auction || (full && !o.tournament), over = !!o.until && Date.parse(o.until) <= Date.now(), active = unused && !over;
     return `<div class="card panel myplan${active ? ' on' : ''}"><p><b class="pname">${PLANS.find((x) => x.id === o.service)?.name ?? esc(o.service)}</b> <span class="order ${active ? 'approved' : ''}">${active ? 'Active' : unused ? 'Expired' : 'Used'}</span></p><ul>${book ? part('Scorecards for 1 event', o.tournament, '/organiser/tournament/?t=', over) : part('1 real auction', o.auction, '/organiser/?a=', over)}${full ? part('1 tournament', o.tournament, '/organiser/tournament/?t=', over) : ''}</ul><p class="muted">Paid ${inr(o.amount)} on ${esc(date(o.created_at))}. For one event, not monthly.${unused && o.until ? ` ${over ? 'Ended on' : 'Use it before'} <b>${esc(date(o.until))}</b>.` : ''}</p></div>`;
   });
-  const none = `<div class="card panel myplan"><p><b class="pname">No active plan</b></p><p class="muted">${waiting ? 'We are checking your payment. Your plan appears here after that.' : 'Setting up and practice are free. You need a plan for a real auction or a public tournament.'}</p>${waiting ? '' : '<a class="btn btn-lime btn-sm" href="/pricing/">See plans</a>'}</div>`;
+  const none = `<div class="card panel myplan"><p><b class="pname">No active plan</b></p><p class="muted">${waiting ? 'We are checking your payment. Your plan appears here after that.' : `Setting up is free. The free demo sells ${DEMO.players} players in a practice, and has one private tournament with ${DEMO.overs} overs of scoring. You need a plan for everything else.`}</p>${waiting ? '' : '<a class="btn btn-lime btn-sm" href="/pricing/">See plans</a>'}</div>`;
   const extra = paid.length ? `<div class="row guides" style="margin-top:.8rem"><a class="btn btn-ghost btn-sm" href="/organiser/help/">Help: search a problem</a>${guideButtons([...new Set(paid.flatMap((o) => o.service === 'full' ? ['auction', 'tournament', 'score'] : [o.service]))])}</div>` : '';
   box.innerHTML = `<h2>Your plan</h2><div class="myplans">${cards.some((c) => c.includes(' on"')) ? '' : none}${cards.join('')}</div>${extra}`;
   const g = box.querySelector<HTMLElement>('.guides'); if (g) onGuide(g);
@@ -63,7 +63,7 @@ export async function planNote(box: HTMLElement, kind: 'auction' | 'tournament' 
   const p = await call<Plans>('my_plans').catch(() => null);      // only a hint: the database decides
   if (!p?.must_pay || p.orders.some((o) => o.tournament && o.tournament === code)) return;
   const plan = PLANS.find((x) => x.id === (kind === 'tournament' ? 'full' : kind))!, what = kind === 'auction' ? 'Starting the real auction' : kind === 'score' ? 'Publishing these scorecards' : 'Publishing this tournament';
-  box.innerHTML = p.can[kind] ? `${what} uses your approved plan.` : `${what} needs a plan (<b>${inr(plan.price)}</b>). ${kind === 'auction' ? 'Practice' : 'Preparing it'} is free. <a href="/organiser/pay/?plan=${plan.id}">See plans and pay</a>`;
+  box.innerHTML = p.can[kind] ? `${what} uses your approved plan.` : `${what} needs a plan (<b>${inr(plan.price)}</b>). ${kind === 'auction' ? `Free demo: a practice stops after ${DEMO.players} sold players.` : `Free demo: private, ${DEMO.overs} overs of scoring in each innings, no helpers.`} <a href="/organiser/pay/?plan=${plan.id}">See plans and pay</a>`;
   box.hidden = false;
 }
 

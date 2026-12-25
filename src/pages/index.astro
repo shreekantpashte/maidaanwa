@@ -1,10 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import Gear from '../layouts/Gear.astro';
 import Scene from '../layouts/Scene.astro';
 import { BRAND } from '../data/brand';
 import { highestBid } from '../lib/explain';
-import { inr, PLANS } from '../lib/plans';
+import { DEMO, inr, PLANS } from '../lib/plans';
 import { DEFAULTS as N, rupees } from '../lib/rules';
 // the example of the rules page: two players bought at the limit
 const left = N.purse - 2 * N.max_bid, empty = N.squad - 2, most = highestBid(N, left, empty), kept = left - most;
@@ -20,14 +19,13 @@ const faq = [
   ['Do captains need an account or an app?', 'No. Each captain opens a private link in the phone’s browser. Only the organiser signs in, with Google.'],
   ['How many teams and players can we have?', 'From 2 to 30 teams, with 6 to 15 players in each team. You can use up to 10 player groups.'],
   ['What if a captain’s internet stops?', 'The organiser can pause the auction, or bid when the captain asks. Such a bid is marked “entered by organiser” for everyone to see.'],
-  ['What does it cost?', `Setting up and practice are free. An auction costs ${inr(PLANS[1].price)} and a full tournament with its auction ${inr(PLANS[0].price)}, for one event. Captains and families never pay.`],
-  ['Can we practise first?', 'Yes. Run a full practice with the same teams and players, clear it, and then start the real auction.'],
+  ['What does it cost?', `Setting up and a short demo are free. An auction costs ${inr(PLANS[1].price)} and a full tournament with its auction ${inr(PLANS[0].price)}, for one event. Captains and families never pay.`],
+  ['Can we practise first?', `Yes. The free demo sells ${DEMO.players} players with your own captains. With a plan you can practise the whole auction, clear it, and then start the real one.`],
   ['In which languages are the rules?', 'Captains can read the auction rules in English, Hindi and Marathi.'],
 ];
 ---
 <Base title="Player auctions and tournaments for society cricket" description="Run a fair, live player auction on every captain’s phone. Then run the whole tournament: fixtures, results and points table." index>
   <main class="home">
-    <Gear />
     <section class="hero">
       <Scene />
       <div class="wrap hero-in">
@@ -39,7 +37,7 @@ const faq = [
           <div class="try" id="try" role="group" aria-label="Try a short auction">
             <div class="try-top"><span>Try it: you are the captain of Blue Tigers</span><span class="num" id="t-left"></span></div>
             <div class="block">
-              <svg class="gear"><use id="t-gear" href="#both" /></svg>
+              <img class="gear" id="t-gear" src="/icons/both.webp" width="320" height="320" alt="" />
               <div class="grow"><p class="kind" id="t-kind"></p><p class="who" id="t-who">Rohan Patil</p><p class="price num" id="t-price">{rupees(N.bases[0])}</p><p class="by" id="t-top"></p></div>
               <div class="clock num" id="t-clock" aria-hidden="true"><span id="t-secs">8</span></div>
             </div>
@@ -56,11 +54,11 @@ const faq = [
     <section class="section wrap">
       <div class="section-head"><h2>From a player list to full teams in one evening</h2><p class="muted">No papers, no shouting over each other, no argument about who said it first.</p></div>
       <ol class="steps">
-        <li class="reveal"><div class="pic-box amber"><svg class="deco"><use href="#bat" /></svg><div class="sheet num"><b>Name</b><b>Group</b><b>Role</b><span>Rohan Patil</span><span>A</span><span>All-rounder</span><span>Sameer Shaikh</span><span>B</span><span>Keeper</span><span>Vivek More</span><span>C</span><span>Spinner</span></div></div>
+        <li class="reveal"><div class="pic-box amber"><img class="deco" src="/icons/bat.webp" width="320" height="320" alt="" loading="lazy" /><div class="sheet num"><b>Name</b><b>Group</b><b>Role</b><span>Rohan Patil</span><span>A</span><span>All-rounder</span><span>Sameer Shaikh</span><span>B</span><span>Keeper</span><span>Vivek More</span><span>C</span><span>Spinner</span></div></div>
           <h3>1. Add teams and players</h3><p class="muted">Upload your Excel list or paste it. The app suggests base prices and limits that fit your team size.</p></li>
-        <li class="reveal"><div class="pic-box blue"><svg class="deco"><use href="#stumps" /></svg><div class="chat"><p>Blue Tigers, this is your private bidding link.</p><p class="tickline"><span>Blue Tigers</span><b>Ready</b></p><p class="tickline"><span>Thunder XI</span><b>Ready</b></p></div></div>
+        <li class="reveal"><div class="pic-box blue"><img class="deco" src="/icons/stumps.webp" width="320" height="320" alt="" loading="lazy" /><div class="chat"><p>Blue Tigers, this is your private bidding link.</p><p class="tickline"><span>Blue Tigers</span><b>Ready</b></p><p class="tickline"><span>Thunder XI</span><b>Ready</b></p></div></div>
           <h3>2. Send each captain a link</h3><p class="muted">Share it on WhatsApp. The captain reads the rules, accepts them, and that phone is ready to bid.</p></li>
-        <li class="reveal"><div class="pic-box green"><svg class="deco"><use href="#ball" /></svg><div class="hall"><small>Sold</small><strong>Rohan Patil</strong><span>Thunder XI · <b class="num">{rupees(260)}</b></span></div></div>
+        <li class="reveal"><div class="pic-box green"><img class="deco" src="/icons/ball.webp" width="320" height="320" alt="" loading="lazy" /><div class="hall"><small>Sold</small><strong>Rohan Patil</strong><span>Thunder XI · <b class="num">{rupees(260)}</b></span></div></div>
           <h3>3. Start the auction</h3><p class="muted">Put the live page on the big screen, with sounds. Families can watch the same page from home.</p></li>
       </ol>
     </section>
@@ -78,7 +76,7 @@ const faq = [
           <dl class="num"><div><dt>Two star players</dt><dd>{rupees(2 * N.max_bid)}</dd></div><div><dt><i class="kept"></i>Kept safe for the last {empty - 1} players</dt><dd>{rupees(kept)}</dd></div><div class="ans"><dt><i class="free"></i>Highest bid for the next player</dt><dd>{rupees(most)}</dd></div></dl>
         </figure>
       </div>
-      <ul class="points">{fair.map(([g, h, p]) => <li class="reveal"><svg class="gear"><use href={`#${g}`} /></svg><h3>{h}</h3><p class="muted">{p}</p></li>)}</ul>
+      <ul class="points">{fair.map(([g, h, p]) => <li class="reveal"><img class="gear" src={`/icons/${g}.webp`} width="320" height="320" alt="" loading="lazy" /><h3>{h}</h3><p class="muted">{p}</p></li>)}</ul>
     </section>
 
     <section class="cup">
@@ -91,7 +89,7 @@ const faq = [
           <a class="btn btn-lime" href="/organiser/">Run a tournament</a>
         </div>
         <div class="card panel board">
-          <svg class="cupart" aria-hidden="true"><use href="#trophy" /></svg>
+          <img class="cupart" src="/icons/trophy.webp" width="320" height="320" alt="" loading="lazy" />
           <p class="mh">Final · Sunday, 5:00 pm</p>
           <p class="ms won"><span class="grow">Blue Tigers</span><b class="num">92/4 (10)</b></p><p class="ms"><span class="grow">Green Eagles</span><b class="num">85/7 (10)</b></p>
           <p class="mr">Blue Tigers won by 7 runs</p>
@@ -106,9 +104,8 @@ const faq = [
       <div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div>
     </section>
 
-    <section class="end"><Scene /><div class="wrap"><h2>Make a practice auction tonight</h2><p>Sign in with Google, add two teams and twelve players, and try it with a friend.</p><a class="btn btn-lime" href="/organiser/">Run an auction</a></div></section>
+    <section class="end"><Scene /><div class="wrap"><h2>Try an auction tonight</h2><p>Sign in with Google, add two teams and twelve players, and try it with a friend.</p><a class="btn btn-lime" href="/organiser/">Run an auction</a></div></section>
   </main>
-  <footer class="foot"><div class="wrap"><a href="/"><img src="/logo.webp" width="250" height="74" alt="Maidaanwa. Apna maidaan. Apna tournament." loading="lazy" /></a><nav aria-label="Footer"><a href="/organiser/">Organiser</a><a href="/live/">Watch an auction</a><a href="/pricing/">Pricing</a><a href="/rules/">Rules</a></nav></div></footer>
 </Base>
 <script src="../scripts/try.ts"></script>
 <style>
@@ -170,7 +167,6 @@ const faq = [
 
   .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 2rem; padding-bottom: clamp(4.5rem, 9vw, 7rem); } details { border-bottom: 1px solid var(--line); } summary { padding: 1.1rem 0; font-weight: 700; font-size: 1.1rem; } details p { margin: 0 0 1.2rem; max-width: 60ch; }
   .end { position: relative; color: #fff; text-align: center; padding-block: clamp(4rem, 8vw, 6.5rem) clamp(17rem, 30vw, 25rem); --ground-h: clamp(6rem, 11vw, 9rem); } .end .wrap { position: relative; } .end h2 { margin-bottom: .6rem; } .end p { margin: 0 auto 1.6rem; max-width: 34rem; font-size: 1.1rem; }
-  .foot { background: var(--surface); } .foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.6rem; } .foot a { text-decoration: none; font-weight: 650; padding: .7rem 0; } .foot nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 
   @media (max-width: 1000px) { .points { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 860px) { .try, .fair, .cup-in, .faq, .steps { grid-template-columns: minmax(0, 1fr); } .steps { gap: 2.4rem; } .faq { gap: 0; } .cup-in { gap: 6rem; } .rope { display: none; } .say { min-height: 1.6em; } }
