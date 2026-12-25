@@ -1,4 +1,4 @@
-# Boli Auction (temporary name)
+# maidaanwa.in
 
 Live player auctions in pretend rupees for society cricket. Organisers sign in with Google; captains bid from a private link; everyone watches live.
 

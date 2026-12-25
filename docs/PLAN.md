@@ -26,7 +26,7 @@ An auction website that any society tournament can use. KYS Club Season 2 (10 Ja
 
 ## Step 2: selling it (after KYS)
 
-- Choose the name, web address and logo. Check that nobody else uses the name.
+- Name: maidaanwa.in. Buy the web address and check that nobody else uses the name. The marketing pages and the app share this one website.
 - Home page for organisers, prices, terms and privacy policy.
 - Payment per auction, first by UPI and approved by hand.
 - Limit who can run large auctions for free. **Until then anyone with a Google account who finds the site can create an auction.**
