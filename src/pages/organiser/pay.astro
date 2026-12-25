@@ -13,14 +13,22 @@ import { inr, PLANS } from '../../lib/plans';
       <fieldset class="pick"><legend>1. Choose a plan</legend>
         {PLANS.filter((p) => p.ready).map((p) => <label class="tick"><input type="radio" name="service" value={p.id} checked={p.id === 'full'} /><span class="grow"><b>{p.name}</b><span class="muted">{p.text}</span></span><b class="num">{inr(p.price)}</b></label>)}
       </fieldset>
-      <fieldset><legend>2. Pay with UPI</legend>
-        <div class="way"><div id="qr" role="img" aria-label="QR code for this payment"></div>
-          <div class="grow"><p class="num sum" id="sum"></p><p>To <b id="payee"></b></p><p class="row"><b id="upi" class="upi"></b><button type="button" class="btn btn-ghost btn-sm" id="copy">Copy UPI ID</button></p>
-            <a class="btn btn-ghost btn-sm" id="app">Open a UPI app on this phone</a><p class="muted">Scan the code with any UPI app, or send the exact amount to this UPI ID.</p></div></div>
+      <fieldset><legend>2. Pay <span class="num" data-sum></span> with UPI</legend>
+        <div class="way">
+          <ol class="how">
+            <li><p>Copy the UPI ID, <b>or</b> download the QR code</p><p class="upi" id="upi"></p><p class="row"><button type="button" class="btn btn-primary btn-sm" id="copy">Copy UPI ID</button><a class="btn btn-ghost btn-sm" id="save" download="maidaanwa-upi-qr.png">Download QR</a></p></li>
+            <li><p>Open your UPI app<span class="pc"> on your phone</span></p><a class="btn btn-lime btn-sm" id="app">Open UPI app</a></li>
+            <li><p>Paste the UPI ID, <b>or</b> press Scan in the app and choose the QR code from your gallery or files</p></li>
+            <li><p>Type the amount: <b class="num" data-sum></b></p></li>
+            <li><p>Check the name <b id="payee"></b> and pay</p></li>
+            <li><p>Open the payment details and copy the 12-digit UTR (UPI reference number)</p></li>
+          </ol>
+          <img id="qr" alt="QR code for the UPI ID" width="600" height="690" />
+        </div>
       </fieldset>
-      <fieldset><legend>3. Tell us you paid</legend>
-        <label>UPI reference number (12 digits, in your UPI app’s payment details)<input name="utr" required inputmode="numeric" autocomplete="off" pattern="(\s*\d){12}\s*" title="12 digits" /></label>
-        <button class="btn btn-primary" style="margin-top:.9rem">Send for checking</button>
+      <fieldset><legend>3. Paste the UTR and send</legend>
+        <label>UTR / UPI reference number (12 digits)<input name="utr" required inputmode="numeric" autocomplete="off" pattern="(\s*\d){12}\s*" title="12 digits" /></label>
+        <button class="btn btn-primary" style="margin-top:.9rem">Send</button>
         <p class="muted" id="help"></p>
       </fieldset>
     </form>
@@ -28,8 +36,7 @@ import { inr, PLANS } from '../../lib/plans';
   </main>
 </Base>
 <script>
-  import { renderSVG } from 'uqr';
-  import { BRAND } from '../../data/brand';
+  import { encode } from 'uqr';
   import { call, sb } from '../../lib/supabase';
   import { inr, PLANS } from '../../lib/plans';
   import { orderRow, signIn, type Plans } from '../../scripts/account';
@@ -37,11 +44,19 @@ import { inr, PLANS } from '../../lib/plans';
   const form = $<HTMLFormElement>('#buy'), want = new URLSearchParams(location.search).get('plan');
   let p: Plans;
   function draw() {
-    const plan = PLANS.find((x) => x.id === new FormData(form).get('service'))!, { upi, payee } = p.pay!;
-    const link = `upi://pay?pa=${upi}&pn=${encodeURIComponent(payee)}&am=${plan.price}.00&cu=INR&tn=${encodeURIComponent(`${BRAND} ${plan.name}`)}`;
-    $('#qr').innerHTML = renderSVG(link, { border: 2 });
-    $<HTMLAnchorElement>('#app').href = link;
-    $('#sum').textContent = inr(plan.price);
+    const sum = inr(PLANS.find((x) => x.id === new FormData(form).get('service'))!.price);
+    form.querySelectorAll('[data-sum]').forEach((e) => { e.textContent = sum; });
+  }
+  /** One picture for the page and for the gallery: the QR code with the UPI ID below it. No amount inside: the customer types it. */
+  function drawQr(upi: string, payee: string) {
+    const { data, size } = encode(`upi://pay?pa=${upi}&am=&pn=${encodeURIComponent(payee)}&mc=0000&mode=02&purpose=00`, { border: 4 });
+    const c = document.createElement('canvas'), g = c.getContext('2d')!, px = Math.floor(600 / size), left = Math.floor((600 - px * size) / 2);
+    c.width = 600; c.height = 690;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 690);
+    g.fillStyle = '#000'; data.forEach((row, y) => row.forEach((on, x) => on && g.fillRect(left + x * px, left + y * px, px, px)));
+    g.textAlign = 'center'; g.font = 'bold 32px sans-serif'; g.fillText(upi, 300, 625, 560); g.font = '26px sans-serif'; g.fillText(payee, 300, 665, 560);
+    $<HTMLImageElement>('#qr').src = $<HTMLAnchorElement>('#save').href = c.toDataURL('image/png');
+    $<HTMLAnchorElement>('#app').href = `upi://pay?pa=${upi}&pn=${encodeURIComponent(payee)}&cu=INR`;
   }
   async function load() {
     p = await call<Plans>('my_plans');
@@ -53,7 +68,7 @@ import { inr, PLANS } from '../../lib/plans';
     if (!p.pay) return;
     $('#payee').textContent = p.pay.payee; $('#upi').textContent = p.pay.upi;
     $('#help').innerHTML = `We check payments by hand. Your plan is on when the payment below says Approved.${p.pay.contact ? ` Questions: <b>${esc(p.pay.contact)}</b>` : ''}`;
-    draw();
+    drawQr(p.pay.upi, p.pay.payee); draw();
   }
   (async () => {
     const { data: { session } } = await sb.auth.getSession();
@@ -61,7 +76,11 @@ import { inr, PLANS } from '../../lib/plans';
     const radio = form.querySelector<HTMLInputElement>(`input[value="${want === 'auction' ? 'auction' : 'full'}"]`)!;
     radio.checked = true;
     form.addEventListener('change', draw);
-    $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(p.pay!.upi); say('UPI ID copied', true); } catch { say('Could not copy. Type the UPI ID by hand'); } });
+    $('#copy').addEventListener('click', async () => {
+      const b = $('#copy');
+      try { await navigator.clipboard.writeText(p.pay!.upi); b.textContent = 'Copied ✓'; } catch { b.textContent = 'Could not copy: type it by hand'; }
+      setTimeout(() => { b.textContent = 'Copy UPI ID'; }, 2500);
+    });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = new FormData(form), b = form.querySelector<HTMLButtonElement>('button:not([type])')!;
@@ -76,7 +95,10 @@ import { inr, PLANS } from '../../lib/plans';
 <style>
   .buy { display: grid; gap: 1.2rem; } fieldset p { margin: .4rem 0; } legend { font-size: 1.1rem; }
   .pick { display: grid; gap: .5rem; } .pick label { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; } .pick label:has(:checked) { border-color: var(--accent-2); box-shadow: inset 0 0 0 1px var(--accent-2); background: #f2f6ff; } .pick .grow { flex: 1; display: grid; }
-  .way { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: center; } .way .grow { flex: 1 1 15rem; min-width: 0; } #qr { width: 12rem; flex: none; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
-  .sum { font-size: 2.2rem; font-weight: 800; line-height: 1.1; } .upi { overflow-wrap: anywhere; }
-  @media (pointer: fine) { #app { display: none; } }
+  .way { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1.6rem; align-items: start; } #qr { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
+  .how { list-style: none; counter-reset: n; margin: .5rem 0 0; padding: 0; display: grid; gap: 1.1rem; } .how li { counter-increment: n; position: relative; padding-left: 2.7rem; min-height: 1.9rem; } .how p { margin: 0 0 .5rem; } .how li p:last-child { margin: 0; }
+  .how li::before { content: counter(n); position: absolute; left: 0; top: -.1rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: #fff; font-weight: 800; font-size: .95rem; }
+  .how .upi { font-size: 1.25rem; font-weight: 800; overflow-wrap: anywhere; user-select: all; }
+  @media (pointer: fine) { #app { display: none; } } @media (pointer: coarse) { .pc { display: none; } }
+  @media (max-width: 720px) { .way { grid-template-columns: minmax(0, 1fr); } #qr { width: 13rem; justify-self: center; } }
 </style>
