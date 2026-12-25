@@ -20,7 +20,10 @@ import Base from '../../layouts/Base.astro';
         <label>You are<select name="kind"><option value="turf">Turf or ground</option><option value="club">Club or academy</option><option value="association">Association or society</option><option value="other">Something else</option></select></label>
         <label>Area and city<input name="area" required minlength="2" maxlength="60" placeholder="Thane West" /></label>
         <label>Mobile number<input name="phone" type="tel" required maxlength="16" autocomplete="tel" pattern="(\+91|0)?[\s\-]*(\d[\s\-]*){10}" title="10 digits" /></label>
-        <label>Your UPI ID, to get your share<input name="upi" maxlength="97" autocomplete="off" pattern="\s*[A-Za-z0-9._\-]+@[A-Za-z0-9.\-]+\s*" title="name@bank" /></label></div>
+        <label>Your UPI ID, to get your share<input name="upi" maxlength="97" autocomplete="off" pattern="\s*[A-Za-z0-9._\-]+@[A-Za-z0-9.\-]+\s*" title="name@bank" /></label>
+        <label>Full address (optional)<input name="address" minlength="5" maxlength="200" autocomplete="street-address" /></label>
+        <label>Google Maps link (optional)<input name="map" type="url" maxlength="1000" placeholder="Google Maps → Share → Copy link" /></label></div>
+      <label class="tick" style="margin:.9rem 0"><input type="checkbox" name="offers" /><span>Send me offers and news on WhatsApp or email (optional). I can switch this off here at any time.</span></label>
       <label class="tick" style="margin:.9rem 0" id="agree"><input type="checkbox" required /><span>I agree to the <a href="/terms/#partners" target="_blank">partner terms</a>.</span></label>
       <button class="btn btn-primary">Save</button></form>
     <p id="packs" hidden><a class="btn btn-ghost" href="/partners/#packages">See packages</a></p>
@@ -34,9 +37,9 @@ import Base from '../../layouts/Base.astro';
   import { encode } from 'uqr';
   import { call, sb } from '../../lib/supabase';
   import { inr, itemOf, OFF } from '../../lib/plans';
-  import { date, signIn } from '../../scripts/account';
+  import { date, signIn, type Contact } from '../../scripts/account';
   import { $, esc, say } from '../../scripts/room';
-  type Partner = { name: string; kind: string; area: string; phone: string; upi: string | null; code: string | null; status: 'pending' | 'approved' | 'blocked' };
+  type Partner = { name: string; kind: string; area: string; phone: string; upi: string | null; address: string | null; map: string | null; code: string | null; status: 'pending' | 'approved' | 'blocked' };
   type Sale = { service: string; at: string; share: number; state: 'wait' | 'due' | 'paid'; utr: string | null };
   type Gift = { id: number; for: string | null; gift: string | null; until: string; state: 'free' | 'link' | 'taken' | 'used' };
   type Data = { partner: Partner | null; sales: Sale[]; events: Gift[] };
@@ -61,13 +64,14 @@ import Base from '../../layouts/Base.astro';
     $('#event-list').innerHTML = d.events.map((e, i) => `<li><span class="grow" style="flex-basis:12rem"><b>Event ${i + 1}${e.for ? ` · ${esc(e.for)}` : ''}</b><br><span class="muted">${e.state === 'used' ? 'Done' : `Start it before ${esc(date(e.until))}`}</span></span><b class="order ${e.state === 'free' ? 'approved' : ''}">${EVENT[e.state]}</b>${e.state === 'free' ? `<button type="button" class="btn btn-primary btn-sm" data-give="${e.id}">Give</button>` : e.state === 'link' ? `<button type="button" class="btn btn-lime btn-sm" data-wa="${e.id}">WhatsApp</button><button type="button" class="btn btn-ghost btn-sm" data-copy="${e.id}">Copy link</button><button type="button" class="btn btn-ghost btn-sm" data-undo="${e.id}">Take back</button>` : ''}</li>`).join('');
   }
   async function load() {
-    d = await call<Data>('my_partner');
+    const [mine, contact] = await Promise.all([call<Data>('my_partner'), call<Contact>('my_contact')]); d = mine;
+    form.querySelector<HTMLInputElement>('[name=offers]')!.checked = contact.offers;
     const p = d.partner, on = p?.status === 'approved', sum = (s: Sale['state']) => inr(d.sales.filter((x) => x.state === s).reduce((n, x) => n + x.share, 0));
     $('#note').hidden = !p || on; $('#note').textContent = p?.status === 'blocked' ? 'This partner account is closed. Contact us if you have a question.' : 'Thank you. We check your details and call you. Then your code appears here.';
     form.hidden = p?.status === 'blocked'; $('#code').hidden = !on; $('#sales').hidden = !on && !d.sales.length; $('#packs').hidden = false;
     if (p) {
       $('#join-title').textContent = 'Your details'; $('#join-text').textContent = on ? 'To change the name, please contact us.' : 'You can still change them.'; document.querySelector('#agree')?.remove();
-      for (const k of ['name', 'kind', 'area', 'phone', 'upi'] as const) form.querySelector<HTMLInputElement>(`[name=${k}]`)!.value = p[k] ?? '';
+      for (const k of ['name', 'kind', 'area', 'phone', 'upi', 'address', 'map'] as const) form.querySelector<HTMLInputElement>(`[name=${k}]`)!.value = p[k] ?? '';
       form.querySelector<HTMLInputElement>('[name=name]')!.readOnly = on;
     }
     if (on) { const url = `${location.origin}/?partner=${p.code}`; $('#the-code').textContent = p.code; $('#link').textContent = url; poster(p, url).catch(() => { $('#poster').hidden = $('#save').hidden = true; }); }
@@ -94,7 +98,7 @@ import Base from '../../layouts/Base.astro';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(form)) as Record<string, string>, b = form.querySelector<HTMLButtonElement>('button')!; b.disabled = true;
-      try { await call('join_partner', { p_name: f.name, p_kind: f.kind, p_area: f.area, p_phone: f.phone, p_upi: f.upi }); await load(); say('Saved', true); } catch (x) { say((x as Error).message); }
+      try { await call('join_partner', { p_name: f.name, p_kind: f.kind, p_area: f.area, p_phone: f.phone, p_upi: f.upi, p_address: f.address, p_map: f.map }); await call('save_contact', { p_phone: null, p_city: null, p_offers: 'offers' in f }); await load(); say('Saved', true); } catch (x) { say((x as Error).message); }
       b.disabled = false; $('#alert').scrollIntoView({ block: 'center' });
     });
     await load();

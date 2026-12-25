@@ -21,7 +21,10 @@ export function revenue(all: Payment[]) {
   };
 }
 /** For Excel. A cell that starts like a formula gets an apostrophe. */
+const csv = (rows: unknown[][]) => '\ufeff' + rows.map((r) => r.map((x) => { const s = String(x ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? "'" : '') + s.replace(/"/g, '""')}"`; }).join(',')).join('\r\n');
+const day = (at?: string | null) => at ? new Date(at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
+export type Lead = { id: string; name: string | null; kind: string; phone: string | null; city: string | null; email: string | null; since: string };
+export const contactsCsv = (all: Lead[]) => csv([['Name', 'Type', 'Mobile', 'City', 'Email', 'Said yes on'], ...all.map((c) => [c.name, c.kind, c.phone, c.city, c.email, day(c.since)])]);
 export function paymentsCsv(all: Payment[]) {
-  const cell = (x: unknown) => { const s = String(x ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? "'" : '') + s.replace(/"/g, '""')}"`; }, day = (at?: string | null) => at ? new Date(at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
-  return '\ufeff' + [['Payment', 'Sent on', 'Decided on', 'Plan', 'Rupees', 'State', 'UTR', 'Customer', 'Auction', 'Tournament', 'Returned on', 'Refund UTR', 'Partner', 'Share', 'Share paid on'], ...all.map((o) => [o.id, day(o.created_at), day(o.decided_at), itemOf(o.service)?.name ?? o.service, o.amount, o.status, `UTR ${o.utr}`, o.email, o.auction, o.tournament, day(o.refunded_at), o.refund_utr && `UTR ${o.refund_utr}`, o.partner, o.share || '', day(o.share_at)])].map((r) => r.map(cell).join(',')).join('\r\n');
+  return csv([['Payment', 'Sent on', 'Decided on', 'Plan', 'Rupees', 'State', 'UTR', 'Customer', 'Auction', 'Tournament', 'Returned on', 'Refund UTR', 'Partner', 'Share', 'Share paid on'], ...all.map((o) => [o.id, day(o.created_at), day(o.decided_at), itemOf(o.service)?.name ?? o.service, o.amount, o.status, `UTR ${o.utr}`, o.email, o.auction, o.tournament, day(o.refunded_at), o.refund_utr && `UTR ${o.refund_utr}`, o.partner, o.share || '', day(o.share_at)])]);
 }

@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Contact from '../../layouts/Contact.astro';
 import { inr, PACKS, PLANS, REFUND_DAYS } from '../../lib/plans';
 ---
 <Base title="Plans and payments">
@@ -37,6 +38,7 @@ import { inr, PACKS, PLANS, REFUND_DAYS } from '../../lib/plans';
         <p class="muted" id="help"></p>
       </fieldset>
     </form>
+    <Contact />
     <section id="mine" hidden><h2>Your payments</h2><ul class="list" id="orders"></ul></section>
   </main>
 </Base>

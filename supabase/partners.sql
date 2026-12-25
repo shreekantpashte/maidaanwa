@@ -1,5 +1,6 @@
 -- Partners (turfs, clubs, associations): a code gives their organisers a discount and the partner a share.
 -- Packages: several events paid at once; the owner uses them or gives them away with a link.
+-- Contact details: optional, and offers go only to people who said yes.
 -- Run after refunds.sql; running it again does no harm. src/lib/plans.ts has the same prices (a test compares them).
 
 create table if not exists partners (
@@ -16,6 +17,17 @@ create table if not exists partners (
 );
 alter table partners enable row level security;
 revoke all on partners from public, anon, authenticated;
+alter table partners add column if not exists address text constraint partner_address check (length(address) between 5 and 200);
+alter table partners add column if not exists map text constraint partner_map check (length(map) <= 1000 and map ~ '^https://(maps\.app\.goo\.gl|goo\.gl/maps|share\.google|((www|maps)\.)?google\.(com|co\.in)/maps)[/?@][^[:space:]"''<>]+$');
+
+create table if not exists contacts (
+  user_id   uuid primary key references auth.users on delete cascade,
+  phone     text constraint contact_phone check (phone ~ '^[0-9]{10}$'),
+  city      text constraint contact_city check (length(city) between 2 and 60),
+  offers_at timestamptz                                                       -- when this person said yes to offers; empty = send nothing
+);
+alter table contacts enable row level security;
+revoke all on contacts from public, anon, authenticated;
 
 alter table orders add column if not exists partner bigint references partners on delete set null;   -- whose code was used
 alter table orders add column if not exists share int not null default 0;                            -- what the partner gets, once the plan is used
@@ -104,8 +116,8 @@ end $$;
 create or replace function admin_orders() returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform only_admin();
-  return coalesce((select jsonb_agg(x) from (select to_jsonb(o) - '{owner_id,giver_id,gift}'::text[] || jsonb_build_object('email', u.email, 'partner', w.name, 'gone', pack_gone(o.id)) x
-    from orders o left join auth.users u on u.id = o.owner_id left join partners w on w.id = o.partner
+  return coalesce((select jsonb_agg(x) from (select to_jsonb(o) - '{owner_id,giver_id,gift}'::text[] || jsonb_build_object('email', u.email, 'partner', w.name, 'phone', c.phone, 'gone', pack_gone(o.id)) x
+    from orders o left join auth.users u on u.id = o.owner_id left join contacts c on c.user_id = o.owner_id left join partners w on w.id = o.partner
     where o.amount > 0 order by o.status not in ('pending', 'refund_asked'), o.id desc) y), '[]');
 end $$;
 
@@ -114,15 +126,16 @@ end $$;
 create or replace function share_state(o orders) returns text language sql immutable as $$
   select case when o.share_at is not null then 'paid' when o.status = 'approved' and (o.auction is not null or o.tournament is not null) then 'due' when o.status in ('pending', 'approved') then 'wait' else 'none' end $$;
 
-create or replace function join_partner(p_name text, p_kind text, p_area text, p_phone text, p_upi text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+drop function if exists join_partner(text, text, text, text, text);                                  -- the website may still send five values
+create or replace function join_partner(p_name text, p_kind text, p_area text, p_phone text, p_upi text, p_address text default null, p_map text default null) returns void language plpgsql security definer set search_path = public, pg_temp as $$
 declare w partners;
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
   select * into w from partners where owner_id = auth.uid();
   if w.status = 'blocked' then raise exception 'This partner account is closed. Contact us'; end if;
   if w.status = 'approved' and trim(p_name) <> w.name then raise exception 'Your organisers see this name. Contact us to change it'; end if;
-  insert into partners (owner_id, name, kind, area, phone, upi) values (auth.uid(), trim(p_name), p_kind, trim(p_area), right(regexp_replace(p_phone, '\D', '', 'g'), 10), nullif(trim(p_upi), ''))
-    on conflict (owner_id) do update set name = excluded.name, kind = excluded.kind, area = excluded.area, phone = excluded.phone, upi = excluded.upi;
+  insert into partners (owner_id, name, kind, area, phone, upi, address, map) values (auth.uid(), trim(p_name), p_kind, trim(p_area), right(regexp_replace(p_phone, '\D', '', 'g'), 10), nullif(trim(p_upi), ''), nullif(trim(p_address), ''), nullif(trim(p_map), ''))
+    on conflict (owner_id) do update set name = excluded.name, kind = excluded.kind, area = excluded.area, phone = excluded.phone, upi = excluded.upi, address = excluded.address, map = excluded.map;
 end $$;
 
 create or replace function my_partner() returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -207,7 +220,40 @@ begin
   if not found then raise exception 'Approve this partner first'; end if;
 end $$;
 
-revoke execute on function off_of(text), share_of(text), pack_gone(bigint), pack_events(), share_state(orders), place_order(text, text, text, text), join_partner(text, text, text, text, text), my_partner(), check_code(text), gift_event(bigint, text), take_gift(uuid),
-  admin_partners(), decide_partner(bigint, boolean), pay_partner(bigint, int, text), grant_event(bigint) from public, anon, authenticated;
-grant execute on function place_order(text, text, text, text), join_partner(text, text, text, text, text), my_partner(), check_code(text), gift_event(bigint, text), take_gift(uuid),
-  admin_partners(), decide_partner(bigint, boolean), pay_partner(bigint, int, text), grant_event(bigint) to authenticated;
+-- ───────────── contact details and offers ─────────────
+-- A partner already gave a number and an area, so the form starts with them.
+create or replace function my_contact() returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  return (select jsonb_build_object('phone', coalesce(c.phone, w.phone), 'city', coalesce(c.city, w.area), 'offers', c.offers_at is not null)
+    from (select auth.uid() id) me left join contacts c on c.user_id = me.id left join partners w on w.owner_id = me.id);
+end $$;
+
+-- Null keeps the number or city (the partner form sends only the choice), an empty text deletes it.
+create or replace function save_contact(p_phone text, p_city text, p_offers boolean) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  insert into contacts as c values (auth.uid(), nullif(right(regexp_replace(p_phone, '\D', '', 'g'), 10), ''), nullif(trim(p_city), ''), case when p_offers then now() end)
+    on conflict (user_id) do update set phone = case when p_phone is null then c.phone else excluded.phone end, city = case when p_city is null then c.city else excluded.city end,
+      offers_at = case when p_offers then coalesce(c.offers_at, now()) end;
+end $$;
+
+-- Only people who said yes.
+create or replace function admin_contacts() returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform only_admin();
+  return coalesce((select jsonb_agg(jsonb_build_object('id', c.user_id, 'name', coalesce(w.name, u.raw_user_meta_data->>'full_name'), 'kind', coalesce(w.kind, 'organiser'), 'phone', coalesce(c.phone, w.phone), 'city', coalesce(c.city, w.area), 'email', u.email, 'since', c.offers_at) order by c.offers_at desc)
+    from contacts c join auth.users u on u.id = c.user_id left join partners w on w.owner_id = c.user_id where c.offers_at is not null), '[]');
+end $$;
+
+-- Somebody answered STOP to a message.
+create or replace function stop_offers(p_user uuid) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform only_admin();
+  update contacts set offers_at = null where user_id = p_user;
+end $$;
+
+revoke execute on function off_of(text), share_of(text), pack_gone(bigint), pack_events(), share_state(orders), place_order(text, text, text, text), join_partner(text, text, text, text, text, text, text), my_partner(), check_code(text), gift_event(bigint, text), take_gift(uuid),
+  admin_partners(), decide_partner(bigint, boolean), pay_partner(bigint, int, text), grant_event(bigint), my_contact(), save_contact(text, text, boolean), admin_contacts(), stop_offers(uuid) from public, anon, authenticated;
+grant execute on function place_order(text, text, text, text), join_partner(text, text, text, text, text, text, text), my_partner(), check_code(text), gift_event(bigint, text), take_gift(uuid),
+  admin_partners(), decide_partner(bigint, boolean), pay_partner(bigint, int, text), grant_event(bigint), my_contact(), save_contact(text, text, boolean), admin_contacts(), stop_offers(uuid) to authenticated;

@@ -1,0 +1,30 @@
+---
+// Mobile number, city and the choice to get offers: all optional. On the account page and the payment page.
+---
+<form class="card panel" id="contact" style="margin-top:1.4rem" hidden>
+  <h2 style="margin-top:0">Your contact details (optional)</h2>
+  <p class="muted">We use them to reach you about your payment or event. Captains and guests cannot see them.</p>
+  <div class="fields">
+    <label>Mobile number (WhatsApp)<input name="phone" type="tel" maxlength="16" autocomplete="tel" pattern="(\+91|0)?[\s\-]*(\d[\s\-]*){10}" title="10 digits" /></label>
+    <label>City<input name="city" minlength="2" maxlength="60" autocomplete="address-level2" placeholder="Thane" /></label></div>
+  <label class="tick" style="margin:.9rem 0"><input type="checkbox" name="offers" /><span>Send me offers and news on WhatsApp or email. I can switch this off here at any time.</span></label>
+  <button class="btn btn-primary">Save</button>
+  <p class="muted" id="contact-note" role="status"></p>
+</form>
+<script>
+  import { call, sb } from '../lib/supabase';
+  import { $, say } from '../scripts/room';
+  import type { Contact } from '../scripts/account';
+  (async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    const form = $<HTMLFormElement>('#contact'), box = (name: string) => form.querySelector<HTMLInputElement>(`[name=${name}]`)!, c = await call<Contact>('my_contact');
+    box('phone').value = c.phone ?? ''; box('city').value = c.city ?? ''; box('offers').checked = c.offers; form.hidden = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const b = form.querySelector<HTMLButtonElement>('button')!, note = $('#contact-note'); b.disabled = true; note.textContent = '';
+      try { await call('save_contact', { p_phone: box('phone').value, p_city: box('city').value, p_offers: box('offers').checked }); note.textContent = box('offers').checked ? 'Saved. You will get our offers.' : 'Saved. We send you no offers.'; } catch (x) { note.textContent = (x as Error).message; }
+      b.disabled = false;
+    });
+  })().catch((e) => say(e.message));
+</script>

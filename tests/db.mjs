@@ -10,7 +10,7 @@ export async function makeDb() {
     alter default privileges in schema public grant execute on functions to anon, authenticated;
     grant usage on schema public to anon, authenticated;
     create schema auth; create schema realtime;
-    create table auth.users (id uuid primary key, email text);
+    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
     create schema storage; grant usage on schema storage to authenticated;
     create table storage.buckets (id text primary key, name text, public boolean);

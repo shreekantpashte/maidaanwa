@@ -1,5 +1,6 @@
 // Partner codes, packages and gift links: who gets which discount, share and event, and that nothing is counted twice.
 import { OFF, PACKS, PLANS, SHARE } from '../src/lib/plans.ts';
+import { contactsCsv } from '../src/lib/revenue.ts';
 import { db, finish, no, ok, ORG, OTHER, rpc } from './kit.mjs';
 const id = (n) => '00000000-0000-0000-0000-00000000000' + n, A = id(9), TURF = id(3), CLUB = id(4), NEW = id(5);
 await db.exec(`insert into auth.users values ${[A, TURF, CLUB, NEW].map((u) => `('${u}', '${u.slice(-1)}@x')`)}; insert into admins values ('${A}')`);
@@ -51,4 +52,18 @@ await rpc(A, 'decide_order', { p_order: q.id, p_ok: true }); ok((await events(OT
 await no(rpc(TURF, 'grant_event', { p_partner: w }), 'Only the site owner'); await rpc(A, 'grant_event', { p_partner: w }); const [f] = await events(TURF); ok(await take(ORG, await gift(TURF, f.id)) === 'Green Turf', 'shows who gave it');
 await rpc(A, 'decide_partner', { p_partner: w, p_ok: false }); await no(buy(ORG, 'full', code), 'does not work'); await no(join(TURF, 'Green Turf'), 'closed'); await no(rpc(A, 'grant_event', { p_partner: w }), 'Approve this partner');
 await no(db.transaction(async (tx) => { await tx.exec('set local role authenticated'); await tx.query('select * from partners'); }), 'permission denied'); await no(rpc(ORG, 'place_order', { p_service: 'full', p_utr: ' ' }), '12-digit');
+
+// contact details are optional; offers only for people who said yes
+const save = (uid, phone, city, offers) => rpc(uid, 'save_contact', { p_phone: phone, p_city: city, p_offers: offers }), contact = (uid) => rpc(uid, 'my_contact'), leads = () => rpc(A, 'admin_contacts');
+await no(contact(null), 'permission'); await no(save(null, '', '', true), 'permission'); await no(rpc(ORG, 'admin_contacts'), 'Only the site owner');
+let c = await contact(ORG); ok(c.phone === null && c.city === null && c.offers === false && (await leads()).length === 0, 'nothing saved, offers off');
+await no(save(ORG, '12', '', false), 'contact_phone'); await save(ORG, '+91 90000 11111', ' Thane ', false); c = await contact(ORG); ok(c.phone === '9000011111' && c.city === 'Thane' && !c.offers && (await leads()).length === 0, 'saved, still no offers');
+ok((await rpc(A, 'admin_orders')).find((x) => x.id === o.id).phone === '9000011111', 'the site owner can call about a payment');
+await save(ORG, null, null, true); let [lead] = await leads(); ok(lead.phone === '9000011111' && lead.city === 'Thane' && lead.kind === 'organiser', 'null keeps the details'); await save(ORG, null, null, true); ok((await leads())[0].since === lead.since, 'the day of the yes stays');
+ok(contactsCsv([{ ...lead, name: '=1+1' }]).includes(`"'=1+1","organiser","9000011111"`), 'Excel list'); await save(ORG, '', '', false); c = await contact(ORG); ok(c.phone === null && c.city === null && (await leads()).length === 0, 'deleted and off');
+const spot = (more) => join(CLUB, 'City Club', { p_kind: 'club', ...more }); await no(spot({ p_map: 'javascript:alert(1)' }), 'partner_map'); await no(spot({ p_map: 'https://google.com.evil.in/maps/x' }), 'partner_map'); await no(spot({ p_address: 'abc' }), 'partner_address');
+for (const m of ['https://maps.app.goo.gl/AbC12', 'https://www.google.com/maps/place/Turf/@19.2,72.9,17z?entry=ttu', 'https://share.google/abc', 'https://maps.google.com/maps?q=19.2,72.9']) await spot({ p_map: m });
+await spot({ p_address: ' Plot 5, Thane West ', p_map: 'https://maps.app.goo.gl/AbC12' }); const cl = await row('City Club'); ok(cl.address === 'Plot 5, Thane West' && cl.map.endsWith('AbC12'), 'address and map');
+await save(CLUB, null, null, true); [lead] = await leads(); ok(lead.name === 'City Club' && lead.kind === 'club' && lead.phone === '9876543210' && lead.city === 'Thane', 'a partner is listed with the partner details');
+await no(rpc(ORG, 'stop_offers', { p_user: CLUB }), 'Only the site owner'); await rpc(A, 'stop_offers', { p_user: CLUB }); ok((await leads()).length === 0 && !(await contact(CLUB)).offers, 'answered STOP');
 finish();

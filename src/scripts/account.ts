@@ -18,7 +18,8 @@ export async function signIn() {
   if (error) say(error.message);
 }
 
-export type Order = { id: number; service: string; amount: number; utr: string; status: 'pending' | 'approved' | 'rejected' | 'refund_asked' | 'refunded'; decided_at?: string | null; refund_utr?: string | null; note: string | null; auction: string | null; tournament: string | null; created_at: string; until?: string | null; email?: string; pack?: number | null; gone?: number; giver?: string | null; partner?: string | null; share?: number };
+export type Order = { id: number; service: string; amount: number; utr: string; status: 'pending' | 'approved' | 'rejected' | 'refund_asked' | 'refunded'; decided_at?: string | null; refund_utr?: string | null; note: string | null; auction: string | null; tournament: string | null; created_at: string; until?: string | null; email?: string; pack?: number | null; gone?: number; giver?: string | null; partner?: string | null; share?: number; phone?: string | null };
+export type Contact = { phone: string | null; city: string | null; offers: boolean };
 export type Plans = { admin: boolean; must_pay: boolean; pay: { upi: string; payee: string; contact: string | null } | null; can: { auction: number; tournament: number; score?: number }; orders: Order[] };
 const STATE = { pending: 'Being checked', approved: 'Approved', rejected: 'Not accepted', refund_asked: 'Refund asked', refunded: 'Money returned' };
 export function orderRow(o: Order, admin = false) {
@@ -28,7 +29,7 @@ export function orderRow(o: Order, admin = false) {
   const buttons = admin
     ? (used || o.status === 'refunded' ? '' : (o.status === 'approved' ? '' : button(1, o.status === 'refund_asked' ? 'Keep the plan' : 'Approve', 'btn-primary')) + (o.status === 'rejected' ? '' : button(0, 'Reject', 'btn-ghost'))) + (open || o.status === 'approved' ? `<button type="button" class="btn btn-ghost btn-sm" data-back="${o.id}">Money returned</button>` : '')
     : !used && (o.status === 'pending' || recent) ? `<button type="button" class="btn btn-ghost btn-sm" data-refund="${o.id}">Ask for a refund</button>` : '';
-  return `<li><span class="grow" style="flex-basis:14rem"><b>${itemOf(o.service)?.name ?? esc(o.service)} · <span class="num">${inr(o.amount)}</span></b><br><span class="muted">${esc(date(o.created_at))} · reference <span class="num">${esc(o.utr)}</span>${admin ? ' · ' + esc(o.email ?? 'account deleted') + (o.partner ? ` · code of ${esc(o.partner)}` : '') : ''}${used ? ` · used for ${used}` : ''}${o.note ? ' · ' + esc(o.note) : ''}${o.refund_utr ? ` · returned with reference <span class="num">${esc(o.refund_utr)}</span>` : ''}</span></span><b class="order ${o.status}">${STATE[o.status]}</b>${buttons}</li>`;
+  return `<li><span class="grow" style="flex-basis:14rem"><b>${itemOf(o.service)?.name ?? esc(o.service)} · <span class="num">${inr(o.amount)}</span></b><br><span class="muted">${esc(date(o.created_at))} · reference <span class="num">${esc(o.utr)}</span>${admin ? ' · ' + esc(o.email ?? 'account deleted') + (o.phone ? ` · <a class="num" href="tel:+91${esc(o.phone)}">${esc(o.phone)}</a>` : '') + (o.partner ? ` · code of ${esc(o.partner)}` : '') : ''}${used ? ` · used for ${used}` : ''}${o.note ? ' · ' + esc(o.note) : ''}${o.refund_utr ? ` · returned with reference <span class="num">${esc(o.refund_utr)}</span>` : ''}</span></span><b class="order ${o.status}">${STATE[o.status]}</b>${buttons}</li>`;
 }
 
 /** "Your plan": what is paid, what is still free to use and where the rest was used. Hidden for the site owner and while payments are off. */

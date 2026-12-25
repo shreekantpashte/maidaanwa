@@ -10,6 +10,7 @@ import Base from '../../layouts/Base.astro';
       <p class="muted">Before you approve, open your bank or UPI app and check that the amount arrived with the same reference number.</p>
       <ul class="list" id="orders"></ul>
       <h2>Partners</h2><p class="muted">Turfs, clubs and associations. Call them before you approve. A share is due after the plan with their code was used.</p><ul class="list" id="partners"></ul>
+      <h2>People who want offers</h2><p class="muted">Only people who said yes. Load this page again before each message: they can switch it off at any time. Never send offers to anybody else. If somebody answers STOP, press Stop here.</p><ul class="list" id="leads"></ul><button type="button" class="btn btn-ghost btn-sm" id="leads-csv" style="margin-top:.8rem" hidden>Download for Excel (CSV)</button>
       <section id="report"><h2>Revenue report</h2><div id="money"></div>
         <div class="row" style="margin-top:.8rem"><button type="button" class="btn btn-ghost btn-sm" id="csv">Download for Excel (CSV)</button><button type="button" class="btn btn-ghost btn-sm" id="print">Print or save as PDF</button></div></section>
       <h2>Your UPI ID</h2>
@@ -32,14 +33,17 @@ import Base from '../../layouts/Base.astro';
   import { orderRow, type Order, type Plans } from '../../scripts/account';
   import { $, esc, say } from '../../scripts/room';
   import { inr } from '../../lib/plans';
-  import { GROUPS, paymentsCsv, revenue } from '../../lib/revenue';
+  import { contactsCsv, GROUPS, paymentsCsv, revenue, type Lead } from '../../lib/revenue';
   const form = $<HTMLFormElement>('#settings');
-  type Partner = { id: number; name: string; kind: string; area: string; phone: string; upi: string | null; code: string; status: 'pending' | 'approved' | 'blocked'; email: string | null; sales: number; wait: number; due: number; paid: number };
-  let orders: Order[] = [], partners: Partner[] = [];
+  type Partner = { id: number; name: string; kind: string; area: string; phone: string; upi: string | null; address: string | null; map: string | null; code: string; status: 'pending' | 'approved' | 'blocked'; email: string | null; sales: number; wait: number; due: number; paid: number };
+  let orders: Order[] = [], partners: Partner[] = [], leads: Lead[] = [];
+  const download = (text: string, name: string) => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); };
   async function load() {
-    [orders, partners] = await Promise.all([call<Order[]>('admin_orders'), call<Partner[]>('admin_partners')]);
+    [orders, partners, leads] = await Promise.all([call<Order[]>('admin_orders'), call<Partner[]>('admin_partners'), call<Lead[]>('admin_contacts')]);
+    $('#leads-csv').hidden = !leads.length;
+    $('#leads').innerHTML = leads.map((c) => `<li><span class="grow" style="flex-basis:12rem"><b>${esc(c.name ?? c.email ?? '')}</b> <span class="muted">${[c.kind, c.city, c.email].filter(Boolean).map((x) => esc(x!)).join(' · ')}</span></span>${c.phone ? `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.phone)}">WhatsApp ${esc(c.phone)}</a>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-stop="${c.id}">Stop</button></li>`).join('') || '<li class="muted">Nobody yet. People can say yes on the account, payment and partner pages.</li>';
     const press = (what: string, id: number, text: string, cls = 'btn-ghost') => `<button type="button" class="btn ${cls} btn-sm" data-do="${what}" data-id="${id}">${text}</button>`;
-    $('#partners').innerHTML = partners.map((w) => `<li><span class="grow" style="flex-basis:16rem"><b>${esc(w.name)}</b> <span class="muted">${esc(w.kind)} · ${esc(w.area)} · <a class="num" href="tel:+91${esc(w.phone)}">${esc(w.phone)}</a> · ${esc(w.email ?? 'account deleted')}<br>Code <b class="num">${esc(w.code)}</b> · ${w.sales} sale${w.sales === 1 ? '' : 's'} · due ${inr(w.due)} · later ${inr(w.wait)} · paid ${inr(w.paid)}</span></span><b class="order ${w.status === 'approved' ? 'approved' : w.status === 'blocked' ? 'rejected' : ''}">${{ pending: 'New', approved: 'Partner', blocked: 'Closed' }[w.status]}</b>${w.due ? press('pay', w.id, `Pay ${inr(w.due)}`, 'btn-lime') : ''}${w.status === 'approved' ? press('grant', w.id, 'Give 1 free event') : press('yes', w.id, 'Approve', 'btn-primary')}${w.status === 'blocked' ? '' : press('no', w.id, w.status === 'pending' ? 'Refuse' : 'Close')}</li>`).join('') || '<li class="muted">No partners yet. They sign up on the page For turfs and associations.</li>';
+    $('#partners').innerHTML = partners.map((w) => `<li><span class="grow" style="flex-basis:16rem"><b>${esc(w.name)}</b> <span class="muted">${esc(w.kind)} · ${esc(w.area)} · <a class="num" href="tel:+91${esc(w.phone)}">${esc(w.phone)}</a> · ${esc(w.email ?? 'account deleted')}${w.address ? `<br>${esc(w.address)}` : ''}${w.map ? ` · <a href="${esc(w.map)}" target="_blank" rel="noopener noreferrer">Open map</a>` : ''}<br>Code <b class="num">${esc(w.code)}</b> · ${w.sales} sale${w.sales === 1 ? '' : 's'} · due ${inr(w.due)} · later ${inr(w.wait)} · paid ${inr(w.paid)}</span></span><b class="order ${w.status === 'approved' ? 'approved' : w.status === 'blocked' ? 'rejected' : ''}">${{ pending: 'New', approved: 'Partner', blocked: 'Closed' }[w.status]}</b>${w.due ? press('pay', w.id, `Pay ${inr(w.due)}`, 'btn-lime') : ''}${w.status === 'approved' ? press('grant', w.id, 'Give 1 free event') : press('yes', w.id, 'Approve', 'btn-primary')}${w.status === 'blocked' ? '' : press('no', w.id, w.status === 'pending' ? 'Refuse' : 'Close')}</li>`).join('') || '<li class="muted">No partners yet. They sign up on the page For turfs and associations.</li>';
     $('#orders').innerHTML = orders.map((o) => orderRow(o, true)).join('') || '<li class="muted">No payments yet.</li>';
     const r = revenue(orders), box = (name: string, x: { count: number; sum: number }, note: string) => `<div class="card panel"><p class="muted">${name}</p><p class="sum num">${inr(x.sum)}</p><p class="muted">${x.count} payment${x.count === 1 ? '' : 's'}. ${note}</p></div>`;
     const row = (cells: (string | number)[], tag = 'td') => `<tr><th scope="row">${cells[0]}</th>${cells.slice(1).map((c) => `<${tag}>${c}</${tag}>`).join('')}</tr>`;
@@ -86,7 +90,15 @@ import Base from '../../layouts/Base.astro';
       $('#alert').scrollIntoView({ block: 'center' });
     });
     $('#print').addEventListener('click', () => print());
-    $('#csv').addEventListener('click', () => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([paymentsCsv(orders)], { type: 'text/csv' })); a.href = url; a.download = 'maidaanwa-payments.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); });
+    $('#csv').addEventListener('click', () => download(paymentsCsv(orders), 'maidaanwa-payments.csv'));
+    $('#leads').addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-stop]');
+      if (!b || !confirm('Take this person off the list?')) return;
+      b.disabled = true;
+      try { await call('stop_offers', { p_user: b.dataset.stop }); await load(); say('Saved. Send no more offers to this person', true); } catch (x) { say((x as Error).message); b.disabled = false; }
+      $('#alert').scrollIntoView({ block: 'center' });
+    });
+    $('#leads-csv').addEventListener('click', () => download(contactsCsv(leads), 'maidaanwa-offers.csv'));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(form)) as Record<string, string>, on = !!d.upi.trim();
