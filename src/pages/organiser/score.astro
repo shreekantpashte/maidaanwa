@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Score a match">
+  <main class="wrap page scoring" style="max-width:720px;padding-top:.8rem">
+    <a id="back" href="/organiser/">← All matches</a>
+    <h1 id="name" style="margin:.2rem 0 .5rem;font-size:1.25rem">Score a match</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <div id="head"></div>
+    <form class="card panel" id="toss" hidden></form>
+    <section id="play" hidden>
+      <p class="now" id="over"></p>
+      <div class="card panel who3" id="who"></div>
+      <div id="pad">
+        <div class="kinds" role="group" aria-label="Extra">{[['wide', 'Wide'], ['noball', 'No ball'], ['bye', 'Bye'], ['legbye', 'Leg bye']].map(([k, l]) => <button type="button" class="btn btn-ghost btn-sm" data-kind={k} aria-pressed="false">{l}</button>)}</div>
+        <div class="runs">{[0, 1, 2, 3, 4, 5, 6].map((n) => <button type="button" class={`btn ${n === 4 || n === 6 ? 'btn-lime' : 'btn-ghost'} num`} data-run={n}>{n}</button>)}<button type="button" class="btn btn-danger" id="out">Wicket</button></div>
+      </div>
+      <form class="card panel" id="wicket" hidden></form>
+      <button type="button" class="btn btn-ghost" id="undo" style="width:100%;margin-top:.8rem">Undo last ball</button>
+    </section>
+    <section class="card panel" id="next" hidden></section>
+    <details class="card panel" id="more" hidden><summary>More</summary><div class="row" style="margin-top:.8rem">
+      <button type="button" class="btn btn-ghost btn-sm" id="share">Copy live link for families</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="end"></button>
+      <button type="button" class="btn btn-danger btn-sm" id="wipe" hidden>Delete the ball-by-ball record</button></div></details>
+    <div id="cards" class="stack" style="margin-top:1rem"></div>
+  </main>
+</Base>
+<script src="../../scripts/score.ts"></script>

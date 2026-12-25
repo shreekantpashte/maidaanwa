@@ -19,7 +19,7 @@ export async function signIn() {
 }
 
 export type Order = { id: number; service: string; amount: number; utr: string; status: 'pending' | 'approved' | 'rejected'; note: string | null; auction: string | null; tournament: string | null; created_at: string; until?: string | null; email?: string };
-export type Plans = { admin: boolean; must_pay: boolean; pay: { upi: string; payee: string; contact: string | null } | null; can: { auction: number; tournament: number }; orders: Order[] };
+export type Plans = { admin: boolean; must_pay: boolean; pay: { upi: string; payee: string; contact: string | null } | null; can: { auction: number; tournament: number; score?: number }; orders: Order[] };
 const STATE = { pending: 'Being checked', approved: 'Approved', rejected: 'Not accepted' };
 export function orderRow(o: Order, admin = false) {
   const used = [o.auction && 'auction', o.tournament && 'tournament'].filter(Boolean).join(' and ');
@@ -33,17 +33,17 @@ export function showPlans(box: HTMLElement, p: Plans) {
   box.hidden = !p.must_pay && !paid.length;
   const part = (what: string, code: string | null, href: string, over: boolean) => `<li>${code ? `${what}: used. <a href="${href}${code}">Open it</a>` : over ? `${what}: not used in time` : `<b>${what}: ready to use</b>`}</li>`;
   const cards = paid.map((o) => {
-    const full = o.service === 'full', unused = !o.auction || (full && !o.tournament), over = !!o.until && Date.parse(o.until) <= Date.now(), active = unused && !over;
-    return `<div class="card panel myplan${active ? ' on' : ''}"><p><b class="pname">${PLANS.find((x) => x.id === o.service)?.name ?? esc(o.service)}</b> <span class="order ${active ? 'approved' : ''}">${active ? 'Active' : unused ? 'Expired' : 'Used'}</span></p><ul>${part('1 real auction', o.auction, '/organiser/?a=', over)}${full ? part('1 tournament', o.tournament, '/organiser/tournament/?t=', over) : ''}</ul><p class="muted">Paid ${inr(o.amount)} on ${esc(date(o.created_at))}. For one event, not monthly.${unused && o.until ? ` ${over ? 'Ended on' : 'Use it before'} <b>${esc(date(o.until))}</b>.` : ''}</p></div>`;
+    const full = o.service === 'full', book = o.service === 'score', unused = book ? !o.tournament : !o.auction || (full && !o.tournament), over = !!o.until && Date.parse(o.until) <= Date.now(), active = unused && !over;
+    return `<div class="card panel myplan${active ? ' on' : ''}"><p><b class="pname">${PLANS.find((x) => x.id === o.service)?.name ?? esc(o.service)}</b> <span class="order ${active ? 'approved' : ''}">${active ? 'Active' : unused ? 'Expired' : 'Used'}</span></p><ul>${book ? part('Scorecards for 1 event', o.tournament, '/organiser/tournament/?t=', over) : part('1 real auction', o.auction, '/organiser/?a=', over)}${full ? part('1 tournament', o.tournament, '/organiser/tournament/?t=', over) : ''}</ul><p class="muted">Paid ${inr(o.amount)} on ${esc(date(o.created_at))}. For one event, not monthly.${unused && o.until ? ` ${over ? 'Ended on' : 'Use it before'} <b>${esc(date(o.until))}</b>.` : ''}</p></div>`;
   });
   const none = `<div class="card panel myplan"><p><b class="pname">No active plan</b></p><p class="muted">${waiting ? 'We are checking your payment. Your plan appears here after that.' : 'Setting up and practice are free. You need a plan for a real auction or a public tournament.'}</p>${waiting ? '' : '<a class="btn btn-lime btn-sm" href="/pricing/">See plans</a>'}</div>`;
-  const extra = paid.length ? `<div class="row guides" style="margin-top:.8rem"><a class="btn btn-ghost btn-sm" href="/organiser/help/">Help: search a problem</a>${guideButtons(paid.some((o) => o.service === 'full'))}</div>` : '';
+  const extra = paid.length ? `<div class="row guides" style="margin-top:.8rem"><a class="btn btn-ghost btn-sm" href="/organiser/help/">Help: search a problem</a>${guideButtons([...new Set(paid.flatMap((o) => o.service === 'full' ? ['auction', 'tournament', 'score'] : [o.service]))])}</div>` : '';
   box.innerHTML = `<h2>Your plan</h2><div class="myplans">${cards.some((c) => c.includes(' on"')) ? '' : none}${cards.join('')}</div>${extra}`;
   const g = box.querySelector<HTMLElement>('.guides'); if (g) onGuide(g);
 }
 
 /** The PDF guides are in a private folder: the database gives them only to an account that paid. */
-export const guideButtons = (full: boolean) => [['auction-guide', 'Auction guide (PDF)'], ...(full ? [['tournament-guide', 'Tournament guide (PDF)']] : [])].map(([f, t]) => `<button type="button" class="btn btn-ghost btn-sm" data-guide="${f}.pdf">${t}</button>`).join('');
+export const guideButtons = (areas: string[]) => [['auction', 'Auction guide (PDF)'], ['tournament', 'Tournament guide (PDF)'], ['score', 'Scoring guide (PDF)']].filter(([f]) => areas.includes(f)).map(([f, t]) => `<button type="button" class="btn btn-ghost btn-sm" data-guide="${f}-guide.pdf">${t}</button>`).join('');
 export const onGuide = (box: HTMLElement) => box.addEventListener('click', async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-guide]');
   if (!b) return;
@@ -54,15 +54,15 @@ export const onGuide = (box: HTMLElement) => box.addEventListener('click', async
   const a = document.createElement('a'), url = URL.createObjectURL(data);
   a.href = url; a.download = 'maidaanwa-' + b.dataset.guide; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
 });
-/** Paid for the auction only: tournaments stay locked until the full plan is paid. The database checks it too. */
-export const cupsLocked = (p: Plans) => p.must_pay && p.orders.some((o) => o.status === 'approved') && !p.orders.some((o) => o.status === 'approved' && o.service === 'full');
+/** Paid, but not for one of these services: that part stays locked. The database checks it too. */
+export const locked = (p: Plans, ...services: string[]) => p.must_pay && p.orders.some((o) => o.status === 'approved') && !p.orders.some((o) => o.status === 'approved' && services.includes(o.service));
 export const loadPlans = (box: HTMLElement) => call<Plans>('my_plans').then((p) => { showPlans(box, p); return p; }, () => null);
 
 /** The line next to "Start the real auction" and the tournament status: does this need a payment? */
-export async function planNote(box: HTMLElement, kind: 'auction' | 'tournament', code = '') {
+export async function planNote(box: HTMLElement, kind: 'auction' | 'tournament' | 'score', code = '') {
   const p = await call<Plans>('my_plans').catch(() => null);      // only a hint: the database decides
   if (!p?.must_pay || p.orders.some((o) => o.tournament && o.tournament === code)) return;
-  const plan = PLANS.find((x) => x.id === (kind === 'auction' ? 'auction' : 'full'))!, what = kind === 'auction' ? 'Starting the real auction' : 'Publishing this tournament';
+  const plan = PLANS.find((x) => x.id === (kind === 'tournament' ? 'full' : kind))!, what = kind === 'auction' ? 'Starting the real auction' : kind === 'score' ? 'Publishing these scorecards' : 'Publishing this tournament';
   box.innerHTML = p.can[kind] ? `${what} uses your approved plan.` : `${what} needs a plan (<b>${inr(plan.price)}</b>). ${kind === 'auction' ? 'Practice' : 'Preparing it'} is free. <a href="/organiser/pay/?plan=${plan.id}">See plans and pay</a>`;
   box.hidden = false;
 }

@@ -211,3 +211,12 @@ fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius
   .stage:has(#face .pic) { display: block; }              /* photo and clock on top, name and price get the full width */
   .stage:has(#face .pic) .clock { position: absolute; top: 1.1rem; right: 1.1rem; }
 }
+
+/* ── scoring and scorecards ── */
+.sc { display: flex; justify-content: space-between; gap: 1rem; margin: .1rem 0; font-size: 1.05rem; opacity: .8; } .sc span { min-width: 0; overflow-wrap: anywhere; } .sc.now { opacity: 1; font-weight: 800; font-size: clamp(1.4rem, 5.5vw, 2.2rem); } .sc b { white-space: nowrap; } .sc.now b { color: var(--lime); }
+.ball { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0 .45rem; margin: .1rem; border-radius: 999px; background: var(--surface-2); font-weight: 700; font-size: .88rem; } .ball.b { background: var(--lime); } .ball.w { background: #be123c; color: #fff; } .ball.x { background: #fde9c4; }
+.sheet { margin: .4rem 0 1rem; } .sheet :is(td, th:not(:first-child)) { text-align: right; padding-inline: .3rem; } .sheet th:first-child { width: 48%; overflow-wrap: anywhere; } .sheet small { display: block; font-weight: 400; }
+.inn h2 { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .4rem; font-size: 1.25rem; } .ov { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; margin: .5rem 0; }
+#over { margin: .8rem 0; } .who3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .7rem; } .who3 select { padding-inline: .5rem; } .who3 label > span { display: flex; justify-content: space-between; } .who3 p { margin: 0; } .who3 .need select { border: 2px solid #f59e0b; background: #fffaf0; } .who3 button { align-self: end; min-height: 48px; } .scoring .stage { min-height: 0; padding: .8rem 1.1rem; } .scoring .stage .k { margin: 0; } .scoring .panel:not(#who) { margin-top: .8rem; } .scoring #over { margin: .5rem 0; }
+.kinds, .runs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-top: .7rem; } .kinds .btn { padding-inline: .2rem; min-height: 48px; } .runs .btn { min-height: 64px; padding-inline: .2rem; font-size: 1.35rem; } .runs #out { font-size: 1.05rem; }
+.stack .inn summary::after { content: 'Show ▾'; } .stack .inn [open] > summary::after { content: 'Hide ▴'; }

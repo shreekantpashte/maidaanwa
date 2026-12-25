@@ -5,7 +5,7 @@ import { $, esc, ist, set } from './room';
 
 export type Side = { id: number; name: string; captain: string | null; grp: string; members: { id: number; name: string; role: string | null }[] };
 export type News = { id: number; side_id: number | null; at: string; body: string };
-export type Cup = { role: 'owner' | 'admin' | 'scorer' | null; tournament: { code: string; name: string; place: string | null; about: string | null; starts_on: string | null; ends_on: string | null; status: string; groups: number; overs: number; wickets: number; pts_win: number; pts_tie: number; auction: string | null }; sides: Side[]; matches: Match[]; table: Row[]; news: News[] };
+export type Cup = { role: 'owner' | 'admin' | 'scorer' | null; tournament: { code: string; name: string; place: string | null; about: string | null; starts_on: string | null; ends_on: string | null; status: string; groups: number; overs: number; wickets: number; pts_win: number; pts_tie: number; auction: string | null; only_score?: boolean }; sides: Side[]; matches: Match[]; table: Row[]; news: News[] };
 type Pics = { tournament: string | null; sides: Record<string, string>; members: Record<string, string> };
 export const STATUS: Record<string, string> = { draft: 'Draft', upcoming: 'Upcoming', live: 'Live', completed: 'Completed' };
 
@@ -21,7 +21,7 @@ export const stageOf = (c: Cup, m: Match) => m.stage === 'group' && c.tournament
 /** One match: who, when, where, score and result. */
 export function matchHtml(c: Cup, m: Match) {
   const name = nameIn(c), line = (id: number, s: string) => `<p class="ms${m.winner === id ? ' won' : ''}">${sidePic(id)}<span class="grow">${esc(name(id))}</span><b class="num">${s}</b></p>`;
-  return `<p class="muted mh">${m.status === 'live' ? '<b class="livetag">LIVE</b> ' : ''}${esc(stageOf(c, m))} · ${esc(when(m.at))}${m.venue ? ' · ' + esc(m.venue) : ''}</p>
+  return `<p class="muted mh">${m.status === 'live' ? '<b class="livetag">LIVE</b> ' : ''}${c.tournament.only_score ? '' : esc(stageOf(c, m)) + ' · '}${esc(when(m.at))}${m.venue ? ' · ' + esc(m.venue) : ''}</p>
     ${line(m.side1, score(m.r1, m.w1, m.b1))}${line(m.side2, score(m.r2, m.w2, m.b2))}
     ${m.status === 'done' || m.status === 'no_result' ? `<p class="mr">${esc(result(m, name, c.tournament.wickets))}</p>` : ''}${m.best ? `<p class="muted mh">Player of the match: ${esc(m.best)}</p>` : ''}${m.note ? `<p class="muted mh">${esc(m.note)}</p>` : ''}`;
 }
@@ -30,7 +30,7 @@ export function matchHtml(c: Cup, m: Match) {
 export function moreHtml(c: Cup, m: Match) {
   const name = nameIn(c), xi = (id: number) => c.sides.find((s) => s.id === id)?.members.filter((p) => m.players.includes(p.id)).map((p) => esc(p.name)).join(', ');
   const toss = m.toss_winner ? `${esc(name(m.toss_winner))} won the toss and chose to ${m.toss_winner === m.bat_first ? 'bat' : 'bowl'}` : '';
-  return `${toss ? `<p class="muted mh">${toss}</p>` : ''}${m.umpires ? `<p class="muted mh">Umpires: ${esc(m.umpires)}</p>` : ''}
+  return `${m.balls ? `<a class="btn btn-ghost btn-sm" href="/scorecard/?t=${esc(c.tournament.code)}&m=${m.id}">Full scorecard</a>` : ''}${toss ? `<p class="muted mh">${toss}</p>` : ''}${m.umpires ? `<p class="muted mh">Umpires: ${esc(m.umpires)}</p>` : ''}
     ${m.players.length ? `<details><summary>Playing teams</summary>${[m.side1, m.side2].map((id) => `<p class="mh"><b>${esc(name(id))}:</b> ${xi(id) || 'not given yet'}</p>`).join('')}</details>` : ''}
     ${m.changes.length > 1 ? `<details><summary>Result changed ${m.changes.length - 1} time${m.changes.length === 2 ? '' : 's'}</summary>${m.changes.map((x) => { const n = x.now as Match; return `<p class="mh"><b>${esc(when(x.at))}, ${x.by === 'scorer' ? 'scorer' : 'organiser'}:</b> ${n.status === 'scheduled' ? 'result removed' : [score(n.r1, n.w1, n.b1), score(n.r2, n.w2, n.b2)].filter(Boolean).join(' and ') || 'no result'}</p>`; }).join('')}</details>` : ''}`;
 }
@@ -59,7 +59,7 @@ export function drawCup(c: Cup) {
   set('#news', items.length ? `<h2>Announcements</h2><ul class="list">${items.slice(0, 3).join('')}</ul>${items.length > 3 ? `<details><summary>Older announcements</summary><ul class="list">${items.slice(3).join('')}</ul></details>` : ''}` : '');
   const live = c.matches.filter((m) => m.status === 'live'), next = c.matches.filter((m) => m.status === 'scheduled'), over = c.matches.filter((m) => m.status === 'done' || m.status === 'no_result').reverse();
   set('#matches', [['Live now', live], ['Next matches', next], ['Results', over]].map(([h, ms]) => (ms as Match[]).length ? `<h2>${h}</h2><div class="matches">${list(ms as Match[])}</div>` : '').join('') || '<h2>Matches</h2><p class="muted">The fixtures are not ready yet.</p>');
-  set('#points', t.groups && c.matches.some((m) => m.stage === 'group') ? `<h2>Points table</h2>${tableHtml(c)}` : '');
+  set('#points', t.groups && !t.only_score && c.matches.some((m) => m.stage === 'group') ? `<h2>Points table</h2>${tableHtml(c)}` : '');
   set('#squads', c.sides.length ? `<h2>Teams</h2><div class="teams">${c.sides.map((s) => `<article class="card team"><h3>${sidePic(s.id)}${esc(s.name)}</h3>${s.captain ? `<span class="muted">Captain: ${esc(s.captain)}</span>` : ''}${s.members.length ? `<details><summary>${s.members.length} players</summary><ul>${squadHtml(s)}</ul></details>` : ''}</article>`).join('')}</div>` : '');
   const a = $<HTMLAnchorElement>('#auction'); a.hidden = !t.auction; if (t.auction) a.href = `/live/?a=${t.auction}`;
 }

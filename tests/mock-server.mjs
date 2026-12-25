@@ -11,9 +11,9 @@ if (existsSync(new URL('help.sql', own))) await db.exec(readFileSync(new URL('he
 createServer(async (req, res) => {
   const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }); res.end(JSON.stringify(body)); };
   if (req.method === 'OPTIONS') return send(200, {});
-  const who = req.headers.authorization?.match(/tok-([0-9a-f-]{36})/)?.[1], guide = req.url.match(/^\/storage\/v1\/object\/(?:authenticated\/)?guides\/(auction|tournament)-guide\.pdf/)?.[1];
+  const who = req.headers.authorization?.match(/tok-([0-9a-f-]{36})/)?.[1], guide = req.url.match(/^\/storage\/v1\/object\/(?:authenticated\/)?guides\/(auction|tournament|score)-guide\.pdf/)?.[1];
   if (guide) {
-    if (!who || !await rpc(who, 'has_plan', { p_full: guide === 'tournament' })) return send(400, { message: 'Object not found' });
+    if (!who || !(await rpc(who, 'help_list')).areas.includes(guide)) return send(400, { message: 'Object not found' });
     res.writeHead(200, { 'content-type': 'application/pdf', 'access-control-allow-origin': '*' }); return res.end(readFileSync(new URL(guide + '-guide.pdf', own)));
   }
   const fn = req.url.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1];

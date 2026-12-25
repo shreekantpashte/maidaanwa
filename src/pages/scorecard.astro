@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Scorecard" description="Live score, batting and bowling card.">
+  <main class="wrap page" style="max-width:900px">
+    <a id="back" href="/">← All matches</a>
+    <h1 id="name" style="margin:.4rem 0 1rem">Scorecard</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <div id="head"></div><div id="cards" class="stack" style="margin-top:1rem"></div>
+  </main>
+</Base>
+<script>
+  import { call } from '../lib/supabase';
+  import { headHtml, inningsHtml, type Card } from '../scripts/card';
+  import { $, esc, say, set } from '../scripts/room';
+  const q = new URLSearchParams(location.search), code = q.get('t'), id = Number(q.get('m'));
+  let live = true;
+  async function load() {
+    try {
+      const c = await call<Card | null>('match_card', { p_code: code, p_match: id });
+      if (!c) { live = false; return say('This match was not found, or it is not published yet.'); }
+      say(null); live = c.match.status === 'live' || c.match.status === 'scheduled';
+      $<HTMLAnchorElement>('#back').href = '/tournament/?t=' + encodeURIComponent(code!);
+      $('#name').textContent = c.tournament.name;
+      document.title = `${c.sides[0].name} v ${c.sides[1].name}: ${c.tournament.name}`;
+      set('#head', headHtml(c));
+      // keep an opened "Every over" open while the score changes
+      const open = [...document.querySelectorAll<HTMLDetailsElement>('#cards details')].map((d) => d.open);
+      set('#cards', [2, 1].map((n) => inningsHtml(c, n)).join('') || `<p class="muted">${c.match.r1 !== null || c.match.r2 !== null ? 'This match has no ball-by-ball record.' : 'The scorecard appears here with the first ball.'}</p>`);
+      const now = document.querySelectorAll<HTMLDetailsElement>('#cards details'); if (now.length === open.length) now.forEach((d, i) => { d.open = open[i]; });
+    } catch (e) { say((e as Error).message); }
+  }
+  if (!code || !id) say('Open this page from the link the organiser shared.');
+  else { load(); setInterval(() => { if (live && !document.hidden) load(); }, 10000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); }); }
+</script>

@@ -1,5 +1,5 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
-import { auctionRow, cupRow, cupsLocked, loadPlans, myAuctions, myTournaments, planNote, showUser, signIn, signOut } from './account';
+import { auctionRow, cupRow, loadPlans, locked, myAuctions, myTournaments, planNote, showUser, signIn, signOut } from './account';
 import { excelText } from '../lib/excel';
 import { info, limitsHtml } from '../lib/explain';
 import { autoRules, rupees, type RuleNumbers } from '../lib/rules';
@@ -219,10 +219,11 @@ async function start() {
   if (code) return manage();
   $('#home').hidden = false;
   showUser($('#me'), session.user);
-  loadPlans($('#plans')).then((p) => { const no = !!p && cupsLocked(p); $('#cups-open').hidden = no; $('#cups-locked').hidden = !no; });
+  loadPlans($('#plans')).then((p) => { for (const [id, ...s] of [['auctions', 'auction', 'full'], ['cups', 'full'], ['books', 'score', 'full']]) { const no = !!p && locked(p, ...s); $(`#${id}-open`).hidden = no; $(`#${id}-locked`).hidden = !no; } });
   $('#out').addEventListener('click', signOut);
   onForm('#new', async (_f, d) => { try { location.href = `/organiser/?a=${await call<string>('create_auction', { p_name: d.name })}`; } catch (e) { say(errText(e)); } });
   $('#mine').innerHTML = (await myAuctions()).map(auctionRow).join('') || '<li class="muted">No auctions yet.</li>';
+  onForm('#newbook', async (_f, d) => { try { location.href = `/organiser/tournament/?t=${await call<string>('create_scorebook', { p_name: d.name })}`; } catch (e) { say(errText(e)); } });
   onForm('#newcup', async (_f, d) => { try { location.href = `/organiser/tournament/?t=${await call<string>('create_tournament', { p_name: d.name })}`; } catch (e) { say(errText(e)); } });
   $('#cups').innerHTML = (await myTournaments()).map(cupRow).join('') || '<li class="muted">No tournaments yet.</li>';
 }

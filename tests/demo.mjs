@@ -3,6 +3,7 @@
 import { autoRules } from '../src/lib/rules.ts';
 import { groupMatches, timeOf } from '../src/lib/fixtures.ts';
 import { readdirSync, readFileSync } from 'fs';
+import { crease, innings as cardOf, over as overOf } from '../src/lib/scoring.ts';
 const ORG = '00000000-0000-0000-0000-000000000001', DIR = new URL('./demo/', import.meta.url);
 const TEAMS = [['Mumbai Indians', 'Rohit Sharma'], ['Chennai Super Kings', 'MS Dhoni'], ['Royal Challengers Bengaluru', 'Virat Kohli'], ['Kolkata Knight Riders', 'Ajinkya Rahane']];
 const PLAYERS = {
@@ -63,9 +64,23 @@ export async function demo(db, rpc, fast) {
   await t('import_auction', { p_auction: 'iplresult' });
   const { sides } = await t('tournament_state');
   await t('add_matches', { p_matches: groupMatches(sides).map(([side1, side2], i) => ({ side1, side2, at: timeOf('2027-01-16T08:00', i, 3, 120), venue: 'Society Ground' })) });
-  const { matches } = await t('tournament_state'), scores = [[92, 4, 60, 85, 7, 60], [74, 10, 54, 75, 3, 48], [101, 5, 60, 88, 10, 58], [66, 2, 42, null, null, null]];
+  const { matches } = await t('tournament_state'), scores = [[92, 4, 60, 85, 7, 60], [74, 10, 54, 75, 3, 48], [101, 5, 60, 88, 10, 58]]; 
   for (const [i, [r1, w1, b1, r2, w2, b2]] of scores.entries()) await t('save_match', { p_match: matches[i].id, p: { status: r2 === null ? 'live' : 'done', r1, w1, b1, r2, w2, b2, bat_first: matches[i].side1, toss_winner: matches[i][i % 2 ? 'side2' : 'side1'], umpires: 'Umpire One, Umpire Two' } });
   for (const m of matches.slice(0, 4)) await t('set_lineup', { p_match: m.id, p_members: sides.filter((s) => s.id === m.side1 || s.id === m.side2).flatMap((s) => s.members.map((p) => p.id)) });
+
+  // the fourth match is live, ball by ball: the first innings is complete, the second is in the 7th over
+  const m4 = matches[3], xi = [m4.side1, m4.side2].map((id) => sides.find((s) => s.id === id).members.map((p) => p.id)), list = [];
+  await t('save_match', { p_match: m4.id, p: { toss_winner: m4.side1, bat_first: m4.side1, umpires: 'Umpire One, Umpire Two' } });
+  const plan = '1 4 0 2 1 6 0 1 w 1 4 1 W 0 1 2 1 4 0 6 1 1 l 0 1 4 R 1 2 0'.split(' ');
+  for (const [innings, count] of [[1, 99], [2, 40]]) for (let i = 0; i < count; i++) {
+    const [bat, bowl] = innings === 1 ? xi : [xi[1], xi[0]], now = cardOf(list, innings);
+    if (overOf(list, innings, 10, 10) || now.wickets >= bat.length - 1) break;
+    const at = crease(list, innings), used = now.batters.map((b) => b.id), fresh = bat.filter((p) => !used.includes(p)), k = plan[(i * 7 + innings) % plan.length], run = Number(k) || 0;
+    const ball = { innings, striker: at.striker ?? fresh.shift(), non_striker: at.non_striker ?? fresh.shift() ?? null, bowler: at.bowler ?? bowl[(now.overs.length + 1) % 5], bat: k === 'R' ? 1 : run, kind: k === 'w' ? 'wide' : k === 'l' ? 'legbye' : '', extra: k === 'w' || k === 'l' ? 1 : 0, wicket: k === 'W' ? 'caught' : k === 'R' ? 'runout' : null, fielder: k === 'W' || k === 'R' ? bowl[i % bowl.length] : null };
+    ball.out_id = ball.wicket ? ball.striker : null;
+    await t('score_ball', { p_match: m4.id, p_after: list.at(-1)?.id ?? null, p: ball });
+    list.push({ ...ball, id: (await t('match_card', { p_match: m4.id })).balls.at(-1).id });
+  }
 
   await t('add_news', { p_side: null, p_body: 'Please reach the ground 30 minutes before your match.' });
 

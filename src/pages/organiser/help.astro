@@ -25,7 +25,7 @@ import Base from '../../layouts/Base.astro';
   import { call, sb } from '../../lib/supabase';
   import { guideButtons, onGuide } from '../../scripts/account';
   import { $, esc, say } from '../../scripts/room';
-  type Help = { paid: boolean; full: boolean; count: number; contact: string | null; topics: Topic[] };
+  type Help = { paid: boolean; areas: string[]; count: number; contact: string | null; topics: Topic[] };
   let h: Help;
   // answers are plain text: **bold**, lines "1. " make a list, other lines are paragraphs
   function html(a: string) {
@@ -52,7 +52,7 @@ import Base from '../../layouts/Base.astro';
     $('#locked').hidden = h.paid; $('#open').hidden = !h.paid;
     $('#locked-text').textContent = `After you buy a plan you can search ${h.count} answers for problems before, during and after the event, and download the guide with examples as a PDF.`;
     if (!h.paid) return;
-    $('#guides').innerHTML = guideButtons(h.full);
+    $('#guides').innerHTML = guideButtons(h.areas);
     onGuide($('#guides'));
     const tries = ['Three new players came after the auction', 'Player injured before the match', 'Captain’s phone stopped', 'Sold to the wrong team'];
     $('#try').innerHTML = tries.map((t) => `<button type="button" class="btn btn-ghost btn-sm">${esc(t)}</button>`).join('');

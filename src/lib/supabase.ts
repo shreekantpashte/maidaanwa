@@ -16,6 +16,8 @@ const FRIENDLY: [string, string][] = [
   ['tournament_dates', 'The last day cannot be before the first day'],
   ['helpers_user', 'You already help with this tournament'],
   ['news_body', 'An announcement has 2 to 500 letters'],
+  ['ball_', 'This ball is not possible. Check the runs and the wicket'],
+  ['balls_', 'This player is in a scorecard, so the name must stay'],
   ['two_sides', 'Choose two different teams'],
   ['purse_check', 'Each team can have ₹10 Lakh to ₹1 Cr (100 lakh)'],
   ['squad_check', 'Each team can have 6 to 15 players'],

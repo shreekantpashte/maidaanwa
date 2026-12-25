@@ -22,5 +22,6 @@ Live player auctions in pretend rupees, and tournaments with fixtures, results a
 - Astro static pages with a Supabase database, the same as the KYS Club site.
 - `supabase/schema.sql` holds every rule. Browsers cannot read or write any table; they only call checked functions.
 - `supabase/tournaments.sql` does the same for tournaments. `src/lib/fixtures.ts` decides who plays whom; the database checks every result and makes the points table.
+- `supabase/scoring.sql` keeps every ball; the score of a match is the sum of its balls. `src/lib/scoring.ts` makes the batting and bowling cards.
 - `src/scripts/room.ts` keeps a page in step: a live "changed" message, plus a check every few seconds as a fallback.
 - The name is in `src/data/brand.ts`, the colours at the top of `src/styles/global.css`.

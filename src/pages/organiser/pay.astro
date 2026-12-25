@@ -76,7 +76,7 @@ import { inr, PLANS } from '../../lib/plans';
   (async () => {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { $('#signin').hidden = false; $('#google').addEventListener('click', signIn); return; }
-    const radio = form.querySelector<HTMLInputElement>(`input[value="${want === 'auction' ? 'auction' : 'full'}"]`)!;
+    const radio = form.querySelector<HTMLInputElement>(`input[value="${PLANS.some((x) => x.ready && x.id === want) ? want : 'full'}"]`)!;
     radio.checked = true;
     form.addEventListener('change', draw);
     $('#copy').addEventListener('click', async () => {

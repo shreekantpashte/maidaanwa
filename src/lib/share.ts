@@ -21,7 +21,7 @@ export function scheduleText(d: Data, link: string) {
 
 export function resultsText(d: Data, link: string) {
   const done = d.matches.filter((m) => m.status === 'done' || m.status === 'no_result'), groups = [...new Set(d.table.map((r) => r.grp))];
-  const table = d.matches.some((m) => m.stage === 'group') ? groups.flatMap((g) => ['', `*Points table${groups.length > 1 ? `, Group ${g}` : ''}*`,
+  const table = !d.tournament.only_score && d.matches.some((m) => m.stage === 'group') ? groups.flatMap((g) => ['', `*Points table${groups.length > 1 ? `, Group ${g}` : ''}*`,
     ...d.table.filter((r) => r.grp === g).map((r, i) => `${i + 1}. ${r.name}: ${r.pts} points (${r.nrr > 0 ? '+' : ''}${r.nrr.toFixed(3)})`)]) : [];
   return [`*${d.tournament.name}: results*`, ...done.flatMap((m) => ['', vs(d, m), [score(m.r1, m.w1, m.b1), score(m.r2, m.w2, m.b2)].filter(Boolean).join(' - '), `*${result(m, name(d), d.tournament.wickets)}*`].filter((x, i) => x || !i)), ...table, '', link].join('\n');
 }

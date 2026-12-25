@@ -37,14 +37,18 @@ const money = [
       <section id="plans" hidden></section>
       <h1 style="margin-top:2rem">Your auctions</h1>
       <ul class="list" id="mine"></ul>
-      <h2>New auction</h2>
-      <form class="card panel row" id="new"><label class="grow" style="flex:1 1 16rem">Auction name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form>
-      <h1 style="margin-top:3rem">Your tournaments</h1>
+      <div class="card panel locked" id="auctions-locked" hidden><div><b>Auctions are locked</b><p class="muted">Your plan is for scorecards only. The Auction only and Full tournament plans open the player auction.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=auction">Unlock auctions</a></div>
+      <div id="auctions-open"><h2>New auction</h2>
+      <form class="card panel row" id="new"><label class="grow" style="flex:1 1 16rem">Auction name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form></div>
+      <h1 style="margin-top:3rem">Your tournaments and scorecards</h1>
       <p class="muted">Teams, fixtures, results and points table, with one public link.</p>
       <ul class="list" id="cups"></ul>
-      <div class="card panel locked" id="cups-locked" hidden><div><b>Tournaments are locked</b><p class="muted">Your plan is for the auction only. The Full tournament plan opens fixtures, results, points table and helpers.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=full">Unlock tournaments</a></div>
+      <div class="card panel locked" id="cups-locked" hidden><div><b>Tournaments are locked</b><p class="muted">Your plan does not have tournaments. The Full tournament plan opens fixtures, results, points table and helpers.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=full">Unlock tournaments</a></div>
       <div id="cups-open"><h2>New tournament</h2>
       <form class="card panel row" id="newcup"><label class="grow" style="flex:1 1 16rem">Tournament name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form></div>
+      <div class="card panel locked" id="books-locked" hidden><div><b>Scorecards are locked</b><p class="muted">Score every ball on a phone and share the live card. The Scorecard only and Full tournament plans open this.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=score">Unlock scorecards</a></div>
+      <div id="books-open"><h2>Only scorecards</h2><p class="muted">No fixtures and no points table: add the teams and matches yourself and score every ball. A tournament above has scorecards too.</p>
+      <form class="card panel row" id="newbook"><label class="grow" style="flex:1 1 16rem">Event name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form></div>
     </section>
 
     <section id="manage" hidden>

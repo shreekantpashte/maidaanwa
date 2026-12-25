@@ -32,9 +32,10 @@ async function act(b: HTMLButtonElement | null, fn: string, args: Record<string,
 
 const option = (v: string | number, label: string, on = false) => `<option value="${v}"${on ? ' selected' : ''}>${esc(label)}</option>`;
 function matchForm(m: Match) {
-  const name = nameIn(c), two = [m.side1, m.side2], plan = c.role === 'scorer' ? ' disabled' : '', num = (k: string, label: string, v: number | null, max: number) => `<label>${label}<input name="${k}" type="number" inputmode="numeric" min="0" max="${max}" value="${v ?? ''}" /></label>`;
-  const team = (i: 1 | 2) => `<fieldset><legend>${esc(name(two[i - 1]))}</legend><div class="three">${num('r' + i, 'Runs', m[`r${i}`], 999)}${num('w' + i, 'Wickets', m[`w${i}`], c.tournament.wickets)}<label>Overs<input name="b${i}" inputmode="decimal" placeholder="14.3" value="${overs(m[`b${i}`])}" /></label></div></fieldset>`;
-  return `<form data-match="${m.id}"><div class="fields">
+  const name = nameIn(c), two = [m.side1, m.side2], plan = c.role === 'scorer' ? ' disabled' : '', num = (k: string, label: string, v: number | null, max: number) => `<label>${label}<input name="${k}" type="number" inputmode="numeric" min="0" max="${max}" value="${v ?? ''}"${m.balls ? ' readonly' : ''} /></label>`;
+  const team = (i: 1 | 2) => `<fieldset><legend>${esc(name(two[i - 1]))}</legend><div class="three">${num('r' + i, 'Runs', m[`r${i}`], 999)}${num('w' + i, 'Wickets', m[`w${i}`], c.tournament.wickets)}<label>Overs<input name="b${i}" inputmode="decimal" placeholder="14.3" value="${overs(m[`b${i}`])}"${m.balls ? ' readonly' : ''} /></label></div></fieldset>`;
+  const ballsRow = `<p class="row"><a class="btn btn-lime btn-sm" href="/organiser/score/?t=${esc(code)}&m=${m.id}">${m.balls ? 'Open ball-by-ball scoring' : 'Score ball by ball'}</a>${m.balls ? '<span class="muted">Runs, wickets and overs come from the balls.</span>' : m.r1 === null ? '<span class="muted">Or type only the totals below.</span>' : ''}</p>`;
+  return `${m.balls || (m.status !== 'done' && m.status !== 'no_result') ? ballsRow : ''}<form data-match="${m.id}"><div class="fields">
       <label>Status<select name="status">${[['scheduled', 'Not started'], ['live', 'Live'], ['done', 'Finished'], ['no_result', 'No result (rain)']].map(([k, v]) => option(k, v, m.status === k)).join('')}</select></label>
       <label>Start (India time)<input name="at" type="datetime-local" value="${local(m.at)}"${plan} /></label><label>Ground<input name="venue" maxlength="100" value="${esc(m.venue)}"${plan} /></label><label>Umpires<input name="umpires" maxlength="100" value="${esc(m.umpires)}"${plan} /></label>
       <label>Toss won by<select name="toss_winner">${option('', 'Not yet')}${two.map((id) => option(id, name(id), m.toss_winner === id)).join('')}</select></label>
@@ -54,10 +55,11 @@ function draw() {
   if (c.role === 'scorer') $('#matches-title').textContent = 'Matches: open one to enter toss, players and score';
   set('#helpers', helpers.map((h) => `<li><span class="grow"><b>${esc(h.name)}</b> <span class="muted">${h.role === 'admin' ? 'Co-organiser' : 'Scorer'} · ${h.joined ? 'joined' : 'not joined yet'}</span></span>${h.token ? `<button type="button" class="btn btn-ghost btn-sm" data-invite="${h.token}">Copy link</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-rmhelper="${h.id}" aria-label="Remove ${esc(h.name)}">Remove</button></li>`).join('') || '<li class="muted">No helpers yet.</li>');
   $('#name').textContent = t.name;
+  document.querySelectorAll<HTMLElement>('[data-full]').forEach((e) => { e.hidden = !!t.only_score; });
   $('#draft').hidden = t.status !== 'draft';
   $<HTMLAnchorElement>('#public').href = link;
   if (t.status !== 'draft') $('#plan').hidden = true;
-  if (!filled) { filled = true; if (t.status === 'draft' && c.role === 'owner') planNote($('#plan'), 'tournament', code!); for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
+  if (!filled) { filled = true; if (t.status === 'draft' && c.role === 'owner') planNote($('#plan'), t.only_score ? 'score' : 'tournament', code!); for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
   $('#count').textContent = c.sides.length ? `(${c.sides.length})` : '';
   const groups = t.groups > 1 ? 'ABCD'.slice(0, t.groups).split('') : [];
   set('#sides', c.sides.map((s) => `<details class="card panel"><summary>${sidePic(s.id)}<b>${esc(s.name)}</b> <span class="muted">${groups.length ? `Group ${s.grp} · ` : ''}${s.members.length} players${s.captain ? ` · ${esc(s.captain)}` : ''}</span></summary>
@@ -65,13 +67,13 @@ function draw() {
       <div class="row" style="margin-top:.8rem"><button class="btn btn-primary btn-sm">Save team</button><button type="button" class="btn btn-ghost btn-sm" data-pic="side:${s.id}">Logo</button><button type="button" class="btn btn-danger btn-sm" data-rmside="${s.id}">Remove team</button></div></form>
     <ul class="list">${s.members.map((m) => `<li><span class="grow">${esc(m.name)} <span class="muted">${esc(m.role)}</span></span><button type="button" class="btn btn-ghost btn-sm" data-pic="member:${m.id}" aria-label="Photo of ${esc(m.name)}">Photo</button><button type="button" class="btn btn-ghost btn-sm" data-rmmember="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button></li>`).join('')}</ul>
     <form data-squad="${s.id}" style="margin-top:.8rem"><label>Add players, one on each line: name, role<textarea name="list" rows="3" required placeholder="Amit Rao, Batter"></textarea></label><button class="btn btn-ghost btn-sm" style="margin-top:.6rem">Add players</button></form></details>`).join('') || '<p class="muted">No teams yet.</p>');
-  $('#make').hidden = t.groups === 0;
+  $('#make').hidden = t.groups === 0 || !!t.only_score;
   $('#say select').innerHTML = option('', 'Everybody') + c.sides.map((s) => option(s.id, s.name)).join('');
   set('#newslist', c.news.map((n) => `<li>${newsHtml(c, n)}<button type="button" class="btn btn-ghost btn-sm" data-wa="news:${n.id}">WhatsApp</button><button type="button" class="btn btn-ghost btn-sm" data-rmnews="${n.id}" aria-label="Remove announcement">Remove</button></li>`).join('') || '<li class="muted">No announcements yet.</li>');
   const picks = c.sides.map((s) => option(s.id, s.name)).join('');
   document.querySelectorAll('.pick').forEach((e) => { e.innerHTML = picks; });
   set('#matches', c.matches.map((m) => `<details class="card panel"><summary><div class="match">${matchHtml(c, m)}</div></summary>${moreHtml(c, m)}${matchForm(m)}</details>`).join('') || '<p class="muted">No matches yet.</p>');
-  set('#points', t.groups && c.matches.some((m) => m.stage === 'group') ? `<h2>Points table</h2>${tableHtml(c)}` : '');
+  set('#points', t.groups && !t.only_score && c.matches.some((m) => m.stage === 'group') ? `<h2>Points table</h2>${tableHtml(c)}` : '');
 }
 
 let target = '';

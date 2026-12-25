@@ -30,7 +30,7 @@ await t0('live'); await t0('completed');               // published before payme
 const t1 = await cup(), t2 = await cup(); await no(t1('upcoming'), 'needs a plan');
 
 // reference numbers
-await no(buy('auction', '12345'), 'utr_check'); await no(buy('score', '123456789012'), 'not on sale'); await no(buy('free', '123456789012'), 'not on sale');
+await no(buy('auction', '12345'), 'utr_check'); await no(buy('free', '123456789012'), 'not on sale');
 const o1 = await buy('auction', '1234 5678 9012'); await no(buy('auction', '123456789012', OTHER), 'orders_utr');
 await no(go(a2), 'needs a plan'); await no(yes(o1, true, ORG), 'Only the site owner');
 ok((await rpc(OTHER, 'my_plans')).orders.length === 0, 'others do not see my payments');
@@ -41,14 +41,14 @@ await no(t1('live'), 'needs a plan'); await go(a2); await no(go(a3), 'needs a pl
 await no(yes(o1, false), 'already used');
 // a full plan: one auction and one tournament
 await yes(await buy('full', '222222222222'));
-ok(JSON.stringify((await rpc(ORG, 'my_plans')).can) === '{"auction":1,"tournament":1}', 'full plan covers both');
+ok(JSON.stringify((await rpc(ORG, 'my_plans')).can) === '{"score":0,"auction":1,"tournament":1}', 'full plan covers both');
 await t1('upcoming'); await t1('draft'); await t1('live'); await no(t2('live'), 'needs a plan'); await go(a3);
 ok((await rpc(ORG, 'my_plans')).orders[0].amount === 1999, 'the database sets the amount');
 
 // one year: an old unused plan no longer counts, a used one stays used
 const old = await buy('full', '555555555555'), days = (n) => db.query(`update orders set decided_at = now() - $1 * interval '1 day' where id = $2`, [n, old]);
 await yes(old); await days(367);
-ok(JSON.stringify((await rpc(ORG, 'my_plans')).can) === '{"auction":0,"tournament":0}', 'an expired plan covers nothing'); await no(t2('live'), 'needs a plan');
+ok(JSON.stringify((await rpc(ORG, 'my_plans')).can) === '{"score":0,"auction":0,"tournament":0}', 'an expired plan covers nothing'); await no(t2('live'), 'needs a plan');
 await days(364); const t3 = await cup(); await t3('live'); await days(400); await t3('completed'); await t3('draft'); await t3('live');
 const seen = (await rpc(ORG, 'my_plans')).orders[0]; ok(Date.parse(seen.until) < Date.now() && seen.tournament, 'the last day is shown');
 

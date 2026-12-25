@@ -71,7 +71,7 @@ await rpc(A, 'save_payment', { p_upi: 'boss@upi', p_payee: 'Boss', p_contact: '9
 await no(rpc(null, 'help_list'), 'permission denied'); await no(db.transaction(async (tx) => { await tx.exec('set local role authenticated'); await tx.query('select * from help_topics'); }), 'permission denied');
 ok(await see(OTHER) === '0 ' && (await rpc(OTHER, 'help_list')).contact === null, 'nothing before payment'); await cup();
 const one = await pay('auction'); ok(await see(OTHER) === '0 ', 'nothing while it is being checked'); await one(true);
-ok(await see(OTHER) === '1 auction-guide.pdf', 'auction plan: auction help and guide only'); await no(cup(), 'Your plan is Auction only');
+ok(await see(OTHER) === '1 auction-guide.pdf', 'auction plan: auction help and guide only'); await no(cup(), 'Full tournament plan');
 await (await pay('full'))(true); ok(await see(OTHER) === '2 auction-guide.pdf,tournament-guide.pdf', 'full plan: both'); await cup();
 ok(await see(A) === '2 auction-guide.pdf,tournament-guide.pdf', 'the site owner sees all'); await rpc(A, 'create_tournament', { p_name: 'Own Cup' });
 // an auction opened again does not need a second plan
