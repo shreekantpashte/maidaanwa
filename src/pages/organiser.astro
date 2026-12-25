@@ -13,11 +13,19 @@ const money = [
   <main class="wrap page">
     <p class="alert" id="alert" role="alert" hidden></p>
 
-    <section id="signin" hidden>
-      <h1>Run your auction</h1>
-      <p class="muted">Sign in to create an auction and to see your auctions and results. Captains and guests do not need an account.</p>
-      <button type="button" class="btn btn-primary" id="google">Sign in with Google</button>
+    <section id="signin" class="gate" hidden>
+      <div class="gate-side">
+        <h1>Everything for your auction and tournament</h1>
+        <ul><li>Create auctions and practise as often as you like</li><li>Send every captain a private bidding link</li><li>Turn the sold teams into a tournament</li><li>Invite scorers and co-organisers</li></ul>
+      </div>
+      <div class="gate-main">
+      <h2>Organiser sign in</h2>
+      <p class="muted">New here? The same button makes your account.</p>
+      <button type="button" class="btn btn-ghost" id="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-7.9-6.2a24 24 0 0 0 0 21.6l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button>
+      <p class="muted">We use your Google name and email only for your account. We never see your password.</p>
+      <div class="gate-else"><p><b>Are you a captain?</b> You do not sign in. Open the private link your organiser sent you.</p><p><b>Only watching?</b> <a href="/live/">Open the live auction</a></p></div>
       <p class="practice" id="demo-note" hidden>DEMO: this button signs in a test organiser. On the real website, Google's own sign-in page opens here.</p>
+      </div>
     </section>
 
     <section id="home" hidden>
@@ -111,4 +119,13 @@ const money = [
   </main>
 </Base>
 <script src="../scripts/organiser.ts"></script>
-
+<style>
+  .gate { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-radius: 32px; overflow: clip; background: var(--surface); box-shadow: var(--shadow-lg); min-height: min(38rem, 75vh); }
+  .gate-side { padding: clamp(1.6rem, 5vw, 4rem); color: #fff; background: radial-gradient(30rem 24rem at 90% 100%, #0f766e, transparent 70%), var(--grad-dark); display: flex; flex-direction: column; justify-content: center; }
+  .gate-side h1 { font-size: clamp(1.9rem, 4vw, 3rem); text-wrap: balance; }
+  .gate-side ul { margin: 1.6rem 0 0; padding: 0; list-style: none; display: grid; gap: .8rem; color: #dbeaf1; } .gate-side li { padding-left: 1.6rem; position: relative; } .gate-side li::before { content: ''; position: absolute; left: .1rem; top: .45em; width: .8rem; height: .4rem; border: solid var(--lime); border-width: 0 0 3px 3px; rotate: -45deg; }
+  .gate-main { padding: clamp(1.6rem, 5vw, 4rem); display: flex; flex-direction: column; justify-content: center; } .gate-main h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); } .gate-main > p { margin: .5rem 0 1.4rem; }
+  #google { font-size: 1.05rem; min-height: 56px; margin-bottom: .9rem; border-color: #8fa9b8; } #google svg { width: 22px; height: 22px; }
+  .gate-main #google + p { font-size: .9rem; margin: 0; } .gate-else { margin-top: 1.8rem; padding-top: 1.2rem; border-top: 1px solid var(--line); } .gate-else p { margin: 0 0 .7rem; } .gate-else a { color: var(--accent-2); font-weight: 700; }
+  @media (max-width: 860px) { .gate { grid-template-columns: minmax(0, 1fr); border-radius: 24px; } .gate-main { order: -1; } }
+</style>
