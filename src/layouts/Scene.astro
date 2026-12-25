@@ -1,0 +1,45 @@
+---
+// A society cricket ground at dusk. Fills its parent; the parent gives the height. Decoration only.
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;          // same picture in every build
+const blocks: { x: number; w: number; h: number; win: [number, number, boolean][] }[] = [];
+for (let x = -10; x < 1600;) {
+  const w = 62 + Math.round(rnd() * 58), h = 62 + Math.round(rnd() * 118), win: [number, number, boolean][] = [];
+  for (let wy = 14; wy < h - 16; wy += 19) for (let wx = 10; wx < w - 12; wx += 16) win.push([wx, wy, rnd() > .52]);
+  blocks.push({ x, w, h, win });
+  x += w + 4 + Math.round(rnd() * 10);
+}
+---
+<div class="scene" aria-hidden="true">
+  <i class="sun"></i>
+  <svg class="city" viewBox="0 0 1600 192" preserveAspectRatio="xMidYMax slice">
+    {blocks.map((b, i) => <g transform={`translate(${b.x} ${192 - b.h})`}><rect width={b.w} height={b.h} fill={i % 3 ? '#0a2150' : '#0f2c66'} /><rect x={b.w / 2 - 8} y="-9" width="16" height="9" fill="#0a2150" />{b.win.map(([x, y, on]) => <rect x={x} y={y} width="8" height="10" rx="1" fill={on ? '#ffd98a' : '#1a3c7d'} />)}</g>)}
+  </svg>
+  {['l', 'r'].map((s) => <svg class={`tower ${s}`} viewBox="0 0 150 460"><path d="M66 460 72 96h6l6 364M69 400h13M69 330h12M70 260h11M71 190h9" stroke="#061738" stroke-width="6" fill="none" /><g class="lamps"><circle cx="75" cy="56" r="74" fill="url(#lamp)" /><g transform="rotate(-6 75 56)"><rect x="18" y="22" width="114" height="68" rx="9" fill="#061738" />{[0, 1, 2, 3].flatMap((x) => [0, 1].map((y) => <circle cx={36 + x * 26} cy={42 + y * 28} r="9.5" fill="#fffbe6" />))}</g></g></svg>)}
+  <svg class="field" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMin slice">
+    <defs><linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7ec82b" /><stop offset=".35" stop-color="#3f9d12" /><stop offset="1" stop-color="#12630d" /></linearGradient><radialGradient id="lamp"><stop stop-color="#fffbe6" stop-opacity=".95" /><stop offset=".45" stop-color="#ffe9a8" stop-opacity=".35" /><stop offset="1" stop-color="#ffe9a8" stop-opacity="0" /></radialGradient></defs>
+    <rect width="1600" height="12" fill="#e8eefb" /><rect y="10" width="1600" height="410" fill="url(#grass)" />
+    {[...Array(12)].map((_, i) => i % 2 ? null : <path d={`M${500 + i * 50} 10h50L${-800 + (i + 1) * 267} 420h-267z`} fill="#fff" opacity=".07" />)}
+    <ellipse cx="800" cy="205" rx="900" ry="165" fill="none" stroke="#fff" stroke-width="5" opacity=".75" />
+    <path d="M745 60h110l75 300H670z" fill="#d9b878" /><path d="M735 100h130M690 300h220" stroke="#fff" stroke-width="4" opacity=".9" />
+  </svg>
+  <svg class="six" viewBox="0 0 64 64"><use href="#ball" /></svg>
+</div>
+<style>
+  .scene { position: absolute; inset: 0; overflow: clip; --ground: var(--ground-h, 21rem); background: linear-gradient(180deg, #010a24 0%, #06225c 34%, #1b57ad 60%, #e98f5b 90%, #ffcf8b 100%) top / 100% calc(100% - var(--ground)) no-repeat #12630d; }
+  .scene > * { position: absolute; }
+  .sun { left: 50%; bottom: calc(var(--ground) - 9rem); width: 60rem; height: 24rem; translate: -50% 0; background: radial-gradient(closest-side, #ffe1a099, transparent); }
+  .city { left: 0; bottom: calc(var(--ground) - 2px); width: 100%; height: max(7.5rem, 12vw); }
+  .field { left: 0; bottom: 0; width: 100%; height: var(--ground); }
+  .tower { bottom: calc(var(--ground) - 1.6rem); height: var(--tower-h, clamp(13rem, 33vw, 31rem)); overflow: visible; }
+  .tower.l { left: clamp(-1.4rem, 3vw, 6rem); } .tower.r { right: clamp(-1.4rem, 3vw, 6rem); scale: -1 1; }
+  .six { width: clamp(22px, 2.4vw, 34px); opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .lamps { animation: on 1.5s steps(1) both; } .r .lamps { animation-delay: .35s; }
+    .six { animation: six 2.4s 1.7s linear both, rise-fall 2.4s 1.7s both; }
+  }
+  @keyframes on { 0%, 18%, 30% { opacity: .12; } 12%, 24%, 44%, 100% { opacity: 1; } }
+  /* a six: steady sideways, slower towards the top, faster down */
+  @keyframes six { 0% { left: 12%; opacity: 0; scale: 1.7; } 5%, 92% { opacity: 1; } 100% { left: 93%; opacity: 0; scale: .6; rotate: 900deg; } }
+  @keyframes rise-fall { 0% { bottom: 25%; animation-timing-function: cubic-bezier(.2, .6, .5, 1); } 50% { bottom: 84%; animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 100% { bottom: 42%; } }
+</style>

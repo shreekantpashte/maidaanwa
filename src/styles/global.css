@@ -2,27 +2,27 @@
 @import '@fontsource-variable/plus-jakarta-sans/wght.css';
 @import '@fontsource-variable/noto-sans-devanagari/wght.css';
 
-/* ── Tokens: the KYS Club design in its own colours: teal → blue → navy gradients, lime highlights ── */
+/* ── Tokens: the colours of the logo (navy #001231, green #72d104) and of a ground at dusk ── */
 :root {
-  --bg: #f1f7f9;
+  --bg: #f4f7fd;
   --surface: #ffffff;
-  --surface-2: #e9f2f6;
-  --line: #d5e3ea;
-  --text: #0c1c2c;
-  --muted: #4b6072;
-  --brand: #0f766e;          /* teal */
-  --brand-2: #1e3a8a;        /* navy */
-  --lime: #bef264;
+  --surface-2: #e9effa;
+  --line: #d7e0f0;
+  --text: #06142f;
+  --muted: #475672;
+  --brand: #2f7a00;          /* logo green, dark enough for text */
+  --brand-2: #0a1f55;        /* navy */
+  --lime: #b6f23c;
   --accent: var(--brand);
-  --accent-2: #0369a1;
+  --accent-2: #1746c7;
   --ok: #059669;
   --grade-a: #b45309;
   --grade-b: #2563eb;
-  --grade-c: #0f766e;
-  --grad: linear-gradient(135deg, #0f766e 0%, #0369a1 50%, #1e3a8a 100%);
-  --grad-lime: linear-gradient(135deg, #d9f99d 0%, #84cc16 100%);
-  --grad-dark: linear-gradient(150deg, #04222b 0%, #082f49 55%, #172554 100%);
-  --grad-soft: linear-gradient(135deg, #ecfdf5 0%, #e6f1ff 100%);
+  --grade-c: #2f7a00;
+  --grad: linear-gradient(120deg, #061a48 0%, #0d3fa6 55%, #0a7d8c 100%);
+  --grad-lime: linear-gradient(135deg, #c8f750 0%, #72d104 100%);
+  --grad-dark: linear-gradient(150deg, #001231 0%, #06245c 60%, #0c4a8a 100%);
+  --grad-soft: linear-gradient(135deg, #f0fbe0 0%, #e4edff 100%);
   --shadow: 0 1px 2px rgb(12 28 44 / .05), 0 8px 24px -12px rgb(8 60 90 / .16);
   --shadow-lg: 0 24px 48px -24px rgb(8 60 100 / .28);
   --radius: 16px;
@@ -49,9 +49,9 @@ body {
 body::before {
   content: ''; position: fixed; inset: -20vmax; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(40vmax 30vmax at 0% 30%, #99f6e433, transparent 60%),
-    radial-gradient(40vmax 34vmax at 100% 60%, #bfdbfe55, transparent 60%),
-    radial-gradient(40vmax 30vmax at 40% 110%, #ecfccb55, transparent 60%);
+    radial-gradient(40vmax 30vmax at 0% 30%, #bfdbfe66, transparent 60%),
+    radial-gradient(40vmax 34vmax at 100% 60%, #d9f99d55, transparent 60%),
+    radial-gradient(40vmax 30vmax at 40% 110%, #fed7aa55, transparent 60%);
 }
 img, svg { display: block; max-width: 100%; }
 a { color: inherit; }
@@ -71,7 +71,7 @@ h3 { font-size: 1.1rem; font-weight: 700; line-height: 1.3; letter-spacing: -.01
 .eyebrow {
   display: inline-flex; align-items: center; gap: .5rem;
   color: var(--brand); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; margin: 0 0 1rem;
-  padding: .35rem .8rem; border-radius: 999px; background: #0f766e14;
+  padding: .35rem .8rem; border-radius: 999px; background: #72d1041f;
 }
 .tag { display: inline-block; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .2rem .6rem; background: var(--surface); }
 
@@ -84,9 +84,9 @@ h3 { font-size: 1.1rem; font-weight: 700; line-height: 1.3; letter-spacing: -.01
 }
 .btn:hover { transform: translateY(-2px); }
 .btn:focus-visible, a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--brand-2); outline-offset: 3px; }
-.btn-primary { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 12px 30px -10px #0369a199; }
-.btn-primary:hover { box-shadow: 0 18px 40px -10px #0369a1cc; }
-.btn-lime { background: var(--grad-lime); color: #14290a; border-color: transparent; box-shadow: 0 12px 30px -10px #84cc16aa; }
+.btn-primary { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 12px 30px -10px #0d3fa699; }
+.btn-primary:hover { box-shadow: 0 18px 40px -10px #0d3fa6cc; }
+.btn-lime { background: var(--grad-lime); color: #0d2404; border-color: transparent; box-shadow: 0 12px 30px -10px #72d104aa; }
 .btn-ghost { background: var(--surface); color: var(--text); }
 .btn-ghost:hover { border-color: #a9c4d2; }
 .btn-glass { background: #ffffff1f; color: #fff; border-color: #ffffff59; backdrop-filter: blur(6px); }
@@ -116,11 +116,12 @@ h3 { font-size: 1.1rem; font-weight: 700; line-height: 1.3; letter-spacing: -.01
 .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn-sm { min-height: 44px; padding: .6rem 1rem; font-size: .88rem; }
 .btn-danger { background: #fff1f2; color: #9f1239; border-color: #fda4af; }
-.nav { background: var(--grad); color: #fff; }
+.nav { position: sticky; top: 0; z-index: 5; background: #ffffffeb; backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
 .nav .wrap { display: flex; align-items: center; gap: 1.2rem; min-height: 64px; }
-.nav a { color: #fff; text-decoration: none; font-weight: 700; padding: .6rem 0; }
-.nav .logo { display: flex; align-items: center; gap: .6rem; font-size: 1.1rem; font-weight: 800; margin-right: auto; }
-.nav .logo img { border-radius: 10px; box-shadow: 0 0 0 2px #ffffff40; }
+.nav a { text-decoration: none; font-weight: 700; } .nav a:not(.btn) { padding: .6rem 0; }
+.nav .logo { display: flex; align-items: center; gap: .5rem; margin-right: auto; }
+.nav .word { width: clamp(104px, 30vw, 154px); height: auto; }
+@media (max-width: 480px) { .nav a:not(.btn, .logo) { display: none; } .nav .word { width: 128px; } }      /* the rules link is in the footer and on every auction page */
 .page { padding-block: 2rem 5rem; }
 .page h1 { font-size: clamp(1.9rem, 6vw, 3rem); }
 .page h2 { font-size: 1.3rem; margin: 2rem 0 .8rem; }
@@ -155,7 +156,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .stage .role { margin: .3rem 0 0; color: #cfe3ee; }
 .stage .bid { margin: .9rem 0 0; font-size: clamp(1.1rem, 3.5vw, 1.8rem); font-weight: 700; }
 .stage .bid b { font-size: 1.5em; color: var(--lime); }
-.clock { width: clamp(76px, 20vw, 150px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: clamp(1.7rem, 7vw, 3.4rem); font-weight: 800; background: radial-gradient(closest-side, #082f49 80%, transparent 81%), conic-gradient(var(--c, var(--lime)) calc(var(--p, 0) * 1%), #ffffff26 0); }
+.clock { width: clamp(76px, 20vw, 150px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: clamp(1.7rem, 7vw, 3.4rem); font-weight: 800; background: radial-gradient(closest-side, #04163c 80%, transparent 81%), conic-gradient(var(--c, var(--lime)) calc(var(--p, 0) * 1%), #ffffff26 0); }
 .clock.low { --c: #fb7185; }
 .stage.sold .bid { color: var(--lime); }
 .stage.sold .who { animation: land .5s var(--ease); }

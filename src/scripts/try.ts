@@ -4,16 +4,17 @@ import { DEFAULTS as N, rupees } from '../lib/rules';
 import { $ } from './room';
 
 const TEAMS = ['Blue Tigers', 'Thunder XI', 'Royal Strikers', 'Green Eagles'];     // the visitor is the first one
-const LOTS = [['Rohan Patil', 0, 'All-rounder'], ['Aditya Kulkarni', 0, 'Fast bowler'], ['Sameer Shaikh', 1, 'Wicketkeeper'], ['Kunal Jadhav', 1, 'Opening batter'], ['Vivek More', 2, 'Spinner']] as const;
+const LOTS = [['Rohan Patil', 0, 'All-rounder', 'both'], ['Aditya Kulkarni', 0, 'Fast bowler', 'ball'], ['Sameer Shaikh', 1, 'Wicketkeeper', 'stumps'], ['Kunal Jadhav', 1, 'Opening batter', 'bat'], ['Vivek More', 2, 'Spinner', 'ball']] as const;
 const CLOCK = 8;                                                                     // seconds; a real auction has 15
 let i = 0, left = N.purse, squad: string[] = [], price: number, top: number, limits: number[], ends = 0, reply = 0, state: 'wait' | 'open' | 'sold' = 'wait';
 
 const next = () => ladder(N, price)[1] ?? 0;
 const mine = () => highestBid(N, left, N.squad - squad.length);
 function draw() {
-  const [name, grp, role] = LOTS[i], now = next(), secs = state === 'open' ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : CLOCK, b = $<HTMLButtonElement>('#t-bid');
+  const [name, grp, role, gear] = LOTS[i], now = next(), secs = state === 'open' ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : CLOCK, b = $<HTMLButtonElement>('#t-bid');
   $('#t-kind').textContent = state === 'sold' ? 'Sold' : `Group ${'ABC'[grp]} · ${role}`;
   $('#t-who').textContent = name;
+  $('#t-gear').setAttribute('href', '#' + gear);
   $('#t-price').textContent = rupees(price);
   $('#t-top').textContent = `${state === 'sold' ? 'to' : 'Highest:'} ${TEAMS[top]}${top ? '' : ' (you)'}`;
   $('#t-secs').textContent = state === 'sold' ? '✓' : String(secs);
@@ -44,7 +45,10 @@ function bid(team: number) {
 }
 function sold() {
   state = 'sold';
-  if (!top) { left -= price; squad.push(LOTS[i][0]); }
+  if (!top) {
+    left -= price; squad.push(LOTS[i][0]);
+    document.querySelector('.hero .six')?.getAnimations().forEach((a) => { a.currentTime = 1700; a.play(); });      // you won: a six over the buildings
+  }
   $('#t-say').textContent = top ? `${LOTS[i][0]} goes to ${TEAMS[top]} for ${rupees(price)}` : `You bought ${LOTS[i][0]} for ${rupees(price)}`;
   draw();
 }

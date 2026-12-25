@@ -1,1 +1,1 @@
-export const BRAND = 'maidaanwa.in';
+export const BRAND = 'Maidaanwa';

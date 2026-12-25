@@ -1,5 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
+import Gear from '../layouts/Gear.astro';
+import Scene from '../layouts/Scene.astro';
 import Room from '../layouts/Room.astro';
 const size = [
   ['squad', 'Players per team (6 to 15)', 6, 15], ['groups', 'Player groups (1 to 10)', 1, 10], ['purse', '₹ Lakh per team (100 = 1 Cr)', 10, 100],
@@ -14,7 +16,9 @@ const money = [
     <p class="alert" id="alert" role="alert" hidden></p>
 
     <section id="signin" class="gate" hidden>
+      <Gear />
       <div class="gate-side">
+        <Scene />
         <h1>Everything for your auction and tournament</h1>
         <ul><li>Create auctions and practise as often as you like</li><li>Send every captain a private bidding link</li><li>Turn the sold teams into a tournament</li><li>Invite scorers and co-organisers</li></ul>
       </div>
@@ -122,11 +126,12 @@ const money = [
 <script src="../scripts/organiser.ts"></script>
 <style>
   .gate { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-radius: 32px; overflow: clip; background: var(--surface); box-shadow: var(--shadow-lg); min-height: min(38rem, 75vh); }
-  .gate-side { padding: clamp(1.6rem, 5vw, 4rem); color: #fff; background: radial-gradient(30rem 24rem at 90% 100%, #0f766e, transparent 70%), var(--grad-dark); display: flex; flex-direction: column; justify-content: center; }
+  .gate-side { padding: clamp(1.6rem, 5vw, 4rem); color: #fff; position: relative; --ground-h: 4.5rem; --tower-h: 11rem; padding-bottom: 16rem; display: flex; flex-direction: column; justify-content: center; }
+  .gate-side > :not(:first-child) { position: relative; }
   .gate-side h1 { font-size: clamp(1.9rem, 4vw, 3rem); text-wrap: balance; }
-  .gate-side ul { margin: 1.6rem 0 0; padding: 0; list-style: none; display: grid; gap: .8rem; color: #dbeaf1; } .gate-side li { padding-left: 1.6rem; position: relative; } .gate-side li::before { content: ''; position: absolute; left: .1rem; top: .45em; width: .8rem; height: .4rem; border: solid var(--lime); border-width: 0 0 3px 3px; rotate: -45deg; }
+  .gate-side ul { margin: 1.6rem 0 0; padding: 0; list-style: none; display: grid; gap: .8rem; } .gate-side li { padding-left: 1.6rem; position: relative; } .gate-side li::before { content: ''; position: absolute; left: .1rem; top: .45em; width: .8rem; height: .4rem; border: solid var(--lime); border-width: 0 0 3px 3px; rotate: -45deg; }
   .gate-main { padding: clamp(1.6rem, 5vw, 4rem); display: flex; flex-direction: column; justify-content: center; } .gate-main h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); } .gate-main > p { margin: .5rem 0 1.4rem; }
-  #google { font-size: 1.05rem; min-height: 56px; margin-bottom: .9rem; border-color: #8fa9b8; } #google svg { width: 22px; height: 22px; }
+  #google { font-size: 1.05rem; min-height: 56px; margin-bottom: .9rem; border-color: #8c9cba; } #google svg { width: 22px; height: 22px; }
   .gate-main #google + p { font-size: .9rem; margin: 0; } .gate-else { margin-top: 1.8rem; padding-top: 1.2rem; border-top: 1px solid var(--line); } .gate-else p { margin: 0 0 .7rem; } .gate-else a { color: var(--accent-2); font-weight: 700; }
   @media (max-width: 860px) { .gate { grid-template-columns: minmax(0, 1fr); border-radius: 24px; } .gate-main { order: -1; } }
 </style>

@@ -1,5 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
+import Gear from '../layouts/Gear.astro';
+import Scene from '../layouts/Scene.astro';
 import { BRAND } from '../data/brand';
 import { highestBid } from '../lib/explain';
 import { DEFAULTS as N, rupees } from '../lib/rules';
@@ -7,10 +9,10 @@ import { DEFAULTS as N, rupees } from '../lib/rules';
 const left = N.purse - 2 * N.max_bid, empty = N.squad - 2, most = highestBid(N, left, empty), kept = left - most;
 const table = [['Blue Tigers', 3, 0, '+1.240', 6], ['Green Eagles', 2, 1, '+0.385', 4], ['Thunder XI', 1, 2, '-0.410', 2], ['Royal Strikers', 0, 3, '-1.150', 0]];
 const fair = [
-  ['Nobody chooses who comes next', 'The app picks each player at random, group by group. The organiser cannot change the order.'],
-  ['Stars are shared', 'Every team gets an equal share of each player group, so one team cannot collect all the best players.'],
-  ['Every bid stays on record', 'Everyone sees each bid with its time. A cancelled sale shows its reason.'],
-  ['No player goes home without a team', 'Unsold players come back once. After that, a random draw gives them a team.'],
+  ['coin', 'Nobody chooses who comes next', 'The app picks each player at random, group by group. The organiser cannot change the order.'],
+  ['stumps', 'Stars are shared', 'Every team gets an equal share of each player group, so one team cannot collect all the best players.'],
+  ['book', 'Every bid stays on record', 'Everyone sees each bid with its time. A cancelled sale shows its reason.'],
+  ['cap', 'No player goes home without a team', 'Unsold players come back once. After that, a random draw gives them a team.'],
 ];
 const faq = [
   ['Is real money used in the auction?', 'No. Teams bid with pretend rupees that are only for the game. They are worth nothing after the auction.'],
@@ -23,37 +25,40 @@ const faq = [
 ---
 <Base title="Player auctions and tournaments for society cricket" description="Run a fair, live player auction on every captain’s phone. Then run the whole tournament: fixtures, results and points table." index>
   <main class="home">
+    <Gear />
     <section class="hero">
-      <svg class="ground" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" aria-hidden="true"><ellipse cx="860" cy="400" rx="640" ry="430" stroke-width="2" /><ellipse cx="860" cy="400" rx="600" ry="395" stroke-dasharray="3 11" stroke-width="2" /><path d="M760 235a165 165 0 0 1 200 0v330a165 165 0 0 1-200 0z" stroke-width="2" stroke-dasharray="12 10" /><path d="M835 300h50v200h-50zM820 322h80M820 478h80" stroke-width="2" /></svg>
+      <Scene />
       <div class="wrap hero-in">
-        <div class="pitch">
-          <h1>Your society’s own player auction night</h1>
-          <p class="lead">Captains bid from their phones, everyone watches live, and every team gets a fair squad. Then run the whole tournament in the same place.</p>
-          <div class="row"><a class="btn btn-lime" href="/organiser/">Run an auction</a><a class="btn btn-glass" href="/live/">Watch an auction</a></div>
-          <p class="small">For organisers of society and club cricket. Pretend rupees only.</p>
-        </div>
+        <h1>Apna maidaan. <span>Apna tournament.</span></h1>
+        <p class="lead">Run a live player auction on every captain’s phone, then play the whole tournament. Made for society cricket.</p>
+        <div class="row cta"><a class="btn btn-lime" href="/organiser/">Run an auction</a><a class="btn btn-glass" href="/live/">Watch an auction</a></div>
 
-        <div class="try" id="try" role="group" aria-label="Try a short auction">
-          <div class="try-top"><span>Try it: you are Blue Tigers</span><span class="num" id="t-left"></span></div>
-          <div class="block">
-            <div class="grow"><p class="kind" id="t-kind"></p><p class="who" id="t-who">Rohan Patil</p><p class="price num" id="t-price">{rupees(N.bases[0])}</p><p class="by" id="t-top"></p></div>
-            <div class="clock num" id="t-clock" aria-hidden="true"><span id="t-secs">8</span></div>
+        <div class="board-wrap">
+          <div class="try" id="try" role="group" aria-label="Try a short auction">
+            <div class="try-top"><span>Try it: you are the captain of Blue Tigers</span><span class="num" id="t-left"></span></div>
+            <div class="block">
+              <svg class="gear"><use id="t-gear" href="#both" /></svg>
+              <div class="grow"><p class="kind" id="t-kind"></p><p class="who" id="t-who">Rohan Patil</p><p class="price num" id="t-price">{rupees(N.bases[0])}</p><p class="by" id="t-top"></p></div>
+              <div class="clock num" id="t-clock" aria-hidden="true"><span id="t-secs">8</span></div>
+            </div>
+            <div class="side">
+              <ul id="t-teams" aria-hidden="true"><li>Blue Tigers</li><li>Thunder XI</li><li>Royal Strikers</li><li>Green Eagles</li></ul>
+              <button type="button" class="btn btn-lime" id="t-bid">Bid</button>
+              <p class="say" id="t-say" role="status"></p>
+            </div>
           </div>
-          <ul id="t-teams" aria-hidden="true"><li>Blue Tigers</li><li>Thunder XI</li><li>Royal Strikers</li><li>Green Eagles</li></ul>
-          <button type="button" class="btn btn-lime" id="t-bid">Bid</button>
-          <p class="say" id="t-say" role="status"></p>
         </div>
       </div>
     </section>
 
     <section class="section wrap">
-      <div class="section-head"><h2>Ready in an evening, over in an evening</h2><p class="muted">No papers, no shouting over each other, no argument about who said it first.</p></div>
+      <div class="section-head"><h2>From a player list to full teams in one evening</h2><p class="muted">No papers, no shouting over each other, no argument about who said it first.</p></div>
       <ol class="steps">
-        <li><div class="pic-box"><div class="sheet num"><b>Name</b><b>Group</b><b>Role</b><span>Rohan Patil</span><span>A</span><span>All-rounder</span><span>Sameer Shaikh</span><span>B</span><span>Keeper</span><span>Vivek More</span><span>C</span><span>Spinner</span></div></div>
+        <li class="reveal"><div class="pic-box amber"><svg class="deco"><use href="#bat" /></svg><div class="sheet num"><b>Name</b><b>Group</b><b>Role</b><span>Rohan Patil</span><span>A</span><span>All-rounder</span><span>Sameer Shaikh</span><span>B</span><span>Keeper</span><span>Vivek More</span><span>C</span><span>Spinner</span></div></div>
           <h3>1. Add teams and players</h3><p class="muted">Upload your Excel list or paste it. The app suggests base prices and limits that fit your team size.</p></li>
-        <li><div class="pic-box"><div class="chat"><p>Blue Tigers, this is your private bidding link.</p><p class="tickline"><span>Blue Tigers</span><b>Ready</b></p><p class="tickline"><span>Thunder XI</span><b>Ready</b></p></div></div>
+        <li class="reveal"><div class="pic-box blue"><svg class="deco"><use href="#stumps" /></svg><div class="chat"><p>Blue Tigers, this is your private bidding link.</p><p class="tickline"><span>Blue Tigers</span><b>Ready</b></p><p class="tickline"><span>Thunder XI</span><b>Ready</b></p></div></div>
           <h3>2. Send each captain a link</h3><p class="muted">Share it on WhatsApp. The captain reads the rules, accepts them, and that phone is ready to bid.</p></li>
-        <li><div class="pic-box dark"><div class="hall"><small>Sold</small><strong>Rohan Patil</strong><span>Thunder XI · <b class="num">{rupees(260)}</b></span></div></div>
+        <li class="reveal"><div class="pic-box green"><svg class="deco"><use href="#ball" /></svg><div class="hall"><small>Sold</small><strong>Rohan Patil</strong><span>Thunder XI · <b class="num">{rupees(260)}</b></span></div></div>
           <h3>3. Start the auction</h3><p class="muted">Put the live page on the big screen, with sounds. Families can watch the same page from home.</p></li>
       </ol>
     </section>
@@ -71,10 +76,11 @@ const faq = [
           <dl class="num"><div><dt>Two star players</dt><dd>{rupees(2 * N.max_bid)}</dd></div><div><dt><i class="kept"></i>Kept safe for the last {empty - 1} players</dt><dd>{rupees(kept)}</dd></div><div class="ans"><dt><i class="free"></i>Highest bid for the next player</dt><dd>{rupees(most)}</dd></div></dl>
         </figure>
       </div>
-      <ul class="points">{fair.map(([h, p]) => <li><h3>{h}</h3><p class="muted">{p}</p></li>)}</ul>
+      <ul class="points">{fair.map(([g, h, p]) => <li class="reveal"><svg class="gear"><use href={`#${g}`} /></svg><h3>{h}</h3><p class="muted">{p}</p></li>)}</ul>
     </section>
 
     <section class="cup">
+      <svg class="rope" viewBox="0 0 1440 700" preserveAspectRatio="none" fill="none" stroke="#fff" aria-hidden="true"><ellipse cx="720" cy="350" rx="860" ry="310" stroke-width="3" opacity=".35" /></svg>
       <div class="wrap cup-in">
         <div>
           <h2>The auction is over. Now play.</h2>
@@ -83,6 +89,7 @@ const faq = [
           <a class="btn btn-lime" href="/organiser/">Run a tournament</a>
         </div>
         <div class="card panel board">
+          <svg class="cupart" aria-hidden="true"><use href="#trophy" /></svg>
           <p class="mh">Final · Sunday, 5:00 pm</p>
           <p class="ms won"><span class="grow">Blue Tigers</span><b class="num">92/4 (10)</b></p><p class="ms"><span class="grow">Green Eagles</span><b class="num">85/7 (10)</b></p>
           <p class="mr">Blue Tigers won by 7 runs</p>
@@ -97,65 +104,73 @@ const faq = [
       <div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div>
     </section>
 
-    <section class="wrap end"><div><h2>Make a practice auction tonight</h2><p>Sign in with Google, add two teams and twelve players, and try it with a friend.</p><a class="btn btn-lime" href="/organiser/">Run an auction</a></div></section>
+    <section class="end"><Scene /><div class="wrap"><h2>Make a practice auction tonight</h2><p>Sign in with Google, add two teams and twelve players, and try it with a friend.</p><a class="btn btn-lime" href="/organiser/">Run an auction</a></div></section>
   </main>
-  <footer class="foot"><div class="wrap"><a class="logo" href="/"><img src="/icon.svg" width="32" height="32" alt="" />{BRAND}</a><nav aria-label="Footer"><a href="/organiser/">Organiser</a><a href="/live/">Watch an auction</a><a href="/rules/">Rules</a></nav></div></footer>
+  <footer class="foot"><div class="wrap"><a href="/"><img src="/logo.webp" width="250" height="74" alt="Maidaanwa. Apna maidaan. Apna tournament." loading="lazy" /></a><nav aria-label="Footer"><a href="/organiser/">Organiser</a><a href="/live/">Watch an auction</a><a href="/rules/">Rules</a></nav></div></footer>
 </Base>
 <script src="../scripts/try.ts"></script>
 <style>
-  /* the hero runs under the menu, so both are one picture */
-  :global(body:has(.home) .nav) { position: absolute; inset: 0 0 auto; z-index: 2; background: none; }
-  .hero { position: relative; overflow: clip; color: #fff; background: radial-gradient(60rem 40rem at 78% 45%, #0f766e 0%, transparent 65%), var(--grad-dark); }
-  .ground { position: absolute; inset: 0; width: 100%; height: 100%; color: #bef26426; }
-  .hero-in { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-block: clamp(7rem, 13vw, 10rem) clamp(4rem, 9vw, 7rem); }
-  h1 { font-size: clamp(2.5rem, 6vw, 4.6rem); text-wrap: balance; }
-  .lead { font-size: clamp(1.05rem, 1.6vw, 1.25rem); max-width: 34rem; color: #dbeaf1; margin: 1.4rem 0 1.8rem; }
-  .small { color: #b7cfdb; font-size: .9rem; margin: 1.2rem 0 0; }
+  /* on this page the menu floats over the sky */
+  :global(body:has(.home) .nav) { top: .8rem; margin: .8rem auto 0; width: min(1240px, 100% - 1.6rem); border: 0; background: #fff; border-radius: 999px; box-shadow: 0 14px 40px -18px #000a; } :global(body:has(.home) .nav .wrap) { width: auto; padding-inline: 1.1rem .7rem; }
+  .hero { position: relative; margin-top: calc(-64px - .8rem); color: #fff; --ground-h: clamp(15rem, 25vw, 21rem); }
+  .hero-in { position: relative; padding-block: clamp(7.5rem, 12vw, 9.5rem) clamp(3rem, 6vw, 5rem); text-align: center; }
+  h1 { font-size: clamp(2.3rem, 7.4vw, 6rem); line-height: 1; } h1 span { display: block; color: var(--lime); }
+  .lead { font-size: clamp(1.08rem, 1.7vw, 1.3rem); max-width: 37rem; margin: 1.4rem auto 1.7rem; text-wrap: balance; }
+  .cta { justify-content: center; } .cta .btn-glass { background: #03122fa6; }
 
-  .try { border-radius: 28px; padding: clamp(1rem, 2.4vw, 1.5rem); background: #04202be0; border: 1px solid #ffffff2e; box-shadow: 0 40px 80px -30px #000c; display: grid; gap: 1rem; }
+  /* the scoreboard of the ground: two posts, one screen */
+  .board-wrap { position: relative; max-width: 62rem; margin: clamp(2.2rem, 4.5vw, 3.6rem) auto 0; text-align: left; }
+  .board-wrap::before, .board-wrap::after { content: ''; position: absolute; top: 60%; bottom: -3rem; width: clamp(10px, 1.4vw, 18px); left: 14%; background: linear-gradient(90deg, #020c22, #20407d 45%, #020c22); } .board-wrap::after { left: auto; right: 14%; }
+  .try { position: relative; z-index: 1; border-radius: 26px; padding: clamp(.9rem, 1.8vw, 1.4rem); background: #020d28; border: 3px solid #17356f; box-shadow: 0 40px 70px -30px #000d, 0 0 90px -20px #ffe9a866; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: .9rem 1.2rem; }
   .try p { margin: 0; }
-  .try-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; font-size: .88rem; font-weight: 650; color: #cfe3ee; }
-  .block { display: flex; align-items: center; gap: 1rem; padding: clamp(1.1rem, 2.6vw, 1.7rem); border-radius: 20px; background: var(--grad); transition: background .3s; }
+  .try-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; font-size: .92rem; font-weight: 650; color: #cddcf8; }
+  .block { position: relative; overflow: clip; display: flex; align-items: center; gap: clamp(.8rem, 2vw, 1.5rem); padding: clamp(1rem, 2.4vw, 1.8rem); border-radius: 18px; background: linear-gradient(120deg, #0a2a78, #1257d6 60%, #0c93a8); }
+  .gear { width: clamp(58px, 8vw, 104px); aspect-ratio: 1; height: auto; flex: none; filter: drop-shadow(0 10px 12px #0006); }
   .grow { flex: 1; min-width: 0; }
-  .kind { font-weight: 700; font-size: .92rem; color: #d9f99d; }
-  .who { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
-  .price { font-size: clamp(2rem, 4.4vw, 3rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; color: var(--lime); }
+  .kind { font-weight: 700; font-size: .95rem; color: #e2f8b4; }
+  .who { font-size: clamp(1.4rem, 2.6vw, 2.1rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+  .price { font-size: clamp(1.9rem, 4.2vw, 3.2rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; color: var(--lime); }
   .by { font-size: .95rem; }
-  .try .clock { width: clamp(76px, 9vw, 108px); flex: none; font-size: clamp(1.7rem, 3.4vw, 2.5rem); }
-  .is-sold .block { background: var(--grad-lime); color: #14290a; } .is-sold .kind, .is-sold .price { color: #14290a; } .is-sold .clock { color: #fff; }
+  .try .clock { width: clamp(68px, 8vw, 104px); flex: none; font-size: clamp(1.6rem, 3.2vw, 2.5rem); }
+  .is-sold .block { background: linear-gradient(120deg, #ffd25e, #b6f23c 55%, #72d104); color: #0d2404; } .is-sold .kind, .is-sold .price { color: #0d2404; } .is-sold .clock { color: #fff; } .is-sold .who { animation: land .5s var(--ease); }
+  .side { display: flex; flex-direction: column; gap: .7rem; justify-content: space-between; }
   #t-teams { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; font-weight: 650; font-size: .9rem; }
-  #t-teams li { padding: .5rem .8rem; border-radius: 12px; border: 1px solid #ffffff26; color: #cfe3ee; transition: background .2s, color .2s; }
+  #t-teams li { padding: .5rem .7rem; border-radius: 10px; border: 1px solid #ffffff2b; color: #cddcf8; transition: background .2s, color .2s; }
   #t-teams li.top { background: #fff; color: var(--text); border-color: #fff; }
-  #t-bid { min-height: 58px; font-size: 1.1rem; } #t-bid[aria-disabled='true'] { background: #ffffff1f; color: #fff; box-shadow: none; cursor: default; transform: none; }
-  .say { min-height: 1.6em; text-align: center; color: #dbeaf1; font-size: .95rem; }
+  #t-bid { min-height: 60px; font-size: 1.12rem; } #t-bid[aria-disabled='true'] { background: #ffffff1f; color: #fff; box-shadow: none; cursor: default; transform: none; }
+  .say { min-height: 3.2em; color: #dce7fb; font-size: .95rem; }
 
-  .steps, .points { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; }
-  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .steps h3, .points h3 { font-size: 1.25rem; margin-bottom: .4rem; } .steps p.muted, .points p { margin: 0; }
-  .pic-box { height: 13.5rem; margin-bottom: 1.3rem; border-radius: 24px; background: var(--grad-soft); border: 1px solid var(--line); display: grid; place-items: center; padding: 1.2rem; }
-  .pic-box.dark { background: var(--grad-dark); }
-  .sheet { display: grid; grid-template-columns: auto auto auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: .85rem; box-shadow: var(--shadow); } .sheet > * { padding: .45rem .75rem; border-bottom: 1px solid var(--line); } .sheet b { background: #d1fae5; }
-  .chat { width: min(100%, 17rem); display: grid; gap: .5rem; font-size: .9rem; } .chat p { margin: 0; padding: .6rem .8rem; border-radius: 12px; background: #fff; box-shadow: var(--shadow); } .chat p:first-child { background: #dcfce7; border-bottom-right-radius: 2px; }
-  .tickline { display: flex; justify-content: space-between; } .tickline b { color: #047857; }
-  .hall { color: #fff; text-align: center; display: grid; gap: .2rem; } .hall small { color: var(--lime); font-weight: 800; font-size: 1rem; } .hall strong { font-size: 2rem; line-height: 1.1; letter-spacing: -.03em; } .hall b { color: var(--lime); }
+  .steps, .points { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6rem; }
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .steps h3, .points h3 { font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: .4rem; } .steps p.muted, .points p { margin: 0; }
+  .pic-box { position: relative; overflow: clip; height: 17rem; margin-bottom: 1.3rem; border-radius: 28px; display: grid; place-items: center; padding: 1.2rem; }
+  .amber { background: radial-gradient(circle at 15% 10%, #ffe08a, transparent 55%), linear-gradient(140deg, #ffb347, #f2683c); } .blue { background: radial-gradient(circle at 85% 10%, #7cd4ff, transparent 55%), linear-gradient(140deg, #2f7bff, #0a2a8c); } .green { background: radial-gradient(circle at 20% 10%, #d9ff7a, transparent 50%), linear-gradient(140deg, #72d104, #0c6b2a); }
+  .deco { position: absolute; width: 11rem; height: 11rem; right: -2.6rem; bottom: -2.6rem; filter: drop-shadow(0 14px 16px #0005); transition: rotate .6s var(--ease), translate .6s var(--ease); } li:hover .deco { rotate: -14deg; translate: -.8rem -.8rem; }
+  .sheet, .chat, .hall { position: relative; z-index: 1; }
+  .sheet { display: grid; grid-template-columns: auto auto auto; background: #fff; border-radius: 12px; overflow: hidden; font-size: .85rem; box-shadow: 0 20px 40px -16px #0007; } .sheet > * { padding: .5rem .75rem; border-bottom: 1px solid var(--line); } .sheet b { background: #e8f9cd; }
+  .chat { width: min(100%, 17rem); display: grid; gap: .5rem; font-size: .9rem; } .chat p { margin: 0; padding: .65rem .85rem; border-radius: 12px; background: #fff; box-shadow: 0 14px 28px -14px #0007; } .chat p:first-child { background: #e8f9cd; border-bottom-right-radius: 2px; }
+  .tickline { display: flex; justify-content: space-between; } .tickline b { color: var(--brand); }
+  .hall { color: #fff; text-align: center; display: grid; gap: .3rem; padding: 1.3rem 1.8rem; border-radius: 16px; background: #020d28; box-shadow: 0 20px 40px -16px #0009; } .hall small { color: var(--lime); font-weight: 800; font-size: 1rem; } .hall strong { font-size: 1.9rem; line-height: 1.1; letter-spacing: -.03em; } .hall b { color: var(--lime); }
 
   .fair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; } .fair p { font-size: 1.1rem; }
   .more { color: var(--accent-2); font-weight: 700; display: inline-block; padding: .6rem 0; }
-  figure { margin: 0; } figcaption { font-weight: 650; }
-  .purse { display: flex; gap: 3px; height: 4.6rem; margin: 1rem 0; } .purse i { display: grid; place-items: center; font-style: normal; font-weight: 800; color: #fff; background: var(--brand-2); min-width: 0; } .purse i:first-child { border-radius: 14px 0 0 14px; } .purse i:last-child { border-radius: 0 14px 14px 0; }
-  i.free { background: #84cc16 !important; color: #14290a !important; } i.kept { background: #bfd3de !important; color: var(--text) !important; }
+  figure { margin: 0; } figure.card { border-radius: 28px; box-shadow: var(--shadow-lg); } figcaption { font-weight: 650; }
+  .purse { display: flex; gap: 3px; height: 5.2rem; margin: 1rem 0; } .purse i { display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 1.1rem; color: #fff; background: linear-gradient(140deg, #1257d6, #0a1f55); min-width: 0; } .purse i:first-child { border-radius: 16px 0 0 16px; } .purse i:last-child { border-radius: 0 16px 16px 0; }
+  i.free { background: linear-gradient(140deg, #b6f23c, #72d104) !important; color: #0d2404 !important; } i.kept { background: #ffc56b !important; color: #3d2200 !important; }
   dl { margin: 0; display: grid; gap: .55rem; } dl div { display: flex; justify-content: space-between; gap: 1rem; } dt { display: flex; align-items: center; gap: .5rem; } dt i { width: .8rem; height: .8rem; border-radius: 4px; flex: none; } dd { margin: 0; font-weight: 750; white-space: nowrap; } .ans { font-weight: 800; font-size: 1.1rem; padding-top: .55rem; border-top: 1px solid var(--line); }
-  .points { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(2.5rem, 5vw, 4rem); } .points li { border-top: 3px solid var(--brand); padding-top: 1rem; }
+  .points { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(2.5rem, 5vw, 4.5rem); } .points .gear { width: 74px; margin-bottom: .9rem; filter: drop-shadow(0 8px 10px #06142f33); }
 
-  .cup { margin-top: clamp(4.5rem, 10vw, 7.5rem); padding-block: clamp(4rem, 8vw, 6.5rem); background: var(--grad); color: #fff; }
-  .cup-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+  .cup { position: relative; margin-top: clamp(4.5rem, 10vw, 7.5rem); padding-block: clamp(4.5rem, 9vw, 7.5rem); overflow: clip; color: #fff; background: repeating-linear-gradient(100deg, #ffffff0d 0 7rem, transparent 7rem 14rem), linear-gradient(120deg, #06401f 0%, #14701a 55%, #2b7d05 100%); }
+  .rope { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cup-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
   .cup-in p { font-size: 1.1rem; } .cup-in ul { margin: 1.4rem 0 1.8rem; padding: 0; list-style: none; display: grid; gap: .7rem; font-weight: 600; } .cup-in li { padding-left: 1.6rem; position: relative; } .cup-in li::before { content: ''; position: absolute; left: .1rem; top: .45em; width: .8rem; height: .4rem; border: solid var(--lime); border-width: 0 0 3px 3px; rotate: -45deg; }
-  .board { color: var(--text); border: 0; box-shadow: 0 40px 80px -30px #0009; } .board p { margin: .3rem 0; font-size: 1rem; } .board .mr { color: var(--brand); font-weight: 700; margin-bottom: 1rem; } .board .ex { font-size: .85rem; margin: .8rem 0 0; }
+  .board { color: var(--text); border: 0; border-radius: 28px; box-shadow: 0 40px 80px -30px #000b; } .board p { margin: .3rem 0; font-size: 1rem; } .board .mr { color: var(--brand); font-weight: 700; margin-bottom: 1rem; } .board .ex { font-size: .85rem; margin: .8rem 0 0; }
+  .cupart { position: absolute; width: clamp(84px, 11vw, 140px); height: clamp(84px, 11vw, 140px); right: -.6rem; top: clamp(-6.4rem, -7.4vw, -4.2rem); rotate: 8deg; filter: drop-shadow(0 16px 16px #0007); }
 
-  .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 2rem; } details { border-bottom: 1px solid var(--line); } summary { padding: 1.1rem 0; font-weight: 700; font-size: 1.1rem; } details p { margin: 0 0 1.2rem; max-width: 60ch; }
-  .end { padding-block: clamp(4rem, 9vw, 7rem); } .end > div { background: var(--grad-dark); color: #fff; border-radius: 32px; padding: clamp(2rem, 6vw, 4.5rem); text-align: center; } .end h2 { margin-bottom: .6rem; } .end p { margin: 0 auto 1.6rem; max-width: 34rem; font-size: 1.1rem; color: #dbeaf1; }
-  .foot { border-top: 1px solid var(--line); background: var(--surface); } .foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.4rem; } .foot a { text-decoration: none; font-weight: 650; padding: .7rem 0; } .foot .logo { display: flex; align-items: center; gap: .6rem; font-weight: 800; } .foot nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+  .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 2rem; padding-bottom: clamp(4.5rem, 9vw, 7rem); } details { border-bottom: 1px solid var(--line); } summary { padding: 1.1rem 0; font-weight: 700; font-size: 1.1rem; } details p { margin: 0 0 1.2rem; max-width: 60ch; }
+  .end { position: relative; color: #fff; text-align: center; padding-block: clamp(4rem, 8vw, 6.5rem) clamp(17rem, 30vw, 25rem); --ground-h: clamp(6rem, 11vw, 9rem); } .end .wrap { position: relative; } .end h2 { margin-bottom: .6rem; } .end p { margin: 0 auto 1.6rem; max-width: 34rem; font-size: 1.1rem; }
+  .foot { background: var(--surface); } .foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.6rem; } .foot a { text-decoration: none; font-weight: 650; padding: .7rem 0; } .foot nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 
   @media (max-width: 1000px) { .points { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 860px) { .hero-in, .fair, .cup-in, .faq, .steps { grid-template-columns: minmax(0, 1fr); } .hero-in { padding-top: 6.5rem; } .faq { gap: 0; } }
-  @media (max-width: 560px) { .points { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+  @media (max-width: 860px) { .try, .fair, .cup-in, .faq, .steps { grid-template-columns: minmax(0, 1fr); } .steps { gap: 2.4rem; } .faq { gap: 0; } .cup-in { gap: 6rem; } .rope { display: none; } .say { min-height: 1.6em; } }
+  @media (max-width: 560px) { .points { grid-template-columns: minmax(0, 1fr); gap: 2rem; } .block .gear { position: absolute; right: -1rem; bottom: -1.4rem; width: 92px; opacity: .9; } .block { align-items: flex-start; } }
 </style>
