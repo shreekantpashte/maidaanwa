@@ -1,0 +1,40 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="My account">
+  <main class="wrap page">
+    <a href="/organiser/">← All auctions and tournaments</a>
+    <h1 style="margin:.4rem 0 1rem">My account</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <div id="account" hidden>
+      <section class="card panel me big" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></section>
+      <dl class="facts num" id="facts"></dl>
+      <p class="muted">Your name, email and photo come from your Google account. Change them there; the new ones appear after your next sign in. Captains and guests cannot see them.</p>
+      <h2>Finished auctions</h2>
+      <ul class="list" id="old-auctions"></ul>
+      <h2>Completed tournaments</h2>
+      <ul class="list" id="old-cups"></ul>
+    </div>
+  </main>
+</Base>
+<script>
+  import { sb } from '../../lib/supabase';
+  import { auctionRow, cupRow, date, myAuctions, myTournaments, showUser, signOut } from '../../scripts/account';
+  import { $, esc, say } from '../../scripts/room';
+  (async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { location.replace('/organiser/'); return; }
+    showUser($('#me'), session.user);
+    $('#out').addEventListener('click', signOut);
+    $('#account').hidden = false;
+    const [auctions, cups] = await Promise.all([myAuctions(), myTournaments()]), done = auctions.filter((a) => a.status === 'finished'), over = cups.filter((t) => t.status === 'completed');
+    const facts = [['Auctions made', auctions.length], ['Auctions finished', done.length], ['Tournaments', cups.length], ['Member since', session.user.created_at ? date(session.user.created_at) : '']];
+    $('#facts').innerHTML = facts.map(([k, v]) => `<div class="card"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+    $('#old-auctions').innerHTML = done.map(auctionRow).join('') || '<li class="muted">None yet. An auction comes here when you finish it.</li>';
+    $('#old-cups').innerHTML = over.map(cupRow).join('') || '<li class="muted">None yet. A tournament comes here when you set its status to Completed.</li>';
+  })().catch((e) => say(e.message));
+</script>
+<style>
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .8rem; margin: .8rem 0 1rem; }
+  .facts :global(.card) { padding: 1rem 1.2rem; } .facts :global(dt) { color: var(--muted); font-size: .9rem; } .facts :global(dd) { margin: 0; font-size: 1.35rem; font-weight: 800; }
+</style>

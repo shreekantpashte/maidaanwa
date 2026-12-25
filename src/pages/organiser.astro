@@ -29,7 +29,8 @@ const money = [
     </section>
 
     <section id="home" hidden>
-      <div class="row" style="justify-content:space-between"><h1>Your auctions</h1><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
+      <div class="card panel me" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><a class="btn btn-ghost btn-sm" href="/organiser/account/">Account and history</a><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
+      <h1 style="margin-top:2rem">Your auctions</h1>
       <ul class="list" id="mine"></ul>
       <h2>New auction</h2>
       <form class="card panel row" id="new"><label class="grow" style="flex:1 1 16rem">Tournament name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form>

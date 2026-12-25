@@ -5,7 +5,7 @@ export const sb = createClient(import.meta.env.PUBLIC_SUPABASE_URL || 'http://lo
 
 // Practice database only: its "Google" button signs in a test organiser. Never part of the real website.
 export const demoSignIn = import.meta.env.DEV && !import.meta.env.PUBLIC_SUPABASE_URL ? () => {
-  localStorage.setItem('sb-localhost-auth-token', JSON.stringify({ access_token: 'tok-00000000-0000-0000-0000-000000000001', refresh_token: 'x', token_type: 'bearer', expires_at: 4102444800, user: { id: '00000000-0000-0000-0000-000000000001' } }));
+  localStorage.setItem('sb-localhost-auth-token', JSON.stringify({ access_token: 'tok-00000000-0000-0000-0000-000000000001', refresh_token: 'x', token_type: 'bearer', expires_at: 4102444800, user: { id: '00000000-0000-0000-0000-000000000001', email: 'demo@example.com', created_at: '2026-12-25T00:00:00Z', user_metadata: { full_name: 'Demo Organiser' } } }));
   location.reload();
 } : null;
 
