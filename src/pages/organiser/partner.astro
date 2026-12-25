@@ -1,0 +1,102 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Partner account">
+  <main class="wrap page">
+    <a href="/organiser/account/">← My account</a>
+    <h1 style="margin:.4rem 0 1rem">Partner account</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <section class="card panel" id="signin" hidden><h2 style="margin-top:0">Sign in to become a partner</h2><p class="muted">For turfs, clubs and associations. <a href="/partners/">How it works</a></p><button type="button" class="btn btn-primary" id="google">Sign in with Google</button></section>
+    <p class="practice" id="note" hidden></p>
+    <section id="code" hidden>
+      <div class="card panel share"><div class="grow"><p class="muted">Your partner code</p><p class="big num" id="the-code"></p><p class="muted" id="link"></p>
+        <div class="row"><button type="button" class="btn btn-lime btn-sm" id="wa">Share on WhatsApp</button><button type="button" class="btn btn-ghost btn-sm" id="copy">Copy link</button><a class="btn btn-ghost btn-sm" id="save" download="maidaanwa-poster.png">Download poster</a></div></div><img id="poster" width="1240" height="1754" alt="Poster with your QR code" /></div>
+    </section>
+    <section id="sales" hidden><h2>Your shares</h2><div class="sums" id="sums"></div><ul class="list" id="list" style="margin-top:.8rem"></ul><p class="muted">A share is ready to be paid when the plan is used for an event. We pay once a month to your UPI ID.</p></section>
+    <section id="events" hidden><h2>Events to use or give away</h2><p class="muted">Each one is a full tournament with its player auction. Your own next auction or tournament uses one by itself. To give one away, press Give and send the link.</p><ul class="list" id="event-list"></ul></section>
+    <form class="card panel" id="join" hidden><h2 style="margin-top:0" id="join-title">Become a partner</h2><p class="muted" id="join-text">Free for turfs, clubs and associations. We call you, then your code is on. <a href="/partners/">How it works</a></p>
+      <div class="fields">
+        <label>Name that organisers see<input name="name" required minlength="2" maxlength="60" placeholder="Green Arena Turf" /></label>
+        <label>You are<select name="kind"><option value="turf">Turf or ground</option><option value="club">Club or academy</option><option value="association">Association or society</option><option value="other">Something else</option></select></label>
+        <label>Area and city<input name="area" required minlength="2" maxlength="60" placeholder="Thane West" /></label>
+        <label>Mobile number<input name="phone" type="tel" required maxlength="16" autocomplete="tel" pattern="(\+91|0)?[\s\-]*(\d[\s\-]*){10}" title="10 digits" /></label>
+        <label>Your UPI ID, to get your share<input name="upi" maxlength="97" autocomplete="off" pattern="\s*[A-Za-z0-9._\-]+@[A-Za-z0-9.\-]+\s*" title="name@bank" /></label></div>
+      <label class="tick" style="margin:.9rem 0" id="agree"><input type="checkbox" required /><span>I agree to the <a href="/terms/#partners" target="_blank">partner terms</a>.</span></label>
+      <button class="btn btn-primary">Save</button></form>
+    <p id="packs" hidden><a class="btn btn-ghost" href="/partners/#packages">See packages</a></p>
+  </main>
+</Base>
+<style>
+  .share { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: center; } .share .grow { flex: 1 1 16rem; } .share p { margin: 0 0 .5rem; overflow-wrap: anywhere; } .share img { width: 11rem; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+  .big { font-size: 2.4rem; font-weight: 800; letter-spacing: .06em; line-height: 1.1; } #join { margin-top: 1.4rem; } #packs { margin-top: 1.2rem; }
+</style>
+<script>
+  import { encode } from 'uqr';
+  import { call, sb } from '../../lib/supabase';
+  import { inr, itemOf, OFF } from '../../lib/plans';
+  import { date, signIn } from '../../scripts/account';
+  import { $, esc, say } from '../../scripts/room';
+  type Partner = { name: string; kind: string; area: string; phone: string; upi: string | null; code: string | null; status: 'pending' | 'approved' | 'blocked' };
+  type Sale = { service: string; at: string; share: number; state: 'wait' | 'due' | 'paid'; utr: string | null };
+  type Gift = { id: number; for: string | null; gift: string | null; until: string; state: 'free' | 'link' | 'taken' | 'used' };
+  type Data = { partner: Partner | null; sales: Sale[]; events: Gift[] };
+  const form = $<HTMLFormElement>('#join'), SALE = { wait: 'Plan not used yet', due: 'Ready to be paid', paid: 'Paid' }, EVENT = { free: 'Ready', link: 'Link not used yet', taken: 'Taken, not started', used: 'Used' };
+  const giftUrl = (g: string) => `${location.origin}/organiser/gift/?g=${g}`, copy = async (t: string) => { try { await navigator.clipboard.writeText(t); say('Link copied', true); } catch { prompt('Copy this link:', t); } };
+  let d: Data;
+
+  /** A4 poster as a picture, so it can be printed anywhere or sent on WhatsApp. */
+  async function poster(p: Partner, url: string) {
+    const c = document.createElement('canvas'), g = c.getContext('2d')!, logo = new Image(); c.width = 1240; c.height = 1754;
+    logo.src = '/logo.webp'; await Promise.all([logo.decode(), document.fonts.load('800 80px "Plus Jakarta Sans Variable"')]);
+    const text = (t: string, y: number, size: number, color: string, weight = 800) => { g.fillStyle = color; g.font = `${weight} ${size}px "Plus Jakarta Sans Variable", sans-serif`; g.fillText(t, 620, y, 1120); };
+    const sky = g.createLinearGradient(0, 0, 0, 1754); sky.addColorStop(0, '#001231'); sky.addColorStop(.75, '#0a2f86'); sky.addColorStop(1, '#14701a'); g.fillStyle = sky; g.fillRect(0, 0, 1240, 1754);
+    g.textAlign = 'center'; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(340, 80, 560, 190, 36); g.fill(); g.drawImage(logo, 385, 108, 470, 470 * logo.naturalHeight / logo.naturalWidth);
+    text('Planning a cricket', 400, 92, '#fff'); text('tournament here?', 500, 92, '#b6f23c'); text('Live player auction on every captain’s phone', 590, 42, '#fff', 600); text('Fixtures, points table and live scores', 648, 42, '#fff', 600);
+    const { data, size } = encode(url, { border: 3 }), px = Math.floor(640 / size), at = 620 - px * size / 2; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(at - 20, 710, px * size + 40, px * size + 40, 40); g.fill(); g.fillStyle = '#000'; data.forEach((row, y) => row.forEach((on, x) => on && g.fillRect(at + x * px, 730 + y * px, px, px)));
+    text('Scan and try it for free', 1470, 58, '#fff'); text(`Up to ${inr(OFF.full)} off with code ${p.code}`, 1550, 58, '#b6f23c'); text(p.name, 1660, 44, '#fff', 700);
+    $<HTMLImageElement>('#poster').src = $<HTMLAnchorElement>('#save').href = c.toDataURL('image/png');
+  }
+  function events() {
+    $('#events').hidden = !d.events.length;
+    $('#event-list').innerHTML = d.events.map((e, i) => `<li><span class="grow" style="flex-basis:12rem"><b>Event ${i + 1}${e.for ? ` · ${esc(e.for)}` : ''}</b><br><span class="muted">${e.state === 'used' ? 'Done' : `Start it before ${esc(date(e.until))}`}</span></span><b class="order ${e.state === 'free' ? 'approved' : ''}">${EVENT[e.state]}</b>${e.state === 'free' ? `<button type="button" class="btn btn-primary btn-sm" data-give="${e.id}">Give</button>` : e.state === 'link' ? `<button type="button" class="btn btn-lime btn-sm" data-wa="${e.id}">WhatsApp</button><button type="button" class="btn btn-ghost btn-sm" data-copy="${e.id}">Copy link</button><button type="button" class="btn btn-ghost btn-sm" data-undo="${e.id}">Take back</button>` : ''}</li>`).join('');
+  }
+  async function load() {
+    d = await call<Data>('my_partner');
+    const p = d.partner, on = p?.status === 'approved', sum = (s: Sale['state']) => inr(d.sales.filter((x) => x.state === s).reduce((n, x) => n + x.share, 0));
+    $('#note').hidden = !p || on; $('#note').textContent = p?.status === 'blocked' ? 'This partner account is closed. Contact us if you have a question.' : 'Thank you. We check your details and call you. Then your code appears here.';
+    form.hidden = p?.status === 'blocked'; $('#code').hidden = !on; $('#sales').hidden = !on && !d.sales.length; $('#packs').hidden = false;
+    if (p) {
+      $('#join-title').textContent = 'Your details'; $('#join-text').textContent = on ? 'To change the name, please contact us.' : 'You can still change them.'; document.querySelector('#agree')?.remove();
+      for (const k of ['name', 'kind', 'area', 'phone', 'upi'] as const) form.querySelector<HTMLInputElement>(`[name=${k}]`)!.value = p[k] ?? '';
+      form.querySelector<HTMLInputElement>('[name=name]')!.readOnly = on;
+    }
+    if (on) { const url = `${location.origin}/?partner=${p.code}`; $('#the-code').textContent = p.code; $('#link').textContent = url; poster(p, url).catch(() => { $('#poster').hidden = $('#save').hidden = true; }); }
+    $('#sums').innerHTML = ([['Ready to be paid', 'due'], ['Plan not used yet', 'wait'], ['Paid to you', 'paid']] as const).map(([t, s]) => `<div class="card panel"><p class="muted">${t}</p><p class="sum num">${sum(s)}</p></div>`).join('');
+    $('#list').innerHTML = d.sales.map((s) => `<li><span class="grow" style="flex-basis:12rem"><b>${esc(itemOf(s.service)?.name ?? s.service)} · <span class="num">${inr(s.share)}</span></b><br><span class="muted">${esc(date(s.at))}${s.utr ? ` · reference <span class="num">${esc(s.utr)}</span>` : ''}</span></span><b class="order ${s.state === 'paid' ? 'approved' : ''}">${SALE[s.state]}</b></li>`).join('') || '<li class="muted">No sale with your code yet. Put up the poster and share your link.</li>';
+    events();
+  }
+  (async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { $('#signin').hidden = false; $('#google').addEventListener('click', signIn); return; }
+    const url = () => $('#link').textContent!;
+    $('#copy').addEventListener('click', () => copy(url()));
+    $('#wa').addEventListener('click', () => open(`https://wa.me/?text=${encodeURIComponent(`Planning a cricket tournament at ${d.partner!.name}? Run a live player auction on your captains’ phones, with fixtures and live scores. Try it for free. With this link you pay less: ${url()}`)}`));
+    $('#event-list').addEventListener('click', async (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button'), x = b?.dataset; if (!b || !x) return;
+      const link = giftUrl(d.events.find((e) => e.id === Number(x.wa ?? x.copy))?.gift ?? '');
+      if (x.copy) return copy(link);
+      if (x.wa) return void open(`https://wa.me/?text=${encodeURIComponent(`This is your cricket tournament with a live player auction, already paid for you. Open the link and sign in. It works only once: ${link}`)}`);
+      const who = x.give ? prompt('Who gets this event? Only you see this name.')?.trim() : null;
+      if (x.give && !who) return; if (x.undo && !confirm('Take this event back? The link stops working.')) return;
+      b.disabled = true;
+      try { await call('gift_event', { p_order: Number(x.give ?? x.undo), p_for: who }); await load(); say(x.give ? 'Ready. Now send the link' : 'You have the event again', true); } catch (e) { say((e as Error).message); b.disabled = false; $('#alert').scrollIntoView({ block: 'center' }); }
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(form)) as Record<string, string>, b = form.querySelector<HTMLButtonElement>('button')!; b.disabled = true;
+      try { await call('join_partner', { p_name: f.name, p_kind: f.kind, p_area: f.area, p_phone: f.phone, p_upi: f.upi }); await load(); say('Saved', true); } catch (x) { say((x as Error).message); }
+      b.disabled = false; $('#alert').scrollIntoView({ block: 'center' });
+    });
+    await load();
+  })().catch((e) => say(e.message));
+</script>

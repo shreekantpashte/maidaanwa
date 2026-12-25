@@ -4,7 +4,7 @@ import { createServer } from 'http';
 import { existsSync, readFileSync } from 'fs';
 import { makeDb } from './db.mjs';
 const { db, rpc } = await makeDb();
-await db.exec(`insert into auth.users values ('00000000-0000-0000-0000-000000000001', 'test'), ('00000000-0000-0000-0000-000000000002', 'helper')`);
+await db.exec(`insert into auth.users values ('00000000-0000-0000-0000-000000000001', 'test'), ('00000000-0000-0000-0000-000000000002', 'helper'), ('00000000-0000-0000-0000-000000000003', 'partner')`);
 if (process.argv.includes('--demo')) await (await import('./demo.mjs')).demo(db, rpc, process.argv.includes('--fast'));
 const own = new URL('../private/', import.meta.url);            // paid help and guides: only on the owner's computer
 if (existsSync(new URL('help.sql', own))) await db.exec(readFileSync(new URL('help.sql', own), 'utf8'));

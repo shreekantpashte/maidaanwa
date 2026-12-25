@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { inr, OFF, PACKS, PLANS, SHARE } from '../lib/plans';
+const each = PLANS.find((p) => p.id === 'full')!.price;
+const faq = [
+  ['Do I have to organise anything?', 'No. Your organisers do it as always. You only show them your code: on the poster, in WhatsApp, or when they book the ground.'],
+  ['When do I get my share?', 'After the plan with your code is used for an event, because then it cannot be refunded any more. We send your shares by UPI once a month. You see every sale in your partner account.'],
+  ['Does it cost anything?', 'The code is free. Only packages cost money.'],
+  ['How do I give an event from a package to an organiser?', 'Open your partner account, press Give and write a name. You get a link for WhatsApp. The first person who signs in with it gets the event.'],
+  ['How long is a package valid?', 'One year. All its events must start within that year, also the ones you gave away.'],
+  ['Can I use the code for my own event?', 'No. For your own events, take a package.'],
+];
+---
+<Base title="For turfs and associations" description="Give your cricket organisers a discount and earn with every sale, or give them ready tournaments from a package." index>
+  <main class="wrap page partners">
+    <h1>Your ground. Their tournament. You earn too.</h1>
+    <p class="lead">For turfs, clubs and associations. Teams already play at your place. Tell their organisers about live player auctions and scores, and get a share of every sale.</p>
+    <p class="row"><a class="btn btn-lime" href="/organiser/partner/">Get my free code</a><a class="btn btn-ghost" href="#packages">See packages</a></p>
+    <h2>How the code works</h2>
+    <ol class="steps"><li class="card panel"><b>Put up the poster</b><p class="muted">You get a QR code to print and a link for WhatsApp.</p></li><li class="card panel"><b>Organisers pay less</b><p class="muted">They scan it and get a discount on every plan.</p></li><li class="card panel"><b>You get a share</b><p class="muted">Once a month, straight to your UPI account.</p></li></ol>
+    <div class="scroll"><table class="calc num sheet"><thead><tr><th scope="col">Plan</th><th scope="col">Organiser pays</th><th scope="col">You get</th></tr></thead>
+      <tbody>{PLANS.map((p) => <tr><th scope="row">{p.name}</th><td><s>{inr(p.price)}</s> {inr(p.price - OFF[p.id])}</td><td><b>{inr(SHARE[p.id])}</b></td></tr>)}</tbody></table></div>
+    <h2 id="packages">Packages: ready tournaments</h2>
+    <p>Pay once for several full tournaments. Give one with each ground booking, sell them to your organisers, or run your own league.</p>
+    <ul class="packs">{PACKS.map((p) => <li class="card panel"><h3>{p.name}</h3><p class="num"><b class="big">{inr(p.price)}</b></p><p class="muted">{p.events} full tournaments in 1 year. About {inr(Math.round(p.price / p.events))} each, not {inr(each)}.</p><a class="btn btn-primary btn-sm" href={`/organiser/pay/?plan=${p.id}`}>Choose {p.name}</a></li>)}</ul>
+    <p class="muted">Every event has a player auction, fixtures, points table, ball-by-ball scorecards and a public page. <a href="/pricing/">See all details</a></p>
+    <h2>Questions</h2>
+    <div class="faq">{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div>
+  </main>
+</Base>
+<style>
+  h1 { font-size: clamp(2.1rem, 5.5vw, 3.6rem); max-width: 16ch; text-wrap: balance; } .lead { font-size: 1.15rem; max-width: 42rem; margin: 1rem 0 1.3rem; } h2 { margin-top: 2.6rem; }
+  .steps, .packs { list-style: none; padding: 0; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); } .steps p, .packs p { margin: .3rem 0 0; } .packs h3 { margin: 0; } .packs .btn { margin-top: .9rem; } .packs li { display: flex; flex-direction: column; align-items: flex-start; } .packs .muted { flex: 1; } .big { font-size: 1.9rem; font-weight: 800; }
+  table { max-width: 40rem; } s { color: var(--muted); } details { border-bottom: 1px solid var(--line); } summary { padding: 1rem 0; font-weight: 700; } details p { margin: 0 0 1.1rem; max-width: 60ch; }
+</style>

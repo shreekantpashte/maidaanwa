@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { inr, PLANS, REFUND_DAYS } from '../../lib/plans';
+import { inr, PACKS, PLANS, REFUND_DAYS } from '../../lib/plans';
 ---
 <Base title="Plans and payments">
   <main class="wrap page">
@@ -14,6 +14,8 @@ import { inr, PLANS, REFUND_DAYS } from '../../lib/plans';
     <form class="card panel buy" id="buy" hidden>
       <fieldset class="pick"><legend>1. Choose a plan</legend>
         {PLANS.filter((p) => p.ready).map((p) => <label class="tick"><input type="radio" name="service" value={p.id} checked={p.id === 'full'} /><span class="grow"><b>{p.name}</b><span class="muted">{p.text}</span></span><b class="num">{inr(p.price)}</b></label>)}
+        <details id="packs"><summary>Packages: several tournaments, for turfs, clubs and associations</summary>{PACKS.map((p) => <label class="tick"><input type="radio" name="service" value={p.id} /><span class="grow"><b>{p.name}</b><span class="muted">{p.events} full tournaments in 1 year. Use them or give them away.</span></span><b class="num">{inr(p.price)}</b></label>)}</details>
+        <label class="code">Partner code, if you have one<input name="code" maxlength="12" autocomplete="off" autocapitalize="characters" /></label><p class="muted" id="off" role="status"></p>
       </fieldset>
       <fieldset><legend>2. Pay <span class="num" data-sum></span> with UPI</legend>
         <div class="way">
@@ -42,14 +44,23 @@ import { inr, PLANS, REFUND_DAYS } from '../../lib/plans';
   import { encode } from 'uqr';
   import { TERMS } from '../../data/brand';
   import { call, sb } from '../../lib/supabase';
-  import { inr, PLANS } from '../../lib/plans';
+  import { inr, itemOf, OFF, PACKS, PLANS } from '../../lib/plans';
   import { orderRow, showPlans, signIn, type Plans } from '../../scripts/account';
   import { $, esc, say } from '../../scripts/room';
   const form = $<HTMLFormElement>('#buy'), want = new URLSearchParams(location.search).get('plan');
-  let p: Plans;
+  const code = form.querySelector<HTMLInputElement>('[name=code]')!;
+  let p: Plans, from: { code: string; name: string } | null = null;           // a checked partner code
   function draw() {
-    const sum = inr(PLANS.find((x) => x.id === new FormData(form).get('service'))!.price);
+    const id = String(new FormData(form).get('service')), typed = code.value.trim().toUpperCase(), ok = !!from && from.code === typed, off = ok ? OFF[id] ?? 0 : 0, sum = inr(itemOf(id)!.price - off);
+    $('#off').textContent = !typed ? '' : !ok ? 'This code does not work. Check it, or leave it empty.' : off ? `${from!.name}: you save ${inr(off)}. You pay ${sum}.` : 'Codes work for one event. A package already has its own lower price.';
     form.querySelectorAll('[data-sum]').forEach((e) => { e.textContent = sum; });
+  }
+  /** Asks the database, then shows the price. false = a code is written, but it does not work. */
+  async function check() {
+    const c = code.value.trim().toUpperCase();
+    if (c && from?.code !== c) { const w = await call<{ name: string } | null>('check_code', { p_code: c }); from = w && { code: c, name: w.name }; }
+    draw();
+    return !c || from?.code === c;
   }
   /** One picture for the page and for the gallery: the QR code with the UPI ID below it. No amount inside: the customer types it. */
   function drawQr(upi: string, payee: string) {
@@ -68,19 +79,21 @@ import { inr, PLANS, REFUND_DAYS } from '../../lib/plans';
     showPlans($('#plans'), p);
     $('#note').hidden = !!p.pay && !p.admin;
     $('#note').textContent = p.admin ? 'You are the site owner, so you do not need to pay.' : 'Payments are not open yet. Until then you can use everything for free.';
-    $('#mine').hidden = !p.orders.length;
-    $('#orders').innerHTML = p.orders.map((o) => orderRow(o)).join('');
+    const paid = p.orders.filter((o) => o.amount > 0);
+    $('#mine').hidden = !paid.length;
+    $('#orders').innerHTML = paid.map((o) => orderRow(o)).join('');
     if (!p.pay) return;
     $('#payee').textContent = p.pay.payee; $('#upi').textContent = p.pay.upi;
     $('#help').innerHTML = `We check payments by hand. Your plan appears at the top of this page after that, and you have 1 year to use it.${p.pay.contact ? ` Questions: <b>${esc(p.pay.contact)}</b>` : ''}`;
-    drawQr(p.pay.upi, p.pay.payee); draw();
+    drawQr(p.pay.upi, p.pay.payee); await check();
   }
   (async () => {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { $('#signin').hidden = false; $('#google').addEventListener('click', signIn); return; }
-    const radio = form.querySelector<HTMLInputElement>(`input[value="${PLANS.some((x) => x.ready && x.id === want) ? want : 'full'}"]`)!;
+    const radio = form.querySelector<HTMLInputElement>(`input[value="${[...PLANS, ...PACKS].some((x) => x.id === want) ? want : 'full'}"]`)!;
     radio.checked = true;
-    form.addEventListener('change', draw);
+    $<HTMLDetailsElement>('#packs').open = radio.value.startsWith('pack'); code.value = localStorage.getItem('partner') ?? '';
+    form.addEventListener('change', () => check().catch((e) => say(e.message)));
     $('#copy').addEventListener('click', async () => {
       const b = $('#copy');
       try { await navigator.clipboard.writeText(p.pay!.upi); b.textContent = 'Copied ✓'; } catch { b.textContent = 'Could not copy: type it by hand'; }
@@ -98,7 +111,7 @@ import { inr, PLANS, REFUND_DAYS } from '../../lib/plans';
       e.preventDefault();
       const d = new FormData(form), b = form.querySelector<HTMLButtonElement>('button:not([type])')!;
       b.disabled = true;
-      try { await call('place_order', { p_service: d.get('service'), p_utr: d.get('utr'), p_terms: TERMS }); form.reset(); form.querySelector<HTMLInputElement>(`input[value="${d.get('service')}"]`)!.checked = true; await load(); say('Thank you. We will check your payment', true); }
+      try { if (!await check()) throw new Error('This partner code does not work. Check it, or leave it empty'); const id = String(d.get('service')), used = code.value; await call('place_order', { p_service: id, p_utr: d.get('utr'), p_terms: TERMS, p_code: id in OFF ? used : null }); form.reset(); code.value = used; form.querySelector<HTMLInputElement>(`input[value="${d.get('service')}"]`)!.checked = true; await load(); say('Thank you. We will check your payment', true); }
       catch (x) { say((x as Error).message); }
       b.disabled = false; $('#alert').scrollIntoView({ block: 'center' });
     });
@@ -108,6 +121,7 @@ import { inr, PLANS, REFUND_DAYS } from '../../lib/plans';
 <style>
   .buy { display: grid; gap: 1.2rem; } fieldset p { margin: .4rem 0; } legend { font-size: 1.1rem; }
   .pick { display: grid; gap: .5rem; } .pick label { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; } .pick label:has(:checked) { border-color: var(--accent-2); box-shadow: inset 0 0 0 1px var(--accent-2); background: #f2f6ff; } .pick .grow { flex: 1; display: grid; }
+  #packs summary { padding: .6rem .2rem; font-weight: 700; } #packs label { margin-bottom: .5rem; } .code { max-width: 18rem; border: 0 !important; padding: 0 !important; box-shadow: none !important; background: none !important; } #off:empty { display: none; }
   .way { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1.6rem; align-items: start; } #qr { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
   .how { list-style: none; counter-reset: n; margin: .5rem 0 0; padding: 0; display: grid; gap: 1.1rem; } .how li { counter-increment: n; position: relative; padding-left: 2.7rem; min-height: 1.9rem; } .how p { margin: 0 0 .5rem; } .how li p:last-child { margin: 0; }
   .how li::before { content: counter(n); position: absolute; left: 0; top: -.1rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: #fff; font-weight: 800; font-size: .95rem; }

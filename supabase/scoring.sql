@@ -134,7 +134,7 @@ $$;
 
 -- ───────────── the "Scorecard only" plan ─────────────
 alter table orders drop constraint if exists orders_service_check;
-alter table orders add constraint orders_service_check check (service in ('auction', 'full', 'score'));
+alter table orders add constraint orders_service_check check (service in ('auction', 'full', 'score') or service ~ '^pack[0-9]+$');       -- pack…: partners.sql
 
 create or replace function price_of(p_service text) returns int language sql immutable as $$      -- same numbers as src/lib/plans.ts; a test compares them
   select case p_service when 'auction' then 999 when 'full' then 1999 when 'score' then 499 end $$;

@@ -1,7 +1,7 @@
 // The signed-in organiser: who they are and what they made. Used by the organiser's home and the account page.
 import type { User } from '@supabase/supabase-js';
 import { call, demoSignIn, sb } from '../lib/supabase';
-import { inr, DEMO, PLANS, REFUND_DAYS } from '../lib/plans';
+import { inr, DEMO, itemOf, PACKS, PLANS, REFUND_DAYS } from '../lib/plans';
 import { esc, ist, say } from './room';
 
 type Auction = { code: string; name: string; event_at: string | null; status: string };
@@ -18,17 +18,17 @@ export async function signIn() {
   if (error) say(error.message);
 }
 
-export type Order = { id: number; service: string; amount: number; utr: string; status: 'pending' | 'approved' | 'rejected' | 'refund_asked' | 'refunded'; decided_at?: string | null; refund_utr?: string | null; note: string | null; auction: string | null; tournament: string | null; created_at: string; until?: string | null; email?: string };
+export type Order = { id: number; service: string; amount: number; utr: string; status: 'pending' | 'approved' | 'rejected' | 'refund_asked' | 'refunded'; decided_at?: string | null; refund_utr?: string | null; note: string | null; auction: string | null; tournament: string | null; created_at: string; until?: string | null; email?: string; pack?: number | null; gone?: number; giver?: string | null; partner?: string | null; share?: number };
 export type Plans = { admin: boolean; must_pay: boolean; pay: { upi: string; payee: string; contact: string | null } | null; can: { auction: number; tournament: number; score?: number }; orders: Order[] };
 const STATE = { pending: 'Being checked', approved: 'Approved', rejected: 'Not accepted', refund_asked: 'Refund asked', refunded: 'Money returned' };
 export function orderRow(o: Order, admin = false) {
-  const used = [o.auction && 'auction', o.tournament && 'tournament'].filter(Boolean).join(' and ');
+  const used = o.gone ? `${o.gone} event${o.gone === 1 ? '' : 's'}` : [o.auction && 'the auction', o.tournament && 'the tournament'].filter(Boolean).join(' and ');
   const button = (ok: number, text: string, cls: string) => `<button type="button" class="btn ${cls} btn-sm" data-ok="${ok}" data-id="${o.id}">${text}</button>`;
   const open = o.status === 'pending' || o.status === 'refund_asked', recent = o.status === 'approved' && Date.now() - Date.parse(o.decided_at ?? '') < REFUND_DAYS * 864e5;
   const buttons = admin
     ? (used || o.status === 'refunded' ? '' : (o.status === 'approved' ? '' : button(1, o.status === 'refund_asked' ? 'Keep the plan' : 'Approve', 'btn-primary')) + (o.status === 'rejected' ? '' : button(0, 'Reject', 'btn-ghost'))) + (open || o.status === 'approved' ? `<button type="button" class="btn btn-ghost btn-sm" data-back="${o.id}">Money returned</button>` : '')
     : !used && (o.status === 'pending' || recent) ? `<button type="button" class="btn btn-ghost btn-sm" data-refund="${o.id}">Ask for a refund</button>` : '';
-  return `<li><span class="grow" style="flex-basis:14rem"><b>${PLANS.find((p) => p.id === o.service)?.name ?? esc(o.service)} · <span class="num">${inr(o.amount)}</span></b><br><span class="muted">${esc(date(o.created_at))} · reference <span class="num">${esc(o.utr)}</span>${admin ? ' · ' + esc(o.email ?? 'account deleted') : ''}${used ? ` · used for the ${used}` : ''}${o.note ? ' · ' + esc(o.note) : ''}${o.refund_utr ? ` · returned with reference <span class="num">${esc(o.refund_utr)}</span>` : ''}</span></span><b class="order ${o.status}">${STATE[o.status]}</b>${buttons}</li>`;
+  return `<li><span class="grow" style="flex-basis:14rem"><b>${itemOf(o.service)?.name ?? esc(o.service)} · <span class="num">${inr(o.amount)}</span></b><br><span class="muted">${esc(date(o.created_at))} · reference <span class="num">${esc(o.utr)}</span>${admin ? ' · ' + esc(o.email ?? 'account deleted') + (o.partner ? ` · code of ${esc(o.partner)}` : '') : ''}${used ? ` · used for ${used}` : ''}${o.note ? ' · ' + esc(o.note) : ''}${o.refund_utr ? ` · returned with reference <span class="num">${esc(o.refund_utr)}</span>` : ''}</span></span><b class="order ${o.status}">${STATE[o.status]}</b>${buttons}</li>`;
 }
 
 /** "Your plan": what is paid, what is still free to use and where the rest was used. Hidden for the site owner and while payments are off. */
@@ -36,12 +36,17 @@ export function showPlans(box: HTMLElement, p: Plans) {
   const paid = p.orders.filter((o) => o.status === 'approved'), waiting = p.orders.some((o) => o.status === 'pending');
   box.hidden = !p.must_pay && !paid.length;
   const part = (what: string, code: string | null, href: string, over: boolean) => `<li>${code ? `${what}: used. <a href="${href}${code}">Open it</a>` : over ? `${what}: not used in time` : `<b>${what}: ready to use</b>`}</li>`;
-  const cards = paid.map((o) => {
+  const cards = paid.filter((o) => !o.pack || o.giver).map((o) => {              // the events of my own package are inside its card
+    const pack = PACKS.find((x) => x.id === o.service);
+    if (pack) {
+      const left = pack.events - (o.gone ?? 0), late = !!o.until && Date.parse(o.until) <= Date.now(), on = left > 0 && !late;
+      return `<div class="card panel myplan${on ? ' on' : ''}"><p><b class="pname">${pack.name}</b> <span class="order ${on ? 'approved' : ''}">${on ? 'Active' : left ? 'Expired' : 'Used'}</span></p><ul><li><b>${left} of ${pack.events} tournaments left</b></li></ul><p class="muted">Your next event uses one. Or give them to your organisers.${o.until ? ` ${late ? 'Ended on' : 'Use them before'} <b>${esc(date(o.until))}</b>.` : ''}</p><a class="btn btn-primary btn-sm" href="/organiser/partner/">See or give events</a></div>`;
+    }
     const full = o.service === 'full', book = o.service === 'score', unused = book ? !o.tournament : !o.auction || (full && !o.tournament), over = !!o.until && Date.parse(o.until) <= Date.now(), active = unused && !over;
-    return `<div class="card panel myplan${active ? ' on' : ''}"><p><b class="pname">${PLANS.find((x) => x.id === o.service)?.name ?? esc(o.service)}</b> <span class="order ${active ? 'approved' : ''}">${active ? 'Active' : unused ? 'Expired' : 'Used'}</span></p><ul>${book ? part('Scorecards for 1 event', o.tournament, '/organiser/tournament/?t=', over) : part('1 real auction', o.auction, '/organiser/?a=', over)}${full ? part('1 tournament', o.tournament, '/organiser/tournament/?t=', over) : ''}</ul><p class="muted">Paid ${inr(o.amount)} on ${esc(date(o.created_at))}. For one event, not monthly.${unused && o.until ? ` ${over ? 'Ended on' : 'Use it before'} <b>${esc(date(o.until))}</b>.` : ''}</p></div>`;
+    return `<div class="card panel myplan${active ? ' on' : ''}"><p><b class="pname">${PLANS.find((x) => x.id === o.service)?.name ?? esc(o.service)}</b> <span class="order ${active ? 'approved' : ''}">${active ? 'Active' : unused ? 'Expired' : 'Used'}</span></p><ul>${book ? part('Scorecards for 1 event', o.tournament, '/organiser/tournament/?t=', over) : part('1 real auction', o.auction, '/organiser/?a=', over)}${full ? part('1 tournament', o.tournament, '/organiser/tournament/?t=', over) : ''}</ul><p class="muted">${o.amount ? `Paid ${inr(o.amount)} on ${esc(date(o.created_at))}. For one event, not monthly.` : `Free for you${o.giver ? `, from ${esc(o.giver)}` : ''}. For one event.`}${unused && o.until ? ` ${over ? 'Ended on' : 'Use it before'} <b>${esc(date(o.until))}</b>.` : ''}</p></div>`;
   });
   const none = `<div class="card panel myplan"><p><b class="pname">No active plan</b></p><p class="muted">${waiting ? 'We are checking your payment. Your plan appears here after that.' : `Setting up is free. The free demo sells ${DEMO.players} players in a practice, and has one private tournament with ${DEMO.overs} overs of scoring. You need a plan for everything else.`}</p>${waiting ? '' : '<a class="btn btn-lime btn-sm" href="/pricing/">See plans</a>'}</div>`;
-  const extra = paid.length ? `<div class="row guides" style="margin-top:.8rem"><a class="btn btn-ghost btn-sm" href="/organiser/help/">Help: search a problem</a>${guideButtons([...new Set(paid.flatMap((o) => o.service === 'full' ? ['auction', 'tournament', 'score'] : [o.service]))])}</div>` : '';
+  const extra = paid.length ? `<div class="row guides" style="margin-top:.8rem"><a class="btn btn-ghost btn-sm" href="/organiser/help/">Help: search a problem</a>${guideButtons([...new Set(paid.flatMap((o) => o.service === 'full' || o.service.startsWith('pack') ? ['auction', 'tournament', 'score'] : [o.service]))])}</div>` : '';
   box.innerHTML = `<h2>Your plan</h2><div class="myplans">${cards.some((c) => c.includes(' on"')) ? '' : none}${cards.join('')}</div>${extra}`;
   const g = box.querySelector<HTMLElement>('.guides'); if (g) onGuide(g);
 }
@@ -59,7 +64,7 @@ export const onGuide = (box: HTMLElement) => box.addEventListener('click', async
   a.href = url; a.download = 'maidaanwa-' + b.dataset.guide; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
 });
 /** Paid, but not for one of these services: that part stays locked. The database checks it too. */
-export const locked = (p: Plans, ...services: string[]) => p.must_pay && p.orders.some((o) => o.status === 'approved') && !p.orders.some((o) => o.status === 'approved' && services.includes(o.service));
+export const locked = (p: Plans, ...services: string[]) => p.must_pay && p.orders.some((o) => o.status === 'approved') && !p.orders.some((o) => o.status === 'approved' && (services.includes(o.service) || o.service.startsWith('pack')));
 export const loadPlans = (box: HTMLElement) => call<Plans>('my_plans').then((p) => { showPlans(box, p); return p; }, () => null);
 
 /** The line next to "Start the real auction" and the tournament status: does this need a payment? */

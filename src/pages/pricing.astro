@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { DEMO, inr, PLANS, REFUND_DAYS } from '../lib/plans';
+import { DEMO, inr, PACKS, PLANS, REFUND_DAYS } from '../lib/plans';
 const faq = [
   ['What is free?', `Setting up teams, players and rules, and a free demo: a practice auction with your own captains that stops after ${DEMO.players} sold players, and one private tournament with ${DEMO.overs} overs of scoring in each innings. You pay when you start the real auction, or publish the tournament or the scorecards.`],
   ['Can I get my money back?', `Yes, all of it, within ${REFUND_DAYS} days after we approve the payment, if you have not used the plan. After you start the real auction, or publish the tournament or scorecards, there is no refund.`],
@@ -28,10 +28,16 @@ const faq = [
         <ul class="has">{p.items.map((i) => <li>{i}</li>)}</ul>
       </li>)}
     </ul>
+    <p class="wrap" id="partner" hidden><span class="practice" style="display:block;margin-top:1.4rem">Your partner code <b></b> is saved. Your discount appears when you pay.</span></p>
+    <section class="wrap free turf"><div><h2>You own a turf, or run a club or an association?</h2><p class="muted">Get a free code and earn with every sale, or take a package from {inr(PACKS[0].price)} for {PACKS[0].events} tournaments.</p></div><a class="btn btn-primary" href="/partners/">For partners</a></section>
     <section class="wrap free"><div><h2>Not sure yet? Try it first</h2><p class="muted">Sign in, add your teams and sell the first {DEMO.players} players in a practice auction. It costs nothing.</p></div><a class="btn btn-ghost" href="/organiser/">Start the free demo</a></section>
     <section class="wrap ask"><h2>Questions about paying</h2><div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div></section>
   </main>
 </Base>
+<script>
+  const code = localStorage.getItem('partner'), box = document.querySelector<HTMLElement>('#partner')!;
+  if (code) { box.hidden = false; box.querySelector('b')!.textContent = code; }
+</script>
 <style>
   .top { color: #fff; text-align: center; padding-block: clamp(3.5rem, 7vw, 6rem) 13rem; background: radial-gradient(60% 90% at 50% 115%, #ffb26b, #ffb26b00 70%), linear-gradient(180deg, #001231, #0a2f86 60%, #2563c9); }
   h1 { font-size: clamp(2.2rem, 6vw, 4.4rem); max-width: 15ch; margin-inline: auto; text-wrap: balance; } .top p { font-size: clamp(1.05rem, 1.6vw, 1.25rem); max-width: 36rem; margin: 1.2rem auto 0; text-wrap: balance; }

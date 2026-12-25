@@ -18,7 +18,7 @@ export async function makeDb() {
     create table realtime.sent (topic text);
     create function realtime.send(payload jsonb, event text, topic text, private boolean) returns void language sql as $$ insert into realtime.sent values (topic) $$;
   `);
-  for (const f of ['schema', 'tournaments', 'payments', 'plan-year', 'corrections', 'scoring', 'free-demo', 'refunds']) await db.exec(readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['schema', 'tournaments', 'payments', 'plan-year', 'corrections', 'scoring', 'free-demo', 'refunds', 'partners']) await db.exec(readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), 'utf8'));
 
   // Call a function the way a browser does: as anon, or as a signed-in user. One transaction, like Supabase.
   const rpc = (uid, fn, args = {}) => db.transaction(async (tx) => {

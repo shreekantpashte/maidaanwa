@@ -7,6 +7,14 @@ export const PLANS = [
   { id: 'score', name: 'Scorecard only', price: 499, ready: true, text: 'You only want to score your matches.',
     items: ['All matches of one event', 'Score every ball on a phone', 'Batting and bowling cards', 'A live link for everyone at home', 'Helpers who score for you', 'Searchable help and a PDF guide'] },
 ] as const;
+/** Several full tournaments, paid at once. The owner uses them or gives them away. Same prices in supabase/partners.sql. */
+export const PACKS = [
+  { id: 'pack3', name: 'Starter 3', events: 3, price: 4499 }, { id: 'pack6', name: 'Season 6', events: 6, price: 7499 },
+  { id: 'pack12', name: 'Year 12', events: 12, price: 11999 }, { id: 'pack25', name: 'Association 25', events: 25, price: 19999 },
+] as const;
+/** With a partner code: what the organiser saves, and what the partner gets. */
+export const OFF: Record<string, number> = { full: 200, auction: 100, score: 50 }, SHARE: Record<string, number> = { full: 300, auction: 150, score: 75 };
+export const itemOf = (id: string) => [...PLANS, ...PACKS].find((x) => x.id === id);
 export const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
 /** What works without a plan. The database has the same numbers (supabase/free-demo.sql); a test compares them. */
 export const DEMO = { players: 6, overs: 2 };

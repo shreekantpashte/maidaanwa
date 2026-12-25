@@ -9,6 +9,7 @@ import Base from '../../layouts/Base.astro';
     <div id="admin" hidden>
       <p class="muted">Before you approve, open your bank or UPI app and check that the amount arrived with the same reference number.</p>
       <ul class="list" id="orders"></ul>
+      <h2>Partners</h2><p class="muted">Turfs, clubs and associations. Call them before you approve. A share is due after the plan with their code was used.</p><ul class="list" id="partners"></ul>
       <section id="report"><h2>Revenue report</h2><div id="money"></div>
         <div class="row" style="margin-top:.8rem"><button type="button" class="btn btn-ghost btn-sm" id="csv">Download for Excel (CSV)</button><button type="button" class="btn btn-ghost btn-sm" id="print">Print or save as PDF</button></div></section>
       <h2>Your UPI ID</h2>
@@ -23,26 +24,28 @@ import Base from '../../layouts/Base.astro';
   </main>
 </Base>
 <style is:global>
-  .sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: .8rem; } .sums p { margin: 0; } .sums .sum { font-size: 1.9rem; font-weight: 800; }
   #report h3 { margin: 1.4rem 0 .2rem; } #report .sheet { min-width: 30rem; } #report .sheet th:first-child { width: 30%; }
   @media print { #admin > :not(#report), main > a, #report .row { display: none !important; } }
 </style>
 <script>
   import { call, sb } from '../../lib/supabase';
   import { orderRow, type Order, type Plans } from '../../scripts/account';
-  import { $, say } from '../../scripts/room';
-  import { inr, PLANS } from '../../lib/plans';
-  import { paymentsCsv, revenue } from '../../lib/revenue';
+  import { $, esc, say } from '../../scripts/room';
+  import { inr } from '../../lib/plans';
+  import { GROUPS, paymentsCsv, revenue } from '../../lib/revenue';
   const form = $<HTMLFormElement>('#settings');
-  let orders: Order[] = [];
+  type Partner = { id: number; name: string; kind: string; area: string; phone: string; upi: string | null; code: string; status: 'pending' | 'approved' | 'blocked'; email: string | null; sales: number; wait: number; due: number; paid: number };
+  let orders: Order[] = [], partners: Partner[] = [];
   async function load() {
-    orders = await call<Order[]>('admin_orders');
+    [orders, partners] = await Promise.all([call<Order[]>('admin_orders'), call<Partner[]>('admin_partners')]);
+    const press = (what: string, id: number, text: string, cls = 'btn-ghost') => `<button type="button" class="btn ${cls} btn-sm" data-do="${what}" data-id="${id}">${text}</button>`;
+    $('#partners').innerHTML = partners.map((w) => `<li><span class="grow" style="flex-basis:16rem"><b>${esc(w.name)}</b> <span class="muted">${esc(w.kind)} · ${esc(w.area)} · <a class="num" href="tel:+91${esc(w.phone)}">${esc(w.phone)}</a> · ${esc(w.email ?? 'account deleted')}<br>Code <b class="num">${esc(w.code)}</b> · ${w.sales} sale${w.sales === 1 ? '' : 's'} · due ${inr(w.due)} · later ${inr(w.wait)} · paid ${inr(w.paid)}</span></span><b class="order ${w.status === 'approved' ? 'approved' : w.status === 'blocked' ? 'rejected' : ''}">${{ pending: 'New', approved: 'Partner', blocked: 'Closed' }[w.status]}</b>${w.due ? press('pay', w.id, `Pay ${inr(w.due)}`, 'btn-lime') : ''}${w.status === 'approved' ? press('grant', w.id, 'Give 1 free event') : press('yes', w.id, 'Approve', 'btn-primary')}${w.status === 'blocked' ? '' : press('no', w.id, w.status === 'pending' ? 'Refuse' : 'Close')}</li>`).join('') || '<li class="muted">No partners yet. They sign up on the page For turfs and associations.</li>';
     $('#orders').innerHTML = orders.map((o) => orderRow(o, true)).join('') || '<li class="muted">No payments yet.</li>';
     const r = revenue(orders), box = (name: string, x: { count: number; sum: number }, note: string) => `<div class="card panel"><p class="muted">${name}</p><p class="sum num">${inr(x.sum)}</p><p class="muted">${x.count} payment${x.count === 1 ? '' : 's'}. ${note}</p></div>`;
     const row = (cells: (string | number)[], tag = 'td') => `<tr><th scope="row">${cells[0]}</th>${cells.slice(1).map((c) => `<${tag}>${c}</${tag}>`).join('')}</tr>`;
-    $('#money').innerHTML = `<div class="sums">${box('Revenue', r.total, `From ${r.customers} customer${r.customers === 1 ? '' : 's'}`)}${box('Waiting for your check', r.waiting, 'Not counted yet')}${box('Paid, not used yet', r.unused, 'Part of the revenue')}${box('Refund asked', r.asked, 'Send it back or keep the plan')}${box('Money returned', r.returned, 'Not counted')}${box('Not accepted', r.refused, 'Not counted')}</div>
+    $('#money').innerHTML = `<div class="sums">${box('Revenue', r.total, `From ${r.customers} customer${r.customers === 1 ? '' : 's'}`)}${box('Waiting for your check', r.waiting, 'Not counted yet')}${box('Paid, not used yet', r.unused, 'Part of the revenue')}${box('Shares for partners', r.shares, 'Take this off the revenue')}${box('Refund asked', r.asked, 'Send it back or keep the plan')}${box('Money returned', r.returned, 'Not counted')}${box('Not accepted', r.refused, 'Not counted')}</div>
       <h3>By plan</h3><div class="scroll"><table class="calc num sheet"><thead>${row(['Plan', 'Sold', 'Revenue'], 'th')}</thead><tbody>${r.plans.map((p) => row([p.name, p.count, inr(p.sum)])).join('')}</tbody></table></div>
-      <h3>By month</h3>${r.months.length ? `<div class="scroll"><table class="calc num sheet"><thead>${row(['Month', ...PLANS.map((p) => p.name), 'Sold', 'Revenue'], 'th')}</thead><tbody>${r.months.map((m) => row([new Date(m.month + '-15').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }), ...m.plans.map(inr), m.count, `<b>${inr(m.sum)}</b>`])).join('')}</tbody></table></div>` : '<p class="muted">The first approved payment appears here.</p>'}
+      <h3>By month</h3>${r.months.length ? `<div class="scroll"><table class="calc num sheet"><thead>${row(['Month', ...GROUPS.map((p) => p.name), 'Sold', 'Revenue'], 'th')}</thead><tbody>${r.months.map((m) => row([new Date(m.month + '-15').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }), ...m.plans.map(inr), m.count, `<b>${inr(m.sum)}</b>`])).join('')}</tbody></table></div>` : '<p class="muted">The first approved payment appears here.</p>'}
       <p class="muted">Months count from the day you approved the payment. After you send money back, press Money returned on that payment: it leaves the revenue. Report of ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>`;
   }
   (async () => {
@@ -55,7 +58,7 @@ import Base from '../../layouts/Base.astro';
     $('#orders').addEventListener('click', async (e) => {
       const back = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-back]'), r = orders.find((x) => x.id === Number(back?.dataset.back));
       if (back && r) {
-        const utr = prompt(`${r.status === 'pending' ? 'You have not approved this payment. First check that the money really arrived.\n\n' : ''}${r.auction || r.tournament ? 'This plan was USED. The refund rule gives money back only if our service failed.\n\n' : ''}Send ${inr(r.amount)} back in your UPI app first. Then write the 12-digit UTR of that payment:`);
+        const utr = prompt(`${r.status === 'pending' ? 'You have not approved this payment. First check that the money really arrived.\n\n' : ''}${r.auction || r.tournament || r.gone ? 'This plan was USED. The refund rule gives money back only if our service failed.\n\n' : ''}Send ${inr(r.amount)} back in your UPI app first. Then write the 12-digit UTR of that payment:`);
         if (utr === null) return;
         back.disabled = true;
         try { await call('refund_order', { p_order: r.id, p_utr: utr }); say('Saved. The customer sees the reference number', true); await load(); } catch (x) { say((x as Error).message); back.disabled = false; }
@@ -69,6 +72,18 @@ import Base from '../../layouts/Base.astro';
       if (!yes && note === null) return;
       b.disabled = true;
       try { await call('decide_order', { p_order: o.id, p_ok: yes, p_note: note }); say(yes ? 'Approved. The plan is on' : 'Rejected', true); await load(); } catch (x) { say((x as Error).message); b.disabled = false; }
+    });
+    $('#partners').addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-do]'), w = partners.find((x) => x.id === Number(b?.dataset.id)), what = b?.dataset.do;
+      if (!b || !w) return;
+      const utr = what === 'pay' ? prompt(`Send ${inr(w.due)} to ${w.upi ?? 'the UPI ID of ' + w.name + ' (not saved yet: call ' + w.phone + ')'} in your UPI app first. Then write the 12-digit UTR:`) : '';
+      if (utr === null || (what === 'grant' && !confirm(`Give ${w.name} one full tournament for free?`)) || (what === 'no' && !confirm(`${w.name}: the code stops working. Continue?`))) return;
+      b.disabled = true;
+      try {
+        if (what === 'pay') await call('pay_partner', { p_partner: w.id, p_sum: w.due, p_utr: utr }); else if (what === 'grant') await call('grant_event', { p_partner: w.id }); else await call('decide_partner', { p_partner: w.id, p_ok: what === 'yes' });
+        await load(); say('Saved', true);
+      } catch (x) { say((x as Error).message); b.disabled = false; }
+      $('#alert').scrollIntoView({ block: 'center' });
     });
     $('#print').addEventListener('click', () => print());
     $('#csv').addEventListener('click', () => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([paymentsCsv(orders)], { type: 'text/csv' })); a.href = url; a.download = 'maidaanwa-payments.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); });

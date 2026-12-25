@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="A tournament for you">
+  <main class="wrap page" style="max-width:40rem">
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <section class="card panel" id="gift"><h1 style="font-size:2rem">A full tournament, already paid for you</h1>
+      <p>It has one live player auction and one tournament with fixtures, points table and ball-by-ball scores. The link works once, for the first person who takes it.</p>
+      <button type="button" class="btn btn-lime" id="take">Take it</button></section>
+    <section class="card panel" id="done" hidden><h1 style="font-size:2rem">It is yours</h1><p id="from"></p><a class="btn btn-primary" href="/organiser/">Set up my event</a></section>
+  </main>
+</Base>
+<script>
+  import { call, sb } from '../../lib/supabase';
+  import { signIn } from '../../scripts/account';
+  import { $, say } from '../../scripts/room';
+  const g = new URLSearchParams(location.search).get('g') ?? '', b = $<HTMLButtonElement>('#take');
+  (async () => {
+    if (!/^[0-9a-f-]{36}$/.test(g)) { b.hidden = true; return say('This link is not complete. Open the whole link from the message'); }
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { b.textContent = 'Sign in with Google to take it'; b.addEventListener('click', signIn); return; }
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { const from = await call<string>('take_gift', { p_gift: g }); say(null); $('#from').textContent = `A present from ${from}. Set up your teams and players now. Start the real auction or publish the tournament within the date you see under Your plan.`; $('#gift').hidden = true; $('#done').hidden = false; }
+      catch (e) { say((e as Error).message); b.disabled = false; }
+    });
+  })().catch((e) => say(e.message));
+</script>
