@@ -11,13 +11,17 @@ Date: 25 December 2026. Code version: commit `a8a734b`. No application code, dat
 
 ---
 
+**Update, after the audit:** BUG-1 is fixed. The rest of this report describes commit `a8a734b`, so line numbers may now differ by a few lines.
+
+---
+
 ## 1. Executive summary
 
 **MAIDAANWA today is a player auction app. It is not yet a tournament management platform.** The auction part is strong. Tournaments, fixtures, matches, scoring, points tables and announcements do not exist at all: there are no screens and no database tables for them.
 
 | Question | Answer |
 |---|---|
-| Ready for the KYS auction on 10 January? | **Not yet, but close.** Put it online, fix one small rules problem (BUG-1), and hold a practice on real phones. |
+| Ready for the KYS auction on 10 January? | **Not yet, but close.** Put it online, and hold a practice on real phones. |
 | Ready to sell as an auction app? | **No.** It first needs usage limits, delete functions, a privacy policy and terms, paid hosting and backups. |
 | Ready to sell as a tournament platform? | **No.** Most of that product is not built. |
 
@@ -31,7 +35,7 @@ Date: 25 December 2026. Code version: commit `a8a734b`. No application code, dat
 **The five most important problems**
 
 1. Nothing has been tested on the real internet, with Google sign-in or on real phones.
-2. A captain can accept rules that changed after they opened the page (BUG-1).
+2. A captain can accept rules that changed after they opened the page (BUG-1). **Fixed.**
 3. Anyone with an account can create unlimited auctions. A test user created 300 without being stopped (SEC-1).
 4. An organiser can use a captain's private link and bid as that captain (SEC-2).
 5. An auction is the top level of the database. Teams and players belong to one auction only, so a tournament cannot reuse them. This must change before fixtures and scoring are built (ARCH-1).
@@ -437,9 +441,9 @@ sequenceDiagram
 
 No bug was found that gives a player to the wrong team or lets a team spend too much. These could still disturb a real tournament:
 
-**BUG-1. A captain can accept rules they have not seen. Priority P0. Verified.**
+**BUG-1. A captain can accept rules they have not seen. Priority P0. Verified. FIXED after the audit:** the database now refuses an old version, and the page shows the new rules.
 The captain opens the link and reads the rules. The organiser then changes them. The captain presses "I accept", and the database records acceptance of the **new** rules. In the test, the limit became ₹90 Lakh and the clock 5 seconds, and the team was still marked ready.
-*Where:* `schema:234`, `bid.ts:16-25`. *Fix:* send the rules version with the acceptance and refuse an old one. *Until then:* do not change rules after sending the links.
+*Where:* `schema:234`, `bid.ts:16-25`. *Fix made:* the rules have a version number, sent with the acceptance.
 
 **BUG-2. Changing the web address disconnects every captain. Priority P0. From code.**
 The captain's key is saved for one web address only. If captains accept on the free Vercel address and you then move to `maidaanwa.in`, their phones lose the key and the link says "already used". *Avoid it:* decide the address before sending links, or send new links after moving.
@@ -481,7 +485,7 @@ In the order that makes sense, because each step uses the one before:
 |---|---|---|
 | 1 | GitHub, Supabase, Google sign-in and Vercel online | You sign in, I guide |
 | 2 | Decide the final web address before sending links (BUG-2) | You |
-| 3 | Fix acceptance of old rules (BUG-1) | Me |
+| 3 | ~~Fix acceptance of old rules (BUG-1)~~ Done | Me |
 | 4 | Turn off email sign-up and check it (SEC-4) | You, I guide |
 | 5 | Practice on real Android and iPhones with live updates and bids at the same moment (BUG-3) | You and captains, by 5 January |
 | 6 | Save a copy of the data before and after the auction. Keep the KYS lucky draw as backup. | You, I guide |
@@ -532,7 +536,7 @@ The scores are a judgement, not a measurement. 10 means ready for many paying cu
 | 2 | Creates a tournament | Auction only |
 | 3 | Adds teams and players | Works, tested |
 | 4 | Creates an auction | Works, tested |
-| 5 | Captains join by link | Works in Chrome; BUG-1, 2 and 3 |
+| 5 | Captains join by link | Works in Chrome; BUG-2 and 3 remain |
 | 6 | Many bidders at once | 8 teams, 20 rounds, same amount: always one winner. The test database runs requests one by one, so a real parallel test is still needed. |
 | 7 | Players allocated correctly | Works, tested in many complete random auctions |
 | 8 | Groups and fixtures | Missing |

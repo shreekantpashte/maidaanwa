@@ -16,7 +16,8 @@ export async function setup(nTeams, groups, rules) {
   await rpc(ORG, 'add_players', { p_code: code, p_players: [...groups].map((grp, i) => ({ name: `Player ${i + 1}`, grp, role: 'Batter' })) });
   const links = await rpc(ORG, 'team_links', { p_code: code });
   const teams = Object.keys(links).map(Number).sort((a, b) => a - b), keys = {};
-  for (const t of teams) keys[t] = await rpc(null, 'accept_rules', { p_token: links[t] });
+  const { version } = (await state(code)).auction;
+  for (const t of teams) keys[t] = await rpc(null, 'accept_rules', { p_token: links[t], p_version: version });
   return { code, teams, keys, links };
 }
 

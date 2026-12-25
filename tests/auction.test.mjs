@@ -15,7 +15,7 @@ for (const f of ['do_bid', 'close_lot', 'own', 'own_setup', 'team_max']) ok(!(aw
   const { code, teams, keys, links } = await setup(4, 'A'.repeat(8) + 'B'.repeat(10) + 'C'.repeat(10));
   const [t1, t2, t3] = teams;
   await no(rpc(OTHER, 'next_player', { p_code: code }), 'not yours');
-  await no(rpc(null, 'accept_rules', { p_token: links[t1] }), 'already used');
+  await no(rpc(null, 'accept_rules', { p_token: links[t1], p_version: 1 }), 'already used');
   ok(!JSON.stringify(await state(code)).includes(keys[t1]) && !JSON.stringify(await rpc(ORG, 'team_links', { p_code: code })).includes(keys[t1]), 'bidding key is never shown');
   ok(await rpc(ORG, 'add_players', { p_code: code, p_players: [{ name: ' player 1 ', grp: 'A' }] }) === 0, 'same name is skipped');
   await no(rpc(ORG, 'add_players', { p_code: code, p_players: [{ name: 'Bad group', grp: 'Z' }] }), 'players_grp_check');
@@ -41,7 +41,14 @@ for (const f of ['do_bid', 'close_lot', 'own', 'own_setup', 'team_max']) ok(!(aw
   await rpc(ORG, 'save_rules', { p_code: code, p: { name: 'KYS Season 2' } });
   ok((await state(code)).teams.every((t) => t.ready), 'rename keeps acceptance');
   const extra = await setup(2, 'A'.repeat(11));
+  const old = (await state(extra.code)).auction.version, accept = (p_version) => rpc(null, 'accept_rules', { p_token: extra.links[extra.teams[0]], p_version });
   await rpc(ORG, 'save_rules', { p_code: extra.code, p: { timer: 20 } });
+  await no(accept(old), 'rules have changed');           // the captain still has the old rules on the screen
+  await no(accept(null), 'rules have changed');
+  ok(!(await state(extra.code)).teams[0].ready, 'old rules do not count as accepted');
+  await rpc(ORG, 'save_rules', { p_code: extra.code, p: { name: 'Only the name' } });
+  await accept(old + 1);
+  ok((await state(extra.code)).teams[0].ready, 'new rules accepted, a new name does not matter');
   await no(rpc(ORG, 'start_auction', { p_code: extra.code, p_practice: false }), 'at least 6 players: 12 for 2 teams, and you have 11');
   await rpc(ORG, 'add_players', { p_code: extra.code, p_players: [{ name: 'Twelve', grp: 'A' }] });
   await no(rpc(ORG, 'start_auction', { p_code: extra.code, p_practice: false }), 'accept the rules');

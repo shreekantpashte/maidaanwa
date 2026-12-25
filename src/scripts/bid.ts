@@ -13,7 +13,7 @@ async function start() {
   if (!inv) return say('This link does not work any more. Ask the organiser for the new link.');
   const key = localStorage.getItem(store);
   if (key && await call('key_works', { p_key: key })) return room(inv, key);
-  const s = await call<State>('auction_state', { p_code: inv.code });
+  let s = await call<State>('auction_state', { p_code: inv.code });
   if (inv.used) return say('This link is already used on another phone. If that was not you, tell the organiser and ask for a new link.');
   $('#hello').textContent = `${s.teams.find((t) => t.id === inv.team_id)!.name}: ${s.auction.name}`;
   showRules($('#rules'), s.auction);
@@ -22,11 +22,16 @@ async function start() {
     const b = e.currentTarget as HTMLButtonElement;
     b.disabled = true;
     try {
-      const k = await call<string>('accept_rules', { p_token: token });
+      const k = await call<string>('accept_rules', { p_token: token, p_version: s.auction.version });
       localStorage.setItem(store, k);
-      $('#accept').hidden = true;
+      $('#accept').hidden = true; say(null);
       room(inv, k);
-    } catch (err) { say((err as Error).message); b.disabled = false; }
+    } catch (err) {
+      say((err as Error).message);
+      const now = await call<State>('auction_state', { p_code: inv.code }).catch(() => s);
+      if (now.auction.version !== s.auction.version) { s = now; showRules($('#rules'), s.auction); scrollTo(0, 0); }   // show the new rules before they can accept again
+      b.disabled = false;
+    }
   });
 }
 

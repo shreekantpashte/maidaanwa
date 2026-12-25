@@ -24,6 +24,7 @@ create table auctions (
   step_high  int not null default 20 check (step_high > 0),
   timer      int not null default 15 check (timer between 5 and 60),  -- seconds after each bid; the first bid gets double
   places     int,                                      -- players in the biggest team; fixed at start
+  version    int not null default 1,                   -- goes up when the rules change; a captain can only accept the version they read
   pics       int not null default 0,                   -- goes up when a picture changes, so pages download pictures only then
   created_at timestamptz not null default now(),
   constraint base_prices check (reserve <= all (bases)),
@@ -231,9 +232,12 @@ create function team_invite(p_token uuid) returns jsonb language sql stable secu
 $$;
 
 -- First phone to accept gets the bidding key, and the link stops working for everyone else.
-create function accept_rules(p_token uuid) returns uuid language plpgsql security definer set search_path = public as $$
-declare t teams;
+create function accept_rules(p_token uuid, p_version int) returns uuid language plpgsql security definer set search_path = public as $$
+declare a auctions; t teams;
 begin
+  -- locked, so the rules cannot change between this check and the acceptance
+  select x.* into a from auctions x join teams y on y.auction_id = x.id where y.token = p_token for update of x;
+  if a.version <> p_version or p_version is null then raise exception 'The rules have changed. Read the new rules, then accept them'; end if;
   update teams set key = gen_random_uuid(), rules_at = now() where token = p_token and key is null returning * into t;
   if not found then raise exception 'This link was already used on another phone. Ask the organiser for a new link'; end if;
   insert into log (auction_id, kind, team_id) values (t.auction_id, 'rules', t.id);
@@ -280,6 +284,7 @@ begin
   -- captains agreed to the old numbers, so they must accept again
   if (n.purse, n.max_bid, n.reserve, n.bases, n.step_low, n.step_from, n.step_high, n.timer)
      is distinct from (a.purse, a.max_bid, a.reserve, a.bases, a.step_low, a.step_from, a.step_high, a.timer) then
+    update auctions set version = version + 1 where id = a.id;
     update teams set key = null, rules_at = null where auction_id = a.id;
   end if;
 end $$;
@@ -432,7 +437,7 @@ end $$;
 -- ───────────── who may call what (Supabase grants everything by default, so take it back first) ─────────────
 revoke all on all tables in schema public from public, anon, authenticated;
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function auction_state(text), auction_pics(text), auction_log(text, bigint), settle(text), team_invite(uuid), accept_rules(uuid),
+grant execute on function auction_state(text), auction_pics(text), auction_log(text, bigint), settle(text), team_invite(uuid), accept_rules(uuid, int),
   key_works(uuid), place_bid(uuid, bigint, int) to anon, authenticated;
 grant execute on function my_auctions(), create_auction(text), save_rules(text, jsonb), add_team(text, text, text), remove_team(text, bigint),
   add_players(text, jsonb), remove_player(text, bigint), set_picture(text, text, bigint, text), team_links(text), new_link(text, bigint), start_auction(text, boolean),

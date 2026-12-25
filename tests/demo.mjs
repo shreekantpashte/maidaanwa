@@ -32,7 +32,7 @@ async function make(db, rpc, p_code, p_name) {
     const now = await state(), l = now.lot, bots = now.teams.slice(skip);
     if (bots.some((t) => !t.ready)) {
       const links = await org('team_links');           // also after a new link
-      for (const t of bots) if (!t.ready) keys[t.id] = await rpc(null, 'accept_rules', { p_token: links[t.id] });
+      for (const t of bots) if (!t.ready) keys[t.id] = await rpc(null, 'accept_rules', { p_token: links[t.id], p_version: now.auction.version });
     }
     if (l?.status !== 'open' || l.paused_left !== null) return true;
     const most = MOST[now.players.find((p) => p.id === l.player_id).grp];
