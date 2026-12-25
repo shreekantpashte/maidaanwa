@@ -16,11 +16,13 @@ import Base from '../../layouts/Base.astro';
         <div class="runs">{[0, 1, 2, 3, 4, 5, 6].map((n) => <button type="button" class={`btn ${n === 4 || n === 6 ? 'btn-lime' : 'btn-ghost'} num`} data-run={n}>{n}</button>)}<button type="button" class="btn btn-danger" id="out">Wicket</button></div>
       </div>
       <form class="card panel" id="wicket" hidden></form>
-      <button type="button" class="btn btn-ghost" id="undo" style="width:100%;margin-top:.8rem">Undo last ball</button>
+      <div class="two"><button type="button" class="btn btn-ghost" id="undo">Undo last ball</button><button type="button" class="btn btn-ghost" id="leave">Batter retires</button></div>
     </section>
     <section class="card panel" id="next" hidden></section>
-    <details class="card panel" id="more" hidden><summary>More</summary><div class="row" style="margin-top:.8rem">
+    <details class="card panel" id="more" hidden><summary>More</summary>
+      <label id="pausebox" style="margin-top:.8rem">Break in play (everyone sees it until the next ball)<select id="pause"><option value="">No break</option>{['Drinks', 'Rain', 'Bad light', 'Injury', 'Food', 'Other'].map((x) => <option>{x}</option>)}</select></label><div class="row" style="margin-top:.8rem">
       <button type="button" class="btn btn-ghost btn-sm" id="share">Copy live link for families</button>
+      <a class="btn btn-ghost btn-sm" id="team">Change players</a>
       <button type="button" class="btn btn-ghost btn-sm" id="end"></button>
       <button type="button" class="btn btn-danger btn-sm" id="wipe" hidden>Delete the ball-by-ball record</button></div></details>
     <div id="cards" class="stack" style="margin-top:1rem"></div>

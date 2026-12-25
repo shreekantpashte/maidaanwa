@@ -1,6 +1,6 @@
 // Who plays whom, and how scores are written. No database here, so the tests can check every size.
 export type Row = { id: number; name: string; grp: string; played: number; won: number; lost: number; tied: number; none: number; nrr: number; pts: number };
-export type Match = { id: number; stage: string; side1: number; side2: number; at: string | null; venue: string | null; status: string; toss_winner: number | null; bat_first: number | null; umpires: string | null; players: number[]; changes: { at: string; by: string; now: Partial<Match> }[]; r1: number | null; w1: number | null; b1: number | null; r2: number | null; w2: number | null; b2: number | null; winner: number | null; best: string | null; note: string | null; balls?: number };
+export type Match = { id: number; stage: string; side1: number; side2: number; at: string | null; venue: string | null; status: string; toss_winner: number | null; bat_first: number | null; umpires: string | null; players: number[]; changes: { at: string; by: string; now: Partial<Match> }[]; r1: number | null; w1: number | null; b1: number | null; r2: number | null; w2: number | null; b2: number | null; winner: number | null; best: string | null; note: string | null; balls?: number; pause?: string | null };
 type Pair = [number, number];
 export const STAGES: Record<string, string> = { group: 'League', quarter: 'Quarter-final', semi: 'Semi-final', third: 'Third place', final: 'Final' };
 

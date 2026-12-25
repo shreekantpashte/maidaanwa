@@ -12,17 +12,23 @@ create table if not exists balls (
   non_striker bigint constraint balls_non_striker references members,                  -- null = the last batter bats alone
   bowler      bigint not null constraint balls_bowler references members,
   bat         int not null default 0 check (bat between 0 and 7),                      -- runs of the batter
-  kind        text not null default '' check (kind in ('', 'wide', 'noball', 'bye', 'legbye')),
+  kind        text not null default '',                                                -- 'retire' and 'end' are not balls, but they are undone like one
   extra       int not null default 0 check (extra between 0 and 7),                    -- all extra runs of this ball, with the wide or no ball itself
-  wicket      text check (wicket in ('bowled', 'caught', 'lbw', 'stumped', 'runout', 'hitwicket')),
+  wicket      text,
   out_id      bigint constraint balls_out references members,
   fielder     bigint constraint balls_fielder references members,
   at          timestamptz not null default clock_timestamp(),
-  constraint ball_batters check (striker is distinct from non_striker),
-  constraint ball_runs check (case kind when '' then extra = 0 when 'noball' then extra >= 1 else extra >= 1 and bat = 0 end),
-  constraint ball_wicket check ((wicket is null) = (out_id is null) and (wicket is null or out_id = striker or (wicket = 'runout' and out_id is not distinct from non_striker))
-    and (wicket is null or wicket = 'runout' or (kind = '' and bat = 0) or (kind = 'wide' and wicket in ('stumped', 'hitwicket'))))
+  constraint ball_batters check (striker is distinct from non_striker)
 );
+alter table balls drop constraint if exists balls_kind_check, drop constraint if exists balls_wicket_check, drop constraint if exists ball_runs, drop constraint if exists ball_wicket;
+alter table balls
+  add constraint balls_kind_check check (kind in ('', 'wide', 'noball', 'bye', 'legbye', 'nbbye', 'nblegbye', 'retire', 'end')),
+  add constraint balls_wicket_check check (wicket in ('bowled', 'caught', 'lbw', 'stumped', 'runout', 'hitwicket', 'obstruct', 'hurt', 'retired')),   -- hurt is not a wicket: the batter may come back
+  add constraint ball_runs check (case when kind in ('', 'retire', 'end') then extra = 0 and (kind = '' or bat = 0) when kind = 'noball' then extra = 1 when kind in ('nbbye', 'nblegbye') then extra >= 2 and bat = 0 else extra >= 1 and bat = 0 end),
+  add constraint ball_wicket check ((wicket is null) = (out_id is null) and (kind = 'retire') = coalesce(wicket in ('hurt', 'retired'), false) and (kind <> 'end' or wicket is null)
+    and (wicket is null or out_id = striker or (wicket in ('runout', 'obstruct', 'hurt', 'retired') and out_id is not distinct from non_striker))
+    and (wicket is null or wicket in ('runout', 'obstruct', 'hurt', 'retired') or (kind = '' and bat = 0) or (kind = 'wide' and wicket in ('stumped', 'hitwicket'))));
+alter table matches add column if not exists pause text check (length(pause) <= 40);    -- "Rain", "Drinks": shown to everyone until the next ball
 create index if not exists balls_match on balls (match_id, id);
 create index if not exists balls_striker_i on balls (striker);
 create index if not exists balls_non_striker_i on balls (non_striker);
@@ -32,7 +38,7 @@ create index if not exists balls_fielder_i on balls (fielder);
 alter table balls enable row level security;           -- no policies on purpose
 
 create or replace function innings_total(p_match bigint, p_innings int, out r int, out w int, out b int) language sql stable security definer set search_path = public, pg_temp as $$
-  select sum(bat + extra)::int, count(wicket)::int, (count(*) filter (where kind not in ('wide', 'noball')))::int from balls where match_id = p_match and innings = p_innings $$;
+  select sum(bat + extra)::int, (count(wicket) filter (where wicket <> 'hurt'))::int, (count(*) filter (where kind in ('', 'bye', 'legbye')))::int from balls where match_id = p_match and innings = p_innings $$;
 
 -- While balls are recorded, the score of a match is always their sum.
 create or replace function match_from_balls() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
@@ -57,7 +63,7 @@ create trigger match_from_balls before update on matches for each row execute fu
 create or replace function sync_match(p_match bigint) returns void language plpgsql security definer set search_path = public, pg_temp as $$
 declare n int := (select count(*) from balls where match_id = p_match);
 begin
-  if n > 0 then update matches set balls = n, status = 'live' where id = p_match;
+  if n > 0 then update matches set balls = n, status = 'live', pause = null where id = p_match;
   else update matches set balls = 0, r1 = null, w1 = null, b1 = null, r2 = null, w2 = null, b2 = null where id = p_match; end if;
 end $$;
 
@@ -81,14 +87,14 @@ begin
   if m.bat_first is null then raise exception 'Enter who bats first'; end if;
   n := jsonb_populate_record(null::balls, p);
   bats := case when (n.innings = 1) = (m.bat_first = m.side1) then m.side1 else m.side2 end; bowls := m.side1 + m.side2 - bats;
-  if exists (select 1 from unnest(array[n.striker, n.non_striker]) i where i is not null and not exists (select 1 from lineups l join members b on b.id = l.member_id where l.match_id = m.id and b.id = i and b.side_id = bats))
+  if n.kind is distinct from 'end' and (exists (select 1 from unnest(array[n.striker, n.non_striker]) i where i is not null and not exists (select 1 from lineups l join members b on b.id = l.member_id where l.match_id = m.id and b.id = i and b.side_id = bats))
      or not exists (select 1 from lineups l join members b on b.id = l.member_id where l.match_id = m.id and b.id = n.bowler and b.side_id = bowls)
-     or (n.fielder is not null and not exists (select 1 from members where id = n.fielder and side_id = bowls)) then raise exception 'This player is not in the playing team'; end if;
-  if exists (select 1 from balls where match_id = m.id and innings = n.innings and out_id in (n.striker, n.non_striker)) then raise exception 'This batter is already out'; end if;
+     or (n.fielder is not null and not exists (select 1 from members where id = n.fielder and side_id = bowls))) then raise exception 'This player is not in the playing team'; end if;
+  if n.kind is distinct from 'end' and exists (select 1 from balls where match_id = m.id and innings = n.innings and wicket <> 'hurt' and out_id in (n.striker, n.non_striker)) then raise exception 'This batter is already out'; end if;
   if n.innings = 1 and exists (select 1 from balls where match_id = m.id and innings = 2) then raise exception 'The second innings has started'; end if;
   select * into x from innings_total(m.id, n.innings); select * into first from innings_total(m.id, 1);
   if n.innings = 2 and first.r is null then raise exception 'Score the first innings first'; end if;
-  if x.w >= t.wickets or x.b >= t.overs * 6 or (n.innings = 2 and x.r > first.r) then raise exception 'This innings is over'; end if;
+  if x.w >= t.wickets or x.b >= t.overs * 6 or (n.innings = 2 and x.r > first.r) or exists (select 1 from balls where match_id = m.id and innings = n.innings and kind = 'end') then raise exception 'This innings is over'; end if;
   insert into balls (match_id, innings, striker, non_striker, bowler, bat, kind, extra, wicket, out_id, fielder)
     values (m.id, n.innings, n.striker, n.non_striker, n.bowler, coalesce(n.bat, 0), coalesce(n.kind, ''), coalesce(n.extra, 0), n.wicket, n.out_id, n.fielder);
   perform sync_match(m.id);
@@ -101,6 +107,10 @@ begin
   delete from balls where id = p_ball;
   perform sync_match(m.id);
 end $$;
+
+create or replace function set_break(p_code text, p_match bigint, p_text text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare t tournaments := own_t(p_code, '{owner,admin,scorer}'); m matches := open_match(t, p_match);
+begin update matches set pause = nullif(trim(p_text), '') where id = m.id; end $$;
 
 -- Back to a typed score. Not for a scorer.
 create or replace function delete_balls(p_code text, p_match bigint) returns void language plpgsql security definer set search_path = public, pg_temp as $$
@@ -212,7 +222,7 @@ create policy "guides for paid plans" on storage.objects for select to authentic
 
 -- ───────────── who may call what ─────────────
 revoke all on balls from public, anon, authenticated;
-revoke execute on function innings_total(bigint, int), match_from_balls(), sync_match(bigint), open_match(tournaments, bigint), score_ball(text, bigint, bigint, jsonb), undo_ball(text, bigint, bigint), delete_balls(text, bigint), match_card(text, bigint),
+revoke execute on function innings_total(bigint, int), match_from_balls(), sync_match(bigint), open_match(tournaments, bigint), score_ball(text, bigint, bigint, jsonb), undo_ball(text, bigint, bigint), set_break(text, bigint, text), delete_balls(text, bigint), match_card(text, bigint),
   plan_locks(uuid, text[]), create_scorebook(text), scorebook_rules(), bought(text[]) from public, anon, authenticated;
 grant execute on function match_card(text, bigint) to anon, authenticated;
-grant execute on function score_ball(text, bigint, bigint, jsonb), undo_ball(text, bigint, bigint), delete_balls(text, bigint), create_scorebook(text), bought(text[]) to authenticated;
+grant execute on function score_ball(text, bigint, bigint, jsonb), undo_ball(text, bigint, bigint), set_break(text, bigint, text), delete_balls(text, bigint), create_scorebook(text), bought(text[]) to authenticated;

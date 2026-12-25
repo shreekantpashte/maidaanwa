@@ -1,5 +1,5 @@
 // Ball by ball: the database and the scorecard must always give the same totals, and only the right people may score.
-import { crease, howOut, innings, over, short } from '../src/lib/scoring.ts';
+import { crease, freeHit, howOut, innings, over, short } from '../src/lib/scoring.ts';
 import { db, finish, no, ok, ORG, OTHER, rpc } from './kit.mjs';
 const make = async (fn = 'create_tournament', uid = ORG) => {
   const code = await rpc(uid, fn, { p_name: 'Score Cup' }), t = (f, a = {}, u = uid) => rpc(u, f, { p_code: code, ...a });
@@ -68,6 +68,32 @@ await t('delete_tournament'); ok((await db.query('select count(*)::int c from ba
 const mk = (x, i) => ({ id: i, innings: 1, striker: 1, non_striker: 2, bowler: 9, bat: 0, kind: '', extra: 0, wicket: null, out_id: null, fielder: null, ...x });
 ok(innings(Array.from({ length: 6 }, (_, i) => mk(i ? {} : { kind: 'bye', extra: 2 }, i)), 1).bowlers[0].maidens === 1, 'byes do not spoil a maiden'); ok(innings(Array.from({ length: 7 }, (_, i) => mk(i ? {} : { kind: 'wide', extra: 1 }, i)), 1).bowlers[0].maidens === 0, 'a wide does');
 const alone = crease([mk({ non_striker: null, bat: 1 }, 1)], 1); ok(alone.striker === null && alone.non_striker === 1, 'alone after one run');
+
+// ── every rule: [what happened, team runs, batter runs, bowler runs, legal balls, who faces next (1 = the same batter)]
+for (const [why, p, team, batter, bowler, legal, faces] of [
+  ['dot', {}, 0, 0, 0, 1, 1], ['three', { bat: 3 }, 3, 3, 3, 1, 2], ['wide', { kind: 'wide', extra: 1 }, 1, 0, 1, 0, 1], ['wide and one run', { kind: 'wide', extra: 2 }, 2, 0, 2, 0, 2], ['wide to the boundary', { kind: 'wide', extra: 5 }, 5, 0, 5, 0, 1],
+  ['no ball', { kind: 'noball', extra: 1 }, 1, 0, 1, 0, 1], ['no ball, one off the bat', { kind: 'noball', extra: 1, bat: 1 }, 2, 1, 2, 0, 2], ['no ball hit for six', { kind: 'noball', extra: 1, bat: 6 }, 7, 6, 7, 0, 1],
+  ['no ball and one bye', { kind: 'nbbye', extra: 2 }, 2, 0, 1, 0, 2], ['no ball and two leg byes', { kind: 'nblegbye', extra: 3 }, 3, 0, 1, 0, 1], ['one bye', { kind: 'bye', extra: 1 }, 1, 0, 0, 1, 2], ['four leg byes', { kind: 'legbye', extra: 4 }, 4, 0, 0, 1, 1]]) {
+  const l = [mk(p, 1)], i = innings(l, 1), c = crease(l, 1); ok(i.runs === team && i.batters[0].runs === batter && i.bowlers[0].runs === bowler && i.count === legal && c.striker === faces, why + JSON.stringify([i.runs, i.batters[0].runs, i.bowlers[0].runs, i.count, c.striker]));
+}
+const nb = [mk({ kind: 'nbbye', extra: 3 }, 1), mk({ kind: 'wide', extra: 1 }, 2)]; ok(freeHit(nb, 1) && !freeHit([...nb, mk({}, 3)], 1) && JSON.stringify(innings(nb, 1).extras) === '{"wide":1,"noball":1,"bye":2,"legbye":0}' && short(nb[0]) === 'nb+2b', 'free hit stays after a wide');
+const six = Array.from({ length: 6 }, (_, i) => mk({}, i)), gone = [...six, mk({ striker: 2, non_striker: 1, kind: 'retire', wicket: 'hurt', out_id: 1 }, 7)], g = innings(gone, 1), gc = crease(gone, 1);
+ok(g.wickets === 0 && g.count === 6 && g.overs.length === 1 && g.bowlers[0].maidens === 1 && gc.striker === 2 && gc.non_striker === null && gc.bowler === null && howOut(g.batters[0], String) === 'retired hurt', 'hurt between two overs: no wicket, no ball, a new bowler is still needed');
+ok(howOut(innings([...gone, mk({ striker: 2, non_striker: 1 }, 8)], 1).batters[0], String) === 'not out', 'the hurt batter came back');
+const ro = innings([mk({ kind: 'retire', wicket: 'retired', out_id: 1 }, 1)], 1); ok(ro.wickets === 1 && ro.count === 0 && ro.bowlers.length === 0 && ro.fall.length === 1, 'retired out is a wicket, but not of the bowler');
+const c9 = innings([mk({ wicket: 'caught', out_id: 1, fielder: 77 }, 1)], 1).batters[0]; ok(howOut(c9, (x) => 'P' + x, (x) => x === 77) === 'c sub (P77) b P9', 'catch by a substitute');
+ok(over([mk({}, 1)], 1, 5, 10, 0) === 'All out' && over([mk({ kind: 'end' }, 1)], 1, 5, 10) === 'Innings ended', 'nobody left, or ended by hand');
+{ // the same in the database
+  const x = await make(), one = (f, a = {}) => x.t(f, { p_match: x.m, ...a }), seen = async () => (await one('match_card')).balls.at(-1)?.id ?? null, b = async (p) => one('score_ball', { p_after: await seen(), p: { innings: 1, striker: x.R[0], non_striker: x.R[1], bowler: x.B[0], ...p } }), M = async () => (await one('match_card')).match;
+  await one('save_match', { p: { bat_first: x.ids[0] } }); await one('set_lineup', { p_members: [x.R[0], x.R[1], x.R[2], ...x.B] });
+  for (const p of [{ kind: 'nbbye', extra: 1 }, { kind: 'noball', extra: 2 }, { kind: 'retire', wicket: 'hurt', out_id: x.R[0], bat: 1 }]) await no(b(p), 'ball_runs'); for (const p of [{ kind: 'retire' }, { wicket: 'hurt', out_id: x.R[0] }, { kind: 'nbbye', extra: 2, wicket: 'stumped', out_id: x.R[0] }, { kind: 'end', wicket: 'runout', out_id: x.R[0] }]) await no(b(p), 'ball_wicket');
+  await b({ kind: 'nblegbye', extra: 3 }); await b({ kind: 'retire', wicket: 'hurt', out_id: x.R[0] }); await no(b({ striker: x.R[3] }), 'not in the playing team'); ok((await M()).w1 === 0 && (await M()).b1 === 0 && (await M()).r1 === 3, 'no ball and hurt count no ball and no wicket');
+  await b({ striker: x.R[2] }); await b({ striker: x.R[0], non_striker: x.R[2] }); await b({ kind: 'retire', wicket: 'retired', out_id: x.R[0] }); await no(b({}), 'already out'); ok((await M()).w1 === 1 && (await M()).b1 === 2, 'hurt may come back, retired out may not');
+  await one('set_lineup', { p_members: [x.R[1], x.R[2], x.R[3], ...x.B] }); await b({ striker: x.R[3] });
+  await one('set_break', { p_text: 'Rain' }); ok((await M()).pause === 'Rain', 'break'); await no(x.t('set_break', { p_match: x.m, p_text: 'x' }, OTHER), 'not yours'); await b({ striker: x.R[3], bat: 2 }); ok((await M()).pause === null, 'the next ball ends the break');
+  await b({ kind: 'end' }); await no(b({ striker: x.R[3] }), 'innings is over'); await one('undo_ball', { p_ball: await seen() }); await b({ striker: x.R[3] }); await b({ kind: 'end' });
+  await one('score_ball', { p_after: await seen(), p: { innings: 2, striker: x.B[0], non_striker: x.B[1], bowler: x.R[1], bat: 6 } }); ok((await M()).r2 === 6 && (await M()).r1 === 5, 'ended by hand, then the chase');
+}
 
 // ── the scorecard plan
 const A = '00000000-0000-0000-0000-000000000009'; let utr = 700000000000; await db.exec(`insert into auth.users values ('${A}'); insert into admins values ('${A}'); insert into help_topics values (1,'auction','S','Q','A'),(2,'tournament','S','Q','A'),(3,'score','S','Q','A'); insert into storage.objects values ('guides','auction-guide.pdf'),('guides','tournament-guide.pdf'),('guides','score-guide.pdf')`);
