@@ -4,7 +4,8 @@ import { call } from '../lib/supabase';
 import { $, esc, ist, set } from './room';
 
 export type Side = { id: number; name: string; captain: string | null; grp: string; members: { id: number; name: string; role: string | null }[] };
-export type Cup = { role: 'owner' | 'admin' | 'scorer' | null; tournament: { code: string; name: string; place: string | null; about: string | null; starts_on: string | null; ends_on: string | null; status: string; groups: number; overs: number; wickets: number; pts_win: number; pts_tie: number; auction: string | null }; sides: Side[]; matches: Match[]; table: Row[] };
+export type News = { id: number; side_id: number | null; at: string; body: string };
+export type Cup = { role: 'owner' | 'admin' | 'scorer' | null; tournament: { code: string; name: string; place: string | null; about: string | null; starts_on: string | null; ends_on: string | null; status: string; groups: number; overs: number; wickets: number; pts_win: number; pts_tie: number; auction: string | null }; sides: Side[]; matches: Match[]; table: Row[]; news: News[] };
 type Pics = { tournament: string | null; sides: Record<string, string>; members: Record<string, string> };
 export const STATUS: Record<string, string> = { draft: 'Draft', upcoming: 'Upcoming', live: 'Live', completed: 'Completed' };
 
@@ -43,6 +44,8 @@ export function tableHtml(c: Cup) {
 
 export const squadHtml = (s: Side) => s.members.map((m) => `<li>${img(pics.members[m.id], 'players')}<span class="grow">${esc(m.name)}</span><span class="muted">${esc(m.role)}</span></li>`).join('');
 
+export const newsHtml = (c: Cup, n: News) => `<span class="grow" style="flex-basis:14rem"><span class="muted">${esc(when(n.at))}${n.side_id ? ` · for ${esc(nameIn(c)(n.side_id))}` : ''}</span><br /><span class="pre">${esc(n.body)}</span></span>`;
+
 /** The public page. */
 export function drawCup(c: Cup) {
   const t = c.tournament, final = c.matches.find((m) => m.stage === 'final' && m.winner), list = (ms: Match[]) => ms.map((m) => `<article class="card panel match">${matchHtml(c, m)}${moreHtml(c, m)}</article>`).join('');
@@ -52,6 +55,8 @@ export function drawCup(c: Cup) {
   $('#facts').textContent = [STATUS[t.status], t.starts_on ? day(t.starts_on) + (t.ends_on && t.ends_on !== t.starts_on ? ' to ' + day(t.ends_on) : '') : '', t.place, `${c.sides.length} teams`, `${t.overs} overs`].filter(Boolean).join(' · ');
   $('#about').textContent = t.about ?? '';
   set('#champion', final ? `<div class="stage"><div><p class="k">Champions</p><p class="who">${esc(nameIn(c)(final.winner!))}</p></div></div>` : '');
+  const items = c.news.map((n) => `<li>${newsHtml(c, n)}</li>`);
+  set('#news', items.length ? `<h2>Announcements</h2><ul class="list">${items.slice(0, 3).join('')}</ul>${items.length > 3 ? `<details><summary>Older announcements</summary><ul class="list">${items.slice(3).join('')}</ul></details>` : ''}` : '');
   const live = c.matches.filter((m) => m.status === 'live'), next = c.matches.filter((m) => m.status === 'scheduled'), over = c.matches.filter((m) => m.status === 'done' || m.status === 'no_result').reverse();
   set('#matches', [['Live now', live], ['Next matches', next], ['Results', over]].map(([h, ms]) => (ms as Match[]).length ? `<h2>${h}</h2><div class="matches">${list(ms as Match[])}</div>` : '').join('') || '<h2>Matches</h2><p class="muted">The fixtures are not ready yet.</p>');
   set('#points', t.groups && c.matches.some((m) => m.stage === 'group') ? `<h2>Points table</h2>${tableHtml(c)}` : '');

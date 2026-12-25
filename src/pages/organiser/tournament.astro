@@ -60,8 +60,16 @@ import { STAGES } from '../../lib/fixtures';
       <div id="matches" class="stack"></div>
       <div id="points"></div>
 
+      <div data-plan>
+      <h2>4. Announcements and WhatsApp</h2>
+      <p class="muted">Announcements are on the public page, where everyone can read them. If you change the time or ground of a match, an announcement is made by itself. WhatsApp opens with the message ready; you choose the group and press send.</p>
+      <div class="row" style="margin-bottom:.8rem"><button type="button" class="btn btn-ghost btn-sm" data-wa="schedule">Send match list</button><button type="button" class="btn btn-ghost btn-sm" data-wa="results">Send results and table</button></div>
+      <form class="card panel" id="say"><div class="fields"><label>For<select name="side"></select></label></div><label style="margin:.9rem 0">Announcement<textarea name="body" rows="2" required minlength="2" maxlength="500"></textarea></label><button class="btn btn-primary">Publish</button></form>
+      <ul class="list" id="newslist"></ul>
+      </div>
+
       <div data-owner>
-      <h2>4. Helpers</h2>
+      <h2>5. Helpers</h2>
       <p class="muted">A co-organiser can do everything except delete the tournament or invite people. A scorer can only enter toss, players, scores and results. Send each link to one person; it works once, for 7 days, with that person's Google account.</p>
       <form class="card panel row" id="helper"><label style="flex:1 1 12rem">Name<input name="name" required minlength="2" maxlength="60" /></label><label style="flex:1 1 12rem">Can do<select name="role"><option value="scorer">Scorer</option><option value="admin">Co-organiser</option></select></label><button class="btn btn-primary" style="align-self:end">Make a link</button></form>
       <ul class="list" id="helpers"></ul>

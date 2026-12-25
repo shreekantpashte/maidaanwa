@@ -63,6 +63,8 @@ export async function demo(db, rpc, fast) {
   for (const [i, [r1, w1, b1, r2, w2, b2]] of scores.entries()) await t('save_match', { p_match: matches[i].id, p: { status: r2 === null ? 'live' : 'done', r1, w1, b1, r2, w2, b2, bat_first: matches[i].side1, toss_winner: matches[i][i % 2 ? 'side2' : 'side1'], umpires: 'Umpire One, Umpire Two' } });
   for (const m of matches.slice(0, 4)) await t('set_lineup', { p_match: m.id, p_members: sides.filter((s) => s.id === m.side1 || s.id === m.side2).flatMap((s) => s.members.map((p) => p.id)) });
 
+  await t('add_news', { p_side: null, p_body: 'Please reach the ground 30 minutes before your match.' });
+
   const { step, timeUp } = await make(db, rpc, 'ipldemo', 'IPL Style Demo Auction');
   (async function play() {
     try {

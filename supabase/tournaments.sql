@@ -94,6 +94,17 @@ create table helpers (                                 -- co-organisers and scor
 );
 create index helpers_by_user on helpers (user_id);
 
+create table news (                                    -- announcements, for everybody or for one team; all are public
+  id            bigint generated always as identity primary key,
+  tournament_id bigint not null references tournaments on delete cascade,
+  side_id       bigint references sides on delete cascade,
+  at            timestamptz not null default clock_timestamp(),
+  body          text not null check (length(trim(body)) between 2 and 500)
+);
+create index news_tournament on news (tournament_id, id);
+create index news_side on news (side_id);
+
+alter table news        enable row level security;
 alter table lineups     enable row level security;
 alter table changes     enable row level security;
 alter table helpers     enable row level security;
@@ -152,6 +163,7 @@ create function tournament_state(p_code text) returns jsonb language sql stable 
     'matches', (select coalesce(jsonb_agg(to_jsonb(m) - 'tournament_id' || jsonb_build_object(
                   'players', (select coalesce(jsonb_agg(member_id order by member_id), '[]') from lineups where match_id = m.id),
                   'changes', (select coalesce(jsonb_agg(jsonb_build_object('at', at, 'by', by_role, 'now', now) order by id), '[]') from changes where match_id = m.id)) order by stage_no(m.stage), m.at nulls last, m.id), '[]') from matches m where m.tournament_id = t.id),
+    'news', (select coalesce(jsonb_agg(to_jsonb(w) - 'tournament_id' order by w.id desc), '[]') from (select * from news where tournament_id = t.id order by id desc limit 50) w),
     'table', (select coalesce(jsonb_agg(s), '[]') from standings(t) s))
   from tournaments t where t.code = p_code and (t.status <> 'draft' or t.owner_id = auth.uid())
 $$;
@@ -320,6 +332,11 @@ begin
     raise exception 'The next round is already made from this result. Remove those matches first'; end if;
   update matches set at = n.at, venue = nullif(trim(n.venue), ''), status = n.status, toss_winner = n.toss_winner, bat_first = n.bat_first, umpires = nullif(trim(n.umpires), ''), r1 = n.r1, w1 = n.w1, b1 = n.b1,
     r2 = n.r2, w2 = n.w2, b2 = n.b2, winner = n.winner, best = nullif(trim(n.best), ''), note = nullif(trim(n.note), '') where id = m.id;
+  -- people may already have planned with the old time or ground
+  if t.status <> 'draft' and n.status = 'scheduled' and m.at is not null and (n.at, nullif(trim(n.venue), '')) is distinct from (m.at, m.venue) then
+    insert into news (tournament_id, body) values (t.id, 'Match changed: ' || (select name from sides where id = m.side1) || ' v ' || (select name from sides where id = m.side2) || ' is now '
+      || coalesce('on ' || to_char(n.at at time zone 'Asia/Kolkata', 'FMDay FMDD FMMonth, FMHH12:MI am'), 'without a fixed time') || coalesce(', ' || nullif(trim(n.venue), ''), ''));
+  end if;
   if (m.status in ('done','no_result') or n.status in ('done','no_result'))
      and (n.status, n.winner, n.r1, n.w1, n.b1, n.r2, n.w2, n.b2) is distinct from (m.status, m.winner, m.r1, m.w1, m.b1, m.r2, m.w2, m.b2) then
     insert into changes (match_id, by_role, by_user, now) values (m.id, r, auth.uid(), jsonb_build_object('status', n.status, 'winner', n.winner, 'r1', n.r1, 'w1', n.w1, 'b1', n.b1, 'r2', n.r2, 'w2', n.w2, 'b2', n.b2));
@@ -337,6 +354,18 @@ begin
   insert into lineups select distinct m.id, x from unnest(p_members) x;
   if exists (select 1 from lineups l join members b on b.id = l.member_id where l.match_id = m.id group by b.side_id having count(*) > 11) then raise exception 'At most 11 players from each team'; end if;
 end $$;
+
+create function add_news(p_code text, p_side bigint, p_body text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare t tournaments := own_t(p_code);
+begin
+  if p_side is not null and not exists (select 1 from sides where id = p_side and tournament_id = t.id) then raise exception 'No such team'; end if;
+  if (select count(*) from news where tournament_id = t.id) >= 500 then raise exception 'At most 500 announcements. Remove old ones first'; end if;
+  insert into news (tournament_id, side_id, body) values (t.id, p_side, trim(p_body));
+end $$;
+
+create function remove_news(p_code text, p_news bigint) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare t tournaments := own_t(p_code);
+begin delete from news where id = p_news and tournament_id = t.id; end $$;
 
 -- ───────────── co-organisers and scorers ─────────────
 
@@ -368,11 +397,11 @@ begin
 end $$;
 
 -- ───────────── who may call what (only the new things: schema.sql has already set its own) ─────────────
-revoke all on tournaments, sides, members, matches, lineups, changes, helpers from public, anon, authenticated;
-revoke execute on function own_t(text, text[]), my_role(tournaments), set_lineup(text, bigint, bigint[]), add_helper(text, text, text), tournament_helpers(text), remove_helper(text, bigint), join_tournament(uuid), stage_no(text), standings(tournaments), tournament_state(text), tournament_pics(text), my_tournaments(), create_tournament(text),
+revoke all on tournaments, sides, members, matches, lineups, changes, helpers, news from public, anon, authenticated;
+revoke execute on function own_t(text, text[]), add_news(text, bigint, text), remove_news(text, bigint), my_role(tournaments), set_lineup(text, bigint, bigint[]), add_helper(text, text, text), tournament_helpers(text), remove_helper(text, bigint), join_tournament(uuid), stage_no(text), standings(tournaments), tournament_state(text), tournament_pics(text), my_tournaments(), create_tournament(text),
   save_tournament(text, jsonb), delete_tournament(text), save_side(text, bigint, text, text, text), remove_side(text, bigint), import_auction(text, text), add_members(text, bigint, jsonb),
   remove_member(text, bigint), set_tournament_picture(text, text, bigint, text), add_matches(text, jsonb, boolean), remove_match(text, bigint), save_match(text, bigint, jsonb) from public, anon, authenticated;
 grant execute on function tournament_state(text), tournament_pics(text) to anon, authenticated;
 grant execute on function my_tournaments(), create_tournament(text), save_tournament(text, jsonb), delete_tournament(text), save_side(text, bigint, text, text, text), remove_side(text, bigint),
   import_auction(text, text), add_members(text, bigint, jsonb), remove_member(text, bigint), set_tournament_picture(text, text, bigint, text), add_matches(text, jsonb, boolean),
-  remove_match(text, bigint), save_match(text, bigint, jsonb), set_lineup(text, bigint, bigint[]), add_helper(text, text, text), tournament_helpers(text), remove_helper(text, bigint), join_tournament(uuid) to authenticated;
+  remove_match(text, bigint), save_match(text, bigint, jsonb), set_lineup(text, bigint, bigint[]), add_news(text, bigint, text), remove_news(text, bigint), add_helper(text, text, text), tournament_helpers(text), remove_helper(text, bigint), join_tournament(uuid) to authenticated;

@@ -1,8 +1,9 @@
 // Organiser: one tournament. Every action is a database function that checks the owner.
 import { balls, groupMatches, nextRound, overs, timeOf, type Match } from '../lib/fixtures';
+import { newsText, reminderText, resultsText, scheduleText } from '../lib/share';
 import { picture } from '../lib/pictures';
 import { call, sb } from '../lib/supabase';
-import { loadPics, matchHtml, moreHtml, nameIn, sidePic, tableHtml, type Cup } from './cup';
+import { loadPics, matchHtml, moreHtml, nameIn, newsHtml, sidePic, tableHtml, type Cup } from './cup';
 import { $, esc, say, set } from './room';
 
 const code = new URLSearchParams(location.search).get('t'), link = `${location.origin}/tournament/?t=${code}`;
@@ -40,7 +41,7 @@ function matchForm(m: Match) {
     <div class="fields" style="margin:.9rem 0">${team(1)}${team(2)}</div>
     <div class="fields">${m.stage === 'group' ? '' : `<label>Only if level or no result: who goes through<select name="winner">${option('', 'Not needed')}${two.map((id) => option(id, name(id), m.winner === id)).join('')}</select></label>`}
       <label>Player of the match<input name="best" maxlength="60" value="${esc(m.best)}" /></label><label>Note<input name="note" maxlength="200" value="${esc(m.note)}" /></label></div>
-    <div class="row" style="margin-top:.9rem"><button class="btn btn-primary btn-sm">Save match</button>${m.status === 'scheduled' && !plan ? `<button type="button" class="btn btn-danger btn-sm" data-rmmatch="${m.id}">Remove match</button>` : ''}</div></form>
+    <div class="row" style="margin-top:.9rem"><button class="btn btn-primary btn-sm">Save match</button>${m.status === 'scheduled' && !plan ? `<button type="button" class="btn btn-ghost btn-sm" data-wa="match:${m.id}">Send reminder</button><button type="button" class="btn btn-danger btn-sm" data-rmmatch="${m.id}">Remove match</button>` : ''}</div></form>
     ${two.some((id) => c.sides.find((s) => s.id === id)!.members.length) ? `<form data-lineup="${m.id}"><b>Who plays (at most 11 from each team)</b><div class="fields" style="margin:.6rem 0;align-items:start">${two.map((id) => `<fieldset><legend>${esc(name(id))}</legend>${c.sides.find((s) => s.id === id)!.members.map((p) => `<label class="tick"><input type="checkbox" name="p" value="${p.id}"${m.players.includes(p.id) ? ' checked' : ''} /> ${esc(p.name)}</label>`).join('') || '<span class="muted">No players in the list</span>'}</fieldset>`).join('')}</div><button class="btn btn-ghost btn-sm">Save players</button></form>` : ''}`;
 }
 
@@ -63,6 +64,8 @@ function draw() {
     <ul class="list">${s.members.map((m) => `<li><span class="grow">${esc(m.name)} <span class="muted">${esc(m.role)}</span></span><button type="button" class="btn btn-ghost btn-sm" data-pic="member:${m.id}" aria-label="Photo of ${esc(m.name)}">Photo</button><button type="button" class="btn btn-ghost btn-sm" data-rmmember="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button></li>`).join('')}</ul>
     <form data-squad="${s.id}" style="margin-top:.8rem"><label>Add players, one on each line: name, role<textarea name="list" rows="3" required placeholder="Amit Rao, Batter"></textarea></label><button class="btn btn-ghost btn-sm" style="margin-top:.6rem">Add players</button></form></details>`).join('') || '<p class="muted">No teams yet.</p>');
   $('#make').hidden = t.groups === 0;
+  $('#say select').innerHTML = option('', 'Everybody') + c.sides.map((s) => option(s.id, s.name)).join('');
+  set('#newslist', c.news.map((n) => `<li>${newsHtml(c, n)}<button type="button" class="btn btn-ghost btn-sm" data-wa="news:${n.id}">WhatsApp</button><button type="button" class="btn btn-ghost btn-sm" data-rmnews="${n.id}" aria-label="Remove announcement">Remove</button></li>`).join('') || '<li class="muted">No announcements yet.</li>');
   const picks = c.sides.map((s) => option(s.id, s.name)).join('');
   document.querySelectorAll('.pick').forEach((e) => { e.innerHTML = picks; });
   set('#matches', c.matches.map((m) => `<details class="card panel"><summary><div class="match">${matchHtml(c, m)}</div></summary>${moreHtml(c, m)}${matchForm(m)}</details>`).join('') || '<p class="muted">No matches yet.</p>');
@@ -71,7 +74,14 @@ function draw() {
 
 let target = '';
 function listen() {
-  const copy = async (url: string, done = 'Link copied') => { try { await navigator.clipboard.writeText(url); say(done, true); } catch { prompt('Copy this link:', url); } };
+  const copy = async (url: string, done = 'Link copied') => { try { await navigator.clipboard.writeText(url); say(done, true); } catch { prompt('Copy this:', url); } };
+  const whatsapp = (kind: string) => {
+    if (c.tournament.status === 'draft') { say('Publish the tournament first: nobody can open the link in the message yet'); return $('#alert').scrollIntoView({ block: 'center' }); }
+    const [k, id] = kind.split(':'), url = 'https://wa.me/?text=' + encodeURIComponent(k === 'schedule' ? scheduleText(c, link) : k === 'results' ? resultsText(c, link)
+      : k === 'match' ? reminderText(c, c.matches.find((m) => m.id === Number(id))!, link) : newsText(c, c.news.find((n) => n.id === Number(id))!, link));
+    if (url.length > 7000) return copy(decodeURIComponent(url.split('text=')[1]), 'This message is too long for a link, so it is copied. Paste it in WhatsApp');
+    open(url, '_blank', 'noopener');
+  };
   $('#copy').addEventListener('click', () => copy(link, c.tournament.status === 'draft' ? 'Link copied. Others can open it after you publish the tournament' : undefined));
   $('#manage').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -91,6 +101,7 @@ function listen() {
     else if (f.dataset.side) act(b, 'save_side', { p_side: Number(f.dataset.side), p_name: d.name, p_captain: d.captain, p_grp: d.grp ?? null }, 'Team saved');
     else if (f.dataset.squad) act(b, 'add_members', { p_side: Number(f.dataset.squad), p_members: d.list.split('\n').map((l) => l.split(/[,\t]/)).filter((x) => x[0].trim()).map(([name, role]) => ({ name, role: role ?? '' })) }, 'Players added');
     else if (f.id === 'helper') { if (await act(b, 'add_helper', { p_name: d.name, p_role: d.role }, 'Link is ready. Press Copy link and send it to that person')) f.reset(); }
+    else if (f.id === 'say') { if (await act(b, 'add_news', { p_side: d.side ? Number(d.side) : null, p_body: d.body }, 'Announcement published')) f.reset(); }
     else if (f.dataset.lineup) act(b, 'set_lineup', { p_match: Number(f.dataset.lineup), p_members: new FormData(f).getAll('p').map(Number) }, 'Players saved');
     else if (f.dataset.match) {
       const n = (v: string) => v === '' ? null : Number(v), b1 = d.b1 ? balls(d.b1) : null, b2 = d.b2 ? balls(d.b2) : null;
@@ -99,10 +110,12 @@ function listen() {
     }
   });
   $('#manage').addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-pic],button[data-rmside],button[data-rmmember],button[data-rmmatch],button[data-invite],button[data-rmhelper]');
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-pic],button[data-rmside],button[data-rmmember],button[data-rmmatch],button[data-invite],button[data-rmhelper],button[data-wa],button[data-rmnews]');
     if (!b) return;
     const d = b.dataset;
     if (d.pic) { target = d.pic; $('#file').click(); }
+    else if (d.wa) whatsapp(d.wa);
+    else if (d.rmnews && confirm('Remove this announcement?')) act(b, 'remove_news', { p_news: Number(d.rmnews) }, 'Announcement removed');
     else if (d.invite) copy(`${location.origin}/organiser/join/#${d.invite}`);
     else if (d.rmhelper && confirm('Remove this helper? They can no longer change this tournament.')) act(b, 'remove_helper', { p_helper: Number(d.rmhelper) }, 'Helper removed');
     else if (d.rmside && confirm('Remove this team and its players?')) act(b, 'remove_side', { p_side: Number(d.rmside) }, 'Team removed');
