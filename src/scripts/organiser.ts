@@ -1,5 +1,5 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
-import { auctionRow, cupRow, myAuctions, myTournaments, planNote, showUser, signIn, signOut } from './account';
+import { auctionRow, cupRow, loadPlans, myAuctions, myTournaments, planNote, showUser, signIn, signOut } from './account';
 import { excelText } from '../lib/excel';
 import { info, limitsHtml } from '../lib/explain';
 import { autoRules, rupees, type RuleNumbers } from '../lib/rules';
@@ -193,6 +193,7 @@ async function start() {
   if (code) return manage();
   $('#home').hidden = false;
   showUser($('#me'), session.user);
+  loadPlans($('#plans'));
   $('#out').addEventListener('click', signOut);
   onForm('#new', async (_f, d) => { try { location.href = `/organiser/?a=${await call<string>('create_auction', { p_name: d.name })}`; } catch (e) { say(errText(e)); } });
   $('#mine').innerHTML = (await myAuctions()).map(auctionRow).join('') || '<li class="muted">No auctions yet.</li>';

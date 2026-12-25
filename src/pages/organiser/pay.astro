@@ -9,6 +9,8 @@ import { inr, PLANS } from '../../lib/plans';
     <p class="alert" id="alert" role="alert" hidden></p>
     <section class="card panel" id="signin" hidden><h2 style="margin-top:0">Sign in to buy a plan</h2><p class="muted">Your plan is saved in your organiser account.</p><button type="button" class="btn btn-primary" id="google">Sign in with Google</button></section>
     <p class="practice" id="note" hidden></p>
+    <section id="plans" hidden></section>
+    <h2 id="buy-title" hidden>Buy a plan</h2>
     <form class="card panel buy" id="buy" hidden>
       <fieldset class="pick"><legend>1. Choose a plan</legend>
         {PLANS.filter((p) => p.ready).map((p) => <label class="tick"><input type="radio" name="service" value={p.id} checked={p.id === 'full'} /><span class="grow"><b>{p.name}</b><span class="muted">{p.text}</span></span><b class="num">{inr(p.price)}</b></label>)}
@@ -39,7 +41,7 @@ import { inr, PLANS } from '../../lib/plans';
   import { encode } from 'uqr';
   import { call, sb } from '../../lib/supabase';
   import { inr, PLANS } from '../../lib/plans';
-  import { orderRow, signIn, type Plans } from '../../scripts/account';
+  import { orderRow, showPlans, signIn, type Plans } from '../../scripts/account';
   import { $, esc, say } from '../../scripts/room';
   const form = $<HTMLFormElement>('#buy'), want = new URLSearchParams(location.search).get('plan');
   let p: Plans;
@@ -60,14 +62,15 @@ import { inr, PLANS } from '../../lib/plans';
   }
   async function load() {
     p = await call<Plans>('my_plans');
-    form.hidden = !p.pay || p.admin;
+    form.hidden = $('#buy-title').hidden = !p.pay || p.admin;
+    showPlans($('#plans'), p);
     $('#note').hidden = !!p.pay && !p.admin;
     $('#note').textContent = p.admin ? 'You are the site owner, so you do not need to pay.' : 'Payments are not open yet. Until then you can use everything for free.';
     $('#mine').hidden = !p.orders.length;
     $('#orders').innerHTML = p.orders.map((o) => orderRow(o)).join('');
     if (!p.pay) return;
     $('#payee').textContent = p.pay.payee; $('#upi').textContent = p.pay.upi;
-    $('#help').innerHTML = `We check payments by hand. Your plan is on when the payment below says Approved.${p.pay.contact ? ` Questions: <b>${esc(p.pay.contact)}</b>` : ''}`;
+    $('#help').innerHTML = `We check payments by hand. Your plan appears at the top of this page after that.${p.pay.contact ? ` Questions: <b>${esc(p.pay.contact)}</b>` : ''}`;
     drawQr(p.pay.upi, p.pay.payee); draw();
   }
   (async () => {

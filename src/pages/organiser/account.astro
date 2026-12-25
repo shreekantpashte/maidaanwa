@@ -8,6 +8,7 @@ import Base from '../../layouts/Base.astro';
     <p class="alert" id="alert" role="alert" hidden></p>
     <div id="account" hidden>
       <section class="card panel me big" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><a class="btn btn-ghost btn-sm" href="/organiser/admin/" id="admin" hidden>Payments admin</a><a class="btn btn-ghost btn-sm" href="/organiser/pay/">Plans and payments</a><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></section>
+      <section id="plans" hidden></section>
       <dl class="facts num" id="facts"></dl>
       <p class="muted">Your name, email and photo come from your Google account. Change them there; the new ones appear after your next sign in. Captains and guests cannot see them.</p>
       <h2>Finished auctions</h2>
@@ -18,8 +19,8 @@ import Base from '../../layouts/Base.astro';
   </main>
 </Base>
 <script>
-  import { call, sb } from '../../lib/supabase';
-  import { auctionRow, cupRow, date, myAuctions, myTournaments, showUser, signOut, type Plans } from '../../scripts/account';
+  import { sb } from '../../lib/supabase';
+  import { auctionRow, cupRow, date, loadPlans, myAuctions, myTournaments, showUser, signOut } from '../../scripts/account';
   import { $, esc, say } from '../../scripts/room';
   (async () => {
     const { data: { session } } = await sb.auth.getSession();
@@ -27,7 +28,7 @@ import Base from '../../layouts/Base.astro';
     showUser($('#me'), session.user);
     $('#out').addEventListener('click', signOut);
     $('#account').hidden = false;
-    call<Plans>('my_plans').then((p) => { $('#admin').hidden = !p.admin; }, () => {});
+    loadPlans($('#plans')).then((p) => { $('#admin').hidden = !p?.admin; });
     const [auctions, cups] = await Promise.all([myAuctions(), myTournaments()]), done = auctions.filter((a) => a.status === 'finished'), over = cups.filter((t) => t.status === 'completed');
     const facts = [['Auctions made', auctions.length], ['Auctions finished', done.length], ['Tournaments', cups.length], ['Member since', session.user.created_at ? date(session.user.created_at) : '']];
     $('#facts').innerHTML = facts.map(([k, v]) => `<div class="card"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
