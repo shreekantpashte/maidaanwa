@@ -7,6 +7,7 @@ Live player auctions in pretend rupees for society cricket. Organisers sign in w
 | [docs/PLAN.md](docs/PLAN.md) | What we are building, prices, what comes next |
 | [docs/Auction-Guide-3.pdf](docs/Auction-Guide-3.pdf) | Guide with pictures for organiser, captains and viewers (made from `docs/guide/guide.html`) |
 | [docs/RULES.md](docs/RULES.md) | Auction rules in English, Hindi and Marathi, to share with captains |
+| [docs/MAIDAANWA-PRODUCT-AUDIT.md](docs/MAIDAANWA-PRODUCT-AUDIT.md) | Audit of 25 Dec 2026: what works, what is missing, security, roadmap |
 | [docs/SETUP.md](docs/SETUP.md) | New Supabase, Google sign-in, GitHub and Vercel, step by step |
 | [docs/AUCTION-DAY.md](docs/AUCTION-DAY.md) | Checklist for the practice and the auction day |
 
