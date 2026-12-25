@@ -47,6 +47,10 @@ async function make(db, rpc, p_code, p_name) {
 }
 
 export async function demo(db, rpc, fast) {
+  // the demo organiser is also the site owner; the helper account has sent a payment
+  await db.query('insert into admins values ($1)', [ORG]);
+  await rpc(ORG, 'save_payment', { p_upi: 'demo@upi', p_payee: 'Demo Owner', p_contact: '' });
+  await rpc('00000000-0000-0000-0000-000000000002', 'place_order', { p_service: 'auction', p_utr: '123456789012' });
   const old = await make(db, rpc, 'iplresult', 'IPL Style Demo: finished');
   await old.step(0);
   await old.org('start_auction', { p_practice: false });

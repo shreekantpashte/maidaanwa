@@ -33,7 +33,7 @@ const money = [
     </section>
 
     <section id="home" hidden>
-      <div class="card panel me" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><a class="btn btn-ghost btn-sm" href="/organiser/account/">Account and history</a><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
+      <div class="card panel me" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><a class="btn btn-ghost btn-sm" href="/organiser/pay/">Plans and payments</a><a class="btn btn-ghost btn-sm" href="/organiser/account/">Account and history</a><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
       <h1 style="margin-top:2rem">Your auctions</h1>
       <ul class="list" id="mine"></ul>
       <h2>New auction</h2>
@@ -99,6 +99,7 @@ const money = [
       <div id="start-box" hidden>
         <h2>4. Start</h2>
         <div class="card panel"><p style="margin-top:0">Run a practice first. You can clear it and practise again. The real auction can be run only once.</p>
+          <p class="plan" id="plan" hidden></p>
           <div class="row"><button type="button" class="btn btn-ghost" id="practise">Start practice</button><button type="button" class="btn btn-primary" id="go">Start the real auction</button></div></div>
       </div>
 

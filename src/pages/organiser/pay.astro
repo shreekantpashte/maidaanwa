@@ -1,0 +1,82 @@
+---
+import Base from '../../layouts/Base.astro';
+import { inr, PLANS } from '../../lib/plans';
+---
+<Base title="Plans and payments">
+  <main class="wrap page">
+    <a href="/organiser/">← All auctions and tournaments</a>
+    <h1 style="margin:.4rem 0 1rem">Plans and payments</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <section class="card panel" id="signin" hidden><h2 style="margin-top:0">Sign in to buy a plan</h2><p class="muted">Your plan is saved in your organiser account.</p><button type="button" class="btn btn-primary" id="google">Sign in with Google</button></section>
+    <p class="practice" id="note" hidden></p>
+    <form class="card panel buy" id="buy" hidden>
+      <fieldset class="pick"><legend>1. Choose a plan</legend>
+        {PLANS.filter((p) => p.ready).map((p) => <label class="tick"><input type="radio" name="service" value={p.id} checked={p.id === 'full'} /><span class="grow"><b>{p.name}</b><span class="muted">{p.text}</span></span><b class="num">{inr(p.price)}</b></label>)}
+      </fieldset>
+      <fieldset><legend>2. Pay with UPI</legend>
+        <div class="way"><div id="qr" role="img" aria-label="QR code for this payment"></div>
+          <div class="grow"><p class="num sum" id="sum"></p><p>To <b id="payee"></b></p><p class="row"><b id="upi" class="upi"></b><button type="button" class="btn btn-ghost btn-sm" id="copy">Copy UPI ID</button></p>
+            <a class="btn btn-ghost btn-sm" id="app">Open a UPI app on this phone</a><p class="muted">Scan the code with any UPI app, or send the exact amount to this UPI ID.</p></div></div>
+      </fieldset>
+      <fieldset><legend>3. Tell us you paid</legend>
+        <label>UPI reference number (12 digits, in your UPI app’s payment details)<input name="utr" required inputmode="numeric" autocomplete="off" pattern="(\s*\d){12}\s*" title="12 digits" /></label>
+        <button class="btn btn-primary" style="margin-top:.9rem">Send for checking</button>
+        <p class="muted" id="help"></p>
+      </fieldset>
+    </form>
+    <section id="mine" hidden><h2>Your payments</h2><ul class="list" id="orders"></ul></section>
+  </main>
+</Base>
+<script>
+  import { renderSVG } from 'uqr';
+  import { BRAND } from '../../data/brand';
+  import { call, sb } from '../../lib/supabase';
+  import { inr, PLANS } from '../../lib/plans';
+  import { orderRow, signIn, type Plans } from '../../scripts/account';
+  import { $, esc, say } from '../../scripts/room';
+  const form = $<HTMLFormElement>('#buy'), want = new URLSearchParams(location.search).get('plan');
+  let p: Plans;
+  function draw() {
+    const plan = PLANS.find((x) => x.id === new FormData(form).get('service'))!, { upi, payee } = p.pay!;
+    const link = `upi://pay?pa=${upi}&pn=${encodeURIComponent(payee)}&am=${plan.price}.00&cu=INR&tn=${encodeURIComponent(`${BRAND} ${plan.name}`)}`;
+    $('#qr').innerHTML = renderSVG(link, { border: 2 });
+    $<HTMLAnchorElement>('#app').href = link;
+    $('#sum').textContent = inr(plan.price);
+  }
+  async function load() {
+    p = await call<Plans>('my_plans');
+    form.hidden = !p.pay || p.admin;
+    $('#note').hidden = !!p.pay && !p.admin;
+    $('#note').textContent = p.admin ? 'You are the site owner, so you do not need to pay.' : 'Payments are not open yet. Until then you can use everything for free.';
+    $('#mine').hidden = !p.orders.length;
+    $('#orders').innerHTML = p.orders.map((o) => orderRow(o)).join('');
+    if (!p.pay) return;
+    $('#payee').textContent = p.pay.payee; $('#upi').textContent = p.pay.upi;
+    $('#help').innerHTML = `We check payments by hand. Your plan is on when the payment below says Approved.${p.pay.contact ? ` Questions: <b>${esc(p.pay.contact)}</b>` : ''}`;
+    draw();
+  }
+  (async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { $('#signin').hidden = false; $('#google').addEventListener('click', signIn); return; }
+    const radio = form.querySelector<HTMLInputElement>(`input[value="${want === 'auction' ? 'auction' : 'full'}"]`)!;
+    radio.checked = true;
+    form.addEventListener('change', draw);
+    $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(p.pay!.upi); say('UPI ID copied', true); } catch { say('Could not copy. Type the UPI ID by hand'); } });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = new FormData(form), b = form.querySelector<HTMLButtonElement>('button:not([type])')!;
+      b.disabled = true;
+      try { await call('place_order', { p_service: d.get('service'), p_utr: d.get('utr') }); form.querySelector<HTMLInputElement>('[name=utr]')!.value = ''; await load(); say('Thank you. We will check your payment', true); }
+      catch (x) { say((x as Error).message); }
+      b.disabled = false; $('#alert').scrollIntoView({ block: 'center' });
+    });
+    await load();
+  })().catch((e) => say(e.message));
+</script>
+<style>
+  .buy { display: grid; gap: 1.2rem; } fieldset p { margin: .4rem 0; } legend { font-size: 1.1rem; }
+  .pick { display: grid; gap: .5rem; } .pick label { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; } .pick label:has(:checked) { border-color: var(--accent-2); box-shadow: inset 0 0 0 1px var(--accent-2); background: #f2f6ff; } .pick .grow { flex: 1; display: grid; }
+  .way { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: center; } .way .grow { flex: 1 1 15rem; min-width: 0; } #qr { width: 12rem; flex: none; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+  .sum { font-size: 2.2rem; font-weight: 800; line-height: 1.1; } .upi { overflow-wrap: anywhere; }
+  @media (pointer: fine) { #app { display: none; } }
+</style>

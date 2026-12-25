@@ -1,0 +1,59 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Payments admin">
+  <main class="wrap page">
+    <a href="/organiser/account/">← My account</a>
+    <h1 style="margin:.4rem 0 1rem">Payments admin</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <div id="admin" hidden>
+      <p class="muted">Before you approve, open your bank or UPI app and check that the amount arrived with the same reference number.</p>
+      <ul class="list" id="orders"></ul>
+      <h2>Your UPI ID</h2>
+      <p class="practice" id="off" hidden>Payments are off: everything on the website is free. Save a UPI ID to switch them on.</p>
+      <form class="card panel" id="settings"><div class="fields">
+        <label>UPI ID (empty = payments off)<input name="upi" autocomplete="off" maxlength="97" /></label>
+        <label>Name in your UPI app<input name="payee" maxlength="60" /></label>
+        <label>Help contact that customers see<input name="contact" maxlength="60" /></label></div>
+        <p class="muted">Signed-in organisers see these three on the payment page.</p>
+        <button class="btn btn-primary">Save</button></form>
+    </div>
+  </main>
+</Base>
+<script>
+  import { call, sb } from '../../lib/supabase';
+  import { orderRow, type Order, type Plans } from '../../scripts/account';
+  import { $, say } from '../../scripts/room';
+  import { inr } from '../../lib/plans';
+  const form = $<HTMLFormElement>('#settings');
+  let orders: Order[] = [];
+  async function load() {
+    orders = await call<Order[]>('admin_orders');
+    $('#orders').innerHTML = orders.map((o) => orderRow(o, true)).join('') || '<li class="muted">No payments yet.</li>';
+  }
+  (async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { location.replace('/organiser/'); return; }
+    await load();
+    const { pay } = await call<Plans>('my_plans');
+    $('#admin').hidden = false; $('#off').hidden = !!pay;
+    for (const k of ['upi', 'payee', 'contact'] as const) form.querySelector<HTMLInputElement>(`[name=${k}]`)!.value = pay?.[k] ?? '';
+    $('#orders').addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ok]'), o = orders.find((x) => x.id === Number(b?.dataset.id));
+      if (!b || !o) return;
+      const yes = b.dataset.ok === '1';
+      if (yes && !confirm(`Did ${inr(o.amount)} with reference ${o.utr} arrive in your account?`)) return;
+      const note = yes ? null : prompt('Why? The customer sees this.', 'We could not find this payment');
+      if (!yes && note === null) return;
+      b.disabled = true;
+      try { await call('decide_order', { p_order: o.id, p_ok: yes, p_note: note }); say(yes ? 'Approved. The plan is on' : 'Rejected', true); await load(); } catch (x) { say((x as Error).message); b.disabled = false; }
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(form)) as Record<string, string>, on = !!d.upi.trim();
+      if (!on && !confirm('Switch payments off? Everything becomes free.')) return;
+      try { await call('save_payment', { p_upi: d.upi, p_payee: d.payee, p_contact: d.contact }); $('#off').hidden = on; say(on ? 'Saved. Payments are on' : 'Payments are off', true); } catch (x) { say((x as Error).message); }
+      $('#alert').scrollIntoView({ block: 'center' });
+    });
+  })().catch((e) => say(e.message));
+</script>

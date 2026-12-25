@@ -1,7 +1,8 @@
 // The signed-in organiser: who they are and what they made. Used by the organiser's home and the account page.
 import type { User } from '@supabase/supabase-js';
-import { call, sb } from '../lib/supabase';
-import { esc, ist } from './room';
+import { call, demoSignIn, sb } from '../lib/supabase';
+import { inr, PLANS } from '../lib/plans';
+import { esc, ist, say } from './room';
 
 type Auction = { code: string; name: string; event_at: string | null; status: string };
 type Tournament = { code: string; name: string; starts_on: string | null; status: string; role: string };
@@ -9,6 +10,31 @@ export const myAuctions = () => call<Auction[]>('my_auctions');
 export const myTournaments = () => call<Tournament[]>('my_tournaments');
 export const date = (d: string) => ist(d, { dateStyle: 'medium' });
 export const signOut = async () => { await sb.auth.signOut(); location.href = '/organiser/'; };
+
+// without location.hash: Google's answer comes back after a #, and a second # makes it unreadable
+export async function signIn() {
+  if (demoSignIn) return demoSignIn();
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + location.search } });
+  if (error) say(error.message);
+}
+
+export type Order = { id: number; service: string; amount: number; utr: string; status: 'pending' | 'approved' | 'rejected'; note: string | null; auction: string | null; tournament: string | null; created_at: string; email?: string };
+export type Plans = { admin: boolean; must_pay: boolean; pay: { upi: string; payee: string; contact: string | null } | null; can: { auction: number; tournament: number }; orders: Order[] };
+const STATE = { pending: 'Being checked', approved: 'Approved', rejected: 'Not accepted' };
+export function orderRow(o: Order, admin = false) {
+  const used = [o.auction && 'auction', o.tournament && 'tournament'].filter(Boolean).join(' and ');
+  const button = (ok: number, text: string, cls: string) => `<button type="button" class="btn ${cls} btn-sm" data-ok="${ok}" data-id="${o.id}">${text}</button>`;
+  return `<li><span class="grow" style="flex-basis:14rem"><b>${PLANS.find((p) => p.id === o.service)?.name ?? esc(o.service)} · <span class="num">${inr(o.amount)}</span></b><br><span class="muted">${esc(date(o.created_at))} · reference <span class="num">${esc(o.utr)}</span>${admin ? ' · ' + esc(o.email ?? 'account deleted') : ''}${used ? ` · used for the ${used}` : ''}${o.note ? ' · ' + esc(o.note) : ''}</span></span><b class="order ${o.status}">${STATE[o.status]}</b>${admin && !used ? (o.status === 'approved' ? '' : button(1, 'Approve', 'btn-primary')) + (o.status === 'rejected' ? '' : button(0, 'Reject', 'btn-ghost')) : ''}</li>`;
+}
+
+/** The line next to "Start the real auction" and the tournament status: does this need a payment? */
+export async function planNote(box: HTMLElement, kind: 'auction' | 'tournament', code = '') {
+  const p = await call<Plans>('my_plans').catch(() => null);      // only a hint: the database decides
+  if (!p?.must_pay || p.orders.some((o) => o.tournament && o.tournament === code)) return;
+  const plan = PLANS.find((x) => x.id === (kind === 'auction' ? 'auction' : 'full'))!, what = kind === 'auction' ? 'Starting the real auction' : 'Publishing this tournament';
+  box.innerHTML = p.can[kind] ? `${what} uses your approved plan.` : `${what} needs a plan (<b>${inr(plan.price)}</b>). ${kind === 'auction' ? 'Practice' : 'Preparing it'} is free. <a href="/organiser/pay/?plan=${plan.id}">See plans and pay</a>`;
+  box.hidden = false;
+}
 
 const LABEL: Record<string, string> = { setup: 'Setting up', practice: 'Practice', live: 'Live', finished: 'Finished' };
 export const auctionRow = (a: Auction) => `<li><span class="grow" style="flex-basis:12rem"><b>${esc(a.name)}</b> <span class="muted">${LABEL[a.status]}${a.event_at ? ' · ' + esc(date(a.event_at)) : ''}</span></span><a class="btn btn-ghost btn-sm" href="/live/?a=${a.code}">Guest view</a><a class="btn btn-ghost btn-sm" href="/organiser/?a=${a.code}">${a.status === 'finished' ? 'See results' : 'Open'}</a></li>`;

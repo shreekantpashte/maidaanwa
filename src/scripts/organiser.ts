@@ -1,5 +1,5 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
-import { auctionRow, cupRow, myAuctions, myTournaments, showUser, signOut } from './account';
+import { auctionRow, cupRow, myAuctions, myTournaments, planNote, showUser, signIn, signOut } from './account';
 import { excelText } from '../lib/excel';
 import { info, limitsHtml } from '../lib/explain';
 import { autoRules, rupees, type RuleNumbers } from '../lib/rules';
@@ -92,6 +92,7 @@ function manage() {
   $('#manage').hidden = false;
   $<HTMLAnchorElement>('#live').href = `/live/?a=${code}`;
   room = openRoom(code!, view);
+  planNote($('#plan'), 'auction');
 
   $('#copy-live').addEventListener('click', () => copy(`${location.origin}/live/?a=${code}`));
   onForm('#rules', (_f, d, b) => {
@@ -186,8 +187,7 @@ async function start() {
   if (!session) {
     $('#signin').hidden = false;
     $('#demo-note').hidden = !demoSignIn;
-    // without location.hash: Google's answer comes back after a #, and a second # makes it unreadable
-    $('#google').addEventListener('click', async () => { if (demoSignIn) return demoSignIn(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + location.search } }); if (error) say(error.message); });
+    $('#google').addEventListener('click', signIn);
     return;
   }
   if (code) return manage();

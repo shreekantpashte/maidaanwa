@@ -4,6 +4,7 @@ import { newsText, reminderText, resultsText, scheduleText } from '../lib/share'
 import { picture } from '../lib/pictures';
 import { call, sb } from '../lib/supabase';
 import { loadPics, matchHtml, moreHtml, nameIn, newsHtml, sidePic, tableHtml, type Cup } from './cup';
+import { planNote } from './account';
 import { $, esc, say, set } from './room';
 
 const code = new URLSearchParams(location.search).get('t'), link = `${location.origin}/tournament/?t=${code}`;
@@ -55,7 +56,8 @@ function draw() {
   $('#name').textContent = t.name;
   $('#draft').hidden = t.status !== 'draft';
   $<HTMLAnchorElement>('#public').href = link;
-  if (!filled) { filled = true; for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
+  if (t.status !== 'draft') $('#plan').hidden = true;
+  if (!filled) { filled = true; if (t.status === 'draft' && c.role === 'owner') planNote($('#plan'), 'tournament', code!); for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
   $('#count').textContent = c.sides.length ? `(${c.sides.length})` : '';
   const groups = t.groups > 1 ? 'ABCD'.slice(0, t.groups).split('') : [];
   set('#sides', c.sides.map((s) => `<details class="card panel"><summary>${sidePic(s.id)}<b>${esc(s.name)}</b> <span class="muted">${groups.length ? `Group ${s.grp} · ` : ''}${s.members.length} players${s.captain ? ` · ${esc(s.captain)}` : ''}</span></summary>

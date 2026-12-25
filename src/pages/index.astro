@@ -4,6 +4,7 @@ import Gear from '../layouts/Gear.astro';
 import Scene from '../layouts/Scene.astro';
 import { BRAND } from '../data/brand';
 import { highestBid } from '../lib/explain';
+import { inr, PLANS } from '../lib/plans';
 import { DEFAULTS as N, rupees } from '../lib/rules';
 // the example of the rules page: two players bought at the limit
 const left = N.purse - 2 * N.max_bid, empty = N.squad - 2, most = highestBid(N, left, empty), kept = left - most;
@@ -19,6 +20,7 @@ const faq = [
   ['Do captains need an account or an app?', 'No. Each captain opens a private link in the phone’s browser. Only the organiser signs in, with Google.'],
   ['How many teams and players can we have?', 'From 2 to 30 teams, with 6 to 15 players in each team. You can use up to 10 player groups.'],
   ['What if a captain’s internet stops?', 'The organiser can pause the auction, or bid when the captain asks. Such a bid is marked “entered by organiser” for everyone to see.'],
+  ['What does it cost?', `Setting up and practice are free. An auction costs ${inr(PLANS[1].price)} and a full tournament with its auction ${inr(PLANS[0].price)}, for one event. Captains and families never pay.`],
   ['Can we practise first?', 'Yes. Run a full practice with the same teams and players, clear it, and then start the real auction.'],
   ['In which languages are the rules?', 'Captains can read the auction rules in English, Hindi and Marathi.'],
 ];
@@ -106,7 +108,7 @@ const faq = [
 
     <section class="end"><Scene /><div class="wrap"><h2>Make a practice auction tonight</h2><p>Sign in with Google, add two teams and twelve players, and try it with a friend.</p><a class="btn btn-lime" href="/organiser/">Run an auction</a></div></section>
   </main>
-  <footer class="foot"><div class="wrap"><a href="/"><img src="/logo.webp" width="250" height="74" alt="Maidaanwa. Apna maidaan. Apna tournament." loading="lazy" /></a><nav aria-label="Footer"><a href="/organiser/">Organiser</a><a href="/live/">Watch an auction</a><a href="/rules/">Rules</a></nav></div></footer>
+  <footer class="foot"><div class="wrap"><a href="/"><img src="/logo.webp" width="250" height="74" alt="Maidaanwa. Apna maidaan. Apna tournament." loading="lazy" /></a><nav aria-label="Footer"><a href="/organiser/">Organiser</a><a href="/live/">Watch an auction</a><a href="/pricing/">Pricing</a><a href="/rules/">Rules</a></nav></div></footer>
 </Base>
 <script src="../scripts/try.ts"></script>
 <style>

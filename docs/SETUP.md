@@ -5,7 +5,7 @@ Use new accounts or new projects for everything here. Never share a password, th
 ## 1. Supabase (database)
 
 1. supabase.com → **New project**. Region: Mumbai. Keep **Data API** on. Save the database password yourself.
-2. **SQL Editor** → paste all of `supabase/schema.sql` → **Run**. Then do the same with all of `supabase/tournaments.sql`. Run each file once only, in this order, in an empty project.
+2. **SQL Editor** → paste all of `supabase/schema.sql` → **Run**. Then do the same with all of `supabase/tournaments.sql`, and then all of `supabase/payments.sql`. Run each file once only, in this order, in an empty project.
 3. **Project Settings → API**: copy the **Project URL** and the **publishable (anon)** key. These two are safe to share.
 
 ## 2. Google sign-in (for organisers only)
@@ -40,6 +40,17 @@ Supabase → **Authentication → URL Configuration**:
 1. Open `/organiser/`, sign in and create a test auction with 2 teams and 12 players.
 2. Open each captain's link on a different phone and accept the rules.
 3. Start a practice. A bid on one phone should appear on the others within about a second.
+
+## 7. Payments
+
+1. Sign in once on the website, so your account exists.
+2. Supabase → **SQL Editor** → run this with your own Google email. It must answer with one row. Do not save your email in this repository.
+   ```sql
+   insert into admins select id from auth.users where lower(email) = lower('YOUR-GOOGLE-EMAIL') returning 'You are the site owner now' as result;
+   ```
+3. On the website: **Account and history → Payments admin** → save your UPI ID. Until then everything is free. An empty UPI ID switches payments off again.
+4. For each payment, check your bank app for the amount and the reference number, then press **Approve**. The site owner's own account never pays.
+5. Prices are in `src/lib/plans.ts` and in `price_of` in `supabase/payments.sql`. Change both.
 
 ## On your own computer, without any account
 

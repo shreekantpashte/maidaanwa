@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import Gear from '../layouts/Gear.astro';
+import { inr, PLANS } from '../lib/plans';
+const faq = [
+  ['What is free?', 'Setting up teams, players and rules, and as many practice auctions as you like. You pay only when you start the real auction or publish the tournament.'],
+  ['Is this a monthly plan?', 'No. One payment is for one event. Nothing is charged again.'],
+  ['How do I pay?', 'With any UPI app. Send the amount, then enter the 12-digit UPI reference number. We check each payment by hand and then switch your plan on.'],
+  ['Do captains, players or families pay?', 'No. Only the organiser pays. Everyone else opens a link.'],
+  ['Is the money in the auction real?', 'No. Teams bid with pretend rupees. Only the price on this page is real money.'],
+];
+---
+<Base title="Pricing" description="One price for one event: full tournament, auction only, or scorecard only. Practice is free." index>
+  <main class="pricing">
+    <Gear />
+    <section class="top"><div class="wrap">
+      <h1>Pay for one event. Practise for free.</h1>
+      <p>No monthly plan. Pay only when your real auction or tournament is ready to start.</p>
+    </div></section>
+    <ul class="wrap plans">
+      {PLANS.map((p) => <li class={`card ${p.id}`}>
+        <svg class="gear" aria-hidden="true"><use href={`#${p.gear}`} /></svg>
+        <h2>{p.name}</h2>
+        <p class="text">{p.text}</p>
+        <p class="price num"><b>{inr(p.price)}</b> for one event</p>
+        {p.ready ? <a class={`btn ${p.id === 'full' ? 'btn-lime' : 'btn-primary'}`} href={`/organiser/pay/?plan=${p.id}`}>Choose {p.name.toLowerCase()}</a> : <p class="soon">Coming soon</p>}
+        <ul class="has">{p.items.map((i) => <li>{i}</li>)}</ul>
+      </li>)}
+    </ul>
+    <section class="wrap free"><div><h2>Not sure yet? Try it first</h2><p class="muted">Sign in, add your teams and run a full practice auction. It costs nothing.</p></div><a class="btn btn-ghost" href="/organiser/">Start a free practice</a></section>
+    <section class="wrap ask"><h2>Questions about paying</h2><div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div></section>
+  </main>
+</Base>
+<style>
+  .top { color: #fff; text-align: center; padding-block: clamp(3.5rem, 7vw, 6rem) 13rem; background: radial-gradient(60% 90% at 50% 115%, #ffb26b, #ffb26b00 70%), linear-gradient(180deg, #001231, #0a2f86 60%, #2563c9); }
+  h1 { font-size: clamp(2.2rem, 6vw, 4.4rem); max-width: 15ch; margin-inline: auto; text-wrap: balance; } .top p { font-size: clamp(1.05rem, 1.6vw, 1.25rem); max-width: 36rem; margin: 1.2rem auto 0; text-wrap: balance; }
+  .plans { list-style: none; padding: 0; margin-top: -10rem; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 1.2rem; }
+  .plans > li { padding: clamp(1.4rem, 2.6vw, 2rem); border-radius: 28px; box-shadow: var(--shadow-lg); } .plans > .auction, .plans > .score { margin-top: 2.4rem; }
+  .plans > .full { color: #fff; border: 0; background: repeating-linear-gradient(100deg, #ffffff0d 0 4rem, transparent 4rem 8rem), linear-gradient(140deg, #06401f, #14701a 60%, #2b7d05); }
+  .gear { width: 64px; height: 64px; margin-bottom: 1rem; filter: drop-shadow(0 8px 10px #06142f44); } .full .gear { width: 88px; height: 88px; }
+  .plans h2 { font-size: 1.6rem; margin: 0; } .text { margin: .4rem 0 0; min-height: 3.2em; } .price { margin: 1rem 0 1.2rem; } .price b { display: block; font-size: clamp(2.4rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -.04em; } .full .price b { color: var(--lime); font-size: clamp(2.9rem, 5vw, 4rem); }
+  .plans .btn { width: 100%; } .soon { display: grid; place-items: center; min-height: 48px; margin: 0; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-weight: 700; }
+  .has { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: .6rem; } .has li { position: relative; padding-left: 1.6rem; line-height: 1.4; } .has li::before { content: ''; position: absolute; left: .1rem; top: .35em; width: .8rem; height: .4rem; border: solid var(--brand); border-width: 0 0 3px 3px; rotate: -45deg; } .full .has li::before { border-color: var(--lime); }
+  .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: clamp(3.5rem, 7vw, 5.5rem); } .free h2, .ask h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); margin-bottom: .5rem; } .free p { margin: 0; font-size: 1.1rem; }
+  .ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 2rem; padding-block: clamp(3.5rem, 7vw, 5.5rem); } details { border-bottom: 1px solid var(--line); } summary { padding: 1.1rem 0; font-weight: 700; font-size: 1.1rem; } details p { margin: 0 0 1.2rem; max-width: 60ch; }
+  @media (max-width: 900px) { .plans, .ask { grid-template-columns: minmax(0, 1fr); } .plans > li.card { margin-top: 0; } .text { min-height: 0; } .ask { gap: 0; } }
+</style>
