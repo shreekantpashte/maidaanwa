@@ -60,7 +60,8 @@ export async function demo(db, rpc, fast) {
   const { sides } = await t('tournament_state');
   await t('add_matches', { p_matches: groupMatches(sides).map(([side1, side2], i) => ({ side1, side2, at: timeOf('2027-01-16T08:00', i, 3, 120), venue: 'Society Ground' })) });
   const { matches } = await t('tournament_state'), scores = [[92, 4, 60, 85, 7, 60], [74, 10, 54, 75, 3, 48], [101, 5, 60, 88, 10, 58], [66, 2, 42, null, null, null]];
-  for (const [i, [r1, w1, b1, r2, w2, b2]] of scores.entries()) await t('save_match', { p_match: matches[i].id, p: { status: r2 === null ? 'live' : 'done', r1, w1, b1, r2, w2, b2, bat_first: matches[i].side1 } });
+  for (const [i, [r1, w1, b1, r2, w2, b2]] of scores.entries()) await t('save_match', { p_match: matches[i].id, p: { status: r2 === null ? 'live' : 'done', r1, w1, b1, r2, w2, b2, bat_first: matches[i].side1, toss_winner: matches[i][i % 2 ? 'side2' : 'side1'], umpires: 'Umpire One, Umpire Two' } });
+  for (const m of matches.slice(0, 4)) await t('set_lineup', { p_match: m.id, p_members: sides.filter((s) => s.id === m.side1 || s.id === m.side2).flatMap((s) => s.members.map((p) => p.id)) });
 
   const { step, timeUp } = await make(db, rpc, 'ipldemo', 'IPL Style Demo Auction');
   (async function play() {

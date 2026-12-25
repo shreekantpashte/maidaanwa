@@ -38,9 +38,9 @@ Suggested prices: 2 teams free, 4 teams ₹999, 8 teams ₹1,999. Other sites ch
 | # | Feature | State |
 |---|---|---|
 | 1 | Tournaments, teams and squads (also from an auction), groups, fixtures, results, points table with Net Run Rate, knockout rounds, public page | Built, tested on this computer |
-| 2 | Co-organisers and scorers | Next |
-| 3 | Toss, playing XI, umpires, record of every result change | |
-| 4 | Announcements and schedule text ready for WhatsApp | |
+| 2 | Co-organisers and scorers, invited with a link that works once | Built, tested on this computer |
+| 3 | Toss, playing XI, umpires, public record of every result change | Built, tested on this computer |
+| 4 | Announcements and schedule text ready for WhatsApp | Next |
 | 5 | Players and teams register themselves | |
 | 6 | Ball-by-ball scoring, scorecards, undo | |
 | 7 | Player statistics and leaderboards | |

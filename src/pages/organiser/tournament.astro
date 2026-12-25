@@ -11,6 +11,7 @@ import { STAGES } from '../../lib/fixtures';
       <div class="row"><a class="btn btn-ghost btn-sm" id="public" target="_blank">Open public page</a><button type="button" class="btn btn-ghost btn-sm" id="copy">Copy public link</button></div>
       <p class="practice" id="draft" hidden style="margin-top:.8rem">Draft: only you can see this tournament. Choose Upcoming or Live below to publish it.</p>
 
+      <div data-plan>
       <h2>1. Details</h2>
       <form class="card panel" id="details">
         <div class="fields">
@@ -34,7 +35,9 @@ import { STAGES } from '../../lib/fixtures';
       <form class="card panel row" id="side"><label style="flex:1 1 12rem">Team name<input name="name" required minlength="2" maxlength="40" /></label><label style="flex:1 1 12rem">Captain<input name="captain" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Add team</button></form>
       <div id="sides" class="stack"></div>
 
-      <h2>3. Matches</h2>
+      </div>
+      <h2 id="matches-title">3. Matches</h2>
+      <div data-plan>
       <form class="card panel" id="make">
         <div class="fields">
           <label>First match (India time)<input name="first" type="datetime-local" required /></label>
@@ -53,11 +56,18 @@ import { STAGES } from '../../lib/fixtures';
           <label>Start (India time)<input name="at" type="datetime-local" /></label><label>Ground<input name="venue" maxlength="100" /></label></div>
           <button class="btn btn-primary" style="margin-top:.8rem">Add match</button></form>
       </details>
+      </div>
       <div id="matches" class="stack"></div>
       <div id="points"></div>
 
+      <div data-owner>
+      <h2>4. Helpers</h2>
+      <p class="muted">A co-organiser can do everything except delete the tournament or invite people. A scorer can only enter toss, players, scores and results. Send each link to one person; it works once, for 7 days, with that person's Google account.</p>
+      <form class="card panel row" id="helper"><label style="flex:1 1 12rem">Name<input name="name" required minlength="2" maxlength="60" /></label><label style="flex:1 1 12rem">Can do<select name="role"><option value="scorer">Scorer</option><option value="admin">Co-organiser</option></select></label><button class="btn btn-primary" style="align-self:end">Make a link</button></form>
+      <ul class="list" id="helpers"></ul>
       <h2>Delete</h2>
       <div class="card panel"><p style="margin-top:0">Deletes the tournament with its teams, players, photos and results for everyone. It cannot be undone. The auction is not deleted.</p><button type="button" class="btn btn-danger btn-sm" id="delete">Delete this tournament</button></div>
+      </div>
       <input type="file" id="file" accept="image/*" hidden />
     </div>
   </main>

@@ -4,7 +4,7 @@ import { call } from '../lib/supabase';
 import { $, esc, ist, set } from './room';
 
 export type Side = { id: number; name: string; captain: string | null; grp: string; members: { id: number; name: string; role: string | null }[] };
-export type Cup = { tournament: { code: string; name: string; place: string | null; about: string | null; starts_on: string | null; ends_on: string | null; status: string; groups: number; overs: number; wickets: number; pts_win: number; pts_tie: number; auction: string | null }; sides: Side[]; matches: Match[]; table: Row[] };
+export type Cup = { role: 'owner' | 'admin' | 'scorer' | null; tournament: { code: string; name: string; place: string | null; about: string | null; starts_on: string | null; ends_on: string | null; status: string; groups: number; overs: number; wickets: number; pts_win: number; pts_tie: number; auction: string | null }; sides: Side[]; matches: Match[]; table: Row[] };
 type Pics = { tournament: string | null; sides: Record<string, string>; members: Record<string, string> };
 export const STATUS: Record<string, string> = { draft: 'Draft', upcoming: 'Upcoming', live: 'Live', completed: 'Completed' };
 
@@ -25,6 +25,15 @@ export function matchHtml(c: Cup, m: Match) {
     ${m.status === 'done' || m.status === 'no_result' ? `<p class="mr">${esc(result(m, name, c.tournament.wickets))}</p>` : ''}${m.best ? `<p class="muted mh">Player of the match: ${esc(m.best)}</p>` : ''}${m.note ? `<p class="muted mh">${esc(m.note)}</p>` : ''}`;
 }
 
+/** Toss, umpires, playing teams and every result ever saved. */
+export function moreHtml(c: Cup, m: Match) {
+  const name = nameIn(c), xi = (id: number) => c.sides.find((s) => s.id === id)?.members.filter((p) => m.players.includes(p.id)).map((p) => esc(p.name)).join(', ');
+  const toss = m.toss_winner ? `${esc(name(m.toss_winner))} won the toss and chose to ${m.toss_winner === m.bat_first ? 'bat' : 'bowl'}` : '';
+  return `${toss ? `<p class="muted mh">${toss}</p>` : ''}${m.umpires ? `<p class="muted mh">Umpires: ${esc(m.umpires)}</p>` : ''}
+    ${m.players.length ? `<details><summary>Playing teams</summary>${[m.side1, m.side2].map((id) => `<p class="mh"><b>${esc(name(id))}:</b> ${xi(id) || 'not given yet'}</p>`).join('')}</details>` : ''}
+    ${m.changes.length > 1 ? `<details><summary>Result changed ${m.changes.length - 1} time${m.changes.length === 2 ? '' : 's'}</summary>${m.changes.map((x) => { const n = x.now as Match; return `<p class="mh"><b>${esc(when(x.at))}, ${x.by === 'scorer' ? 'scorer' : 'organiser'}:</b> ${n.status === 'scheduled' ? 'result removed' : [score(n.r1, n.w1, n.b1), score(n.r2, n.w2, n.b2)].filter(Boolean).join(' and ') || 'no result'}</p>`; }).join('')}</details>` : ''}`;
+}
+
 export function tableHtml(c: Cup) {
   const groups = [...new Set(c.table.map((r) => r.grp))];
   return groups.map((g) => `${groups.length > 1 ? `<h3>Group ${g}</h3>` : ''}<div class="card panel scroll" tabindex="0" role="group" aria-label="Points table${groups.length > 1 ? ' Group ' + g : ''}"><table class="calc num"><thead><tr><th scope="col">Team</th>${[['P', 'Played'], ['W', 'Won'], ['L', 'Lost'], ['T', 'Tied'], ['NR', 'No result'], ['NRR', 'Net Run Rate'], ['Pts', 'Points']].map(([a, b]) => `<th scope="col"><abbr title="${b}">${a}</abbr></th>`).join('')}</tr></thead><tbody>
@@ -36,7 +45,7 @@ export const squadHtml = (s: Side) => s.members.map((m) => `<li>${img(pics.membe
 
 /** The public page. */
 export function drawCup(c: Cup) {
-  const t = c.tournament, final = c.matches.find((m) => m.stage === 'final' && m.winner), list = (ms: Match[]) => ms.map((m) => `<article class="card panel match">${matchHtml(c, m)}</article>`).join('');
+  const t = c.tournament, final = c.matches.find((m) => m.stage === 'final' && m.winner), list = (ms: Match[]) => ms.map((m) => `<article class="card panel match">${matchHtml(c, m)}${moreHtml(c, m)}</article>`).join('');
   document.title = document.title.replace(/^[^—]*/, t.name + ' ');
   $('#name').textContent = t.name;
   set('#logo', img(pics.tournament, 'cuplogo'));

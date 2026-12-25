@@ -51,7 +51,9 @@ create table matches (
   at            timestamptz,
   venue         text check (length(venue) <= 100),
   status        text not null default 'scheduled' check (status in ('scheduled','live','done','no_result')),
+  toss_winner   bigint references sides,
   bat_first     bigint references sides,
+  umpires       text check (length(umpires) <= 100),
   r1 int check (r1 between 0 and 999), w1 int check (w1 >= 0), b1 int check (b1 >= 0),   -- runs, wickets, balls faced by side1
   r2 int check (r2 between 0 and 999), w2 int check (w2 >= 0), b2 int check (b2 >= 0),
   winner        bigint references sides,               -- null = tie or no result
@@ -63,6 +65,38 @@ create index matches_tournament on matches (tournament_id, at);
 create index matches_side1 on matches (side1);
 create index matches_side2 on matches (side2);
 
+create table lineups (                                 -- who plays in a match
+  match_id  bigint not null references matches on delete cascade,
+  member_id bigint not null references members on delete cascade,
+  primary key (match_id, member_id)
+);
+create index lineups_member on lineups (member_id);
+
+create table changes (                                 -- every final result and every later correction, visible to all
+  id       bigint generated always as identity primary key,
+  match_id bigint not null references matches on delete cascade,
+  at       timestamptz not null default clock_timestamp(),
+  by_role  text not null,
+  by_user  uuid,                                       -- for the owner's questions later; never sent to a browser
+  now      jsonb not null
+);
+create index changes_match on changes (match_id);
+
+create table helpers (                                 -- co-organisers and scorers; the link is used once, with a Google account
+  id            bigint generated always as identity primary key,
+  tournament_id bigint not null references tournaments on delete cascade,
+  name          text not null check (length(trim(name)) between 2 and 60),
+  role          text not null check (role in ('admin','scorer')),
+  token         uuid not null unique default gen_random_uuid(),
+  user_id       uuid references auth.users on delete cascade,
+  created_at    timestamptz not null default now(),
+  constraint helpers_user unique (tournament_id, user_id)
+);
+create index helpers_by_user on helpers (user_id);
+
+alter table lineups     enable row level security;
+alter table changes     enable row level security;
+alter table helpers     enable row level security;
 alter table tournaments enable row level security;
 alter table sides       enable row level security;
 alter table members     enable row level security;
@@ -70,12 +104,20 @@ alter table matches     enable row level security;     -- no policies on purpose
 
 -- ───────────── internal helpers ─────────────
 
-create function own_t(p_code text) returns tournaments language plpgsql security definer set search_path = public, pg_temp as $$
-declare t tournaments;
+-- owner, admin (co-organiser), scorer, or null for everybody else
+create function my_role(t tournaments) returns text language sql stable security definer set search_path = public, pg_temp as $$
+  select case when t.owner_id = auth.uid() then 'owner' else (select role from helpers where tournament_id = t.id and user_id = auth.uid()) end
+$$;
+
+-- The tournament, locked, if the caller has one of these roles.
+create function own_t(p_code text, p_roles text[] default '{owner,admin}') returns tournaments language plpgsql security definer set search_path = public, pg_temp as $$
+declare t tournaments; r text;
 begin
-  select * into t from tournaments where code = p_code and owner_id = auth.uid() for update;
-  if not found then raise exception 'This tournament is not yours'; end if;
-  return t;
+  select * into t from tournaments where code = p_code for update;
+  r := my_role(t);
+  if r = any (p_roles) then return t; end if;
+  if r is not null then raise exception 'Only the % can do this', case when p_roles = '{owner}' then 'owner' else 'organiser' end; end if;
+  raise exception 'This tournament is not yours';
 end $$;
 
 create function stage_no(s text) returns int language sql immutable as
@@ -102,11 +144,14 @@ $$;
 
 create function tournament_state(p_code text) returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
   select jsonb_build_object(
+    'role', my_role(t),
     'tournament', to_jsonb(t) - 'id' - 'owner_id' - 'created_at' - 'pic',
     'sides', (select coalesce(jsonb_agg(to_jsonb(d) - 'tournament_id' - 'pic' || jsonb_build_object('members',
                 (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'role', m.role) order by m.id), '[]') from members m where m.side_id = d.id)) order by d.grp, d.id), '[]')
               from sides d where d.tournament_id = t.id),
-    'matches', (select coalesce(jsonb_agg(to_jsonb(m) - 'tournament_id' order by stage_no(m.stage), m.at nulls last, m.id), '[]') from matches m where m.tournament_id = t.id),
+    'matches', (select coalesce(jsonb_agg(to_jsonb(m) - 'tournament_id' || jsonb_build_object(
+                  'players', (select coalesce(jsonb_agg(member_id order by member_id), '[]') from lineups where match_id = m.id),
+                  'changes', (select coalesce(jsonb_agg(jsonb_build_object('at', at, 'by', by_role, 'now', now) order by id), '[]') from changes where match_id = m.id)) order by stage_no(m.stage), m.at nulls last, m.id), '[]') from matches m where m.tournament_id = t.id),
     'table', (select coalesce(jsonb_agg(s), '[]') from standings(t) s))
   from tournaments t where t.code = p_code and (t.status <> 'draft' or t.owner_id = auth.uid())
 $$;
@@ -121,7 +166,8 @@ $$;
 -- ───────────── organiser ─────────────
 
 create function my_tournaments() returns setof jsonb language sql stable security definer set search_path = public, pg_temp as $$
-  select jsonb_build_object('code', code, 'name', name, 'starts_on', starts_on, 'status', status) from tournaments where owner_id = auth.uid() order by id desc
+  select jsonb_build_object('code', code, 'name', name, 'starts_on', starts_on, 'status', status, 'role', my_role(t)) from tournaments t
+  where owner_id = auth.uid() or id in (select tournament_id from helpers where user_id = auth.uid()) order by id desc
 $$;
 
 create function create_tournament(p_name text) returns text language plpgsql security definer set search_path = public, pg_temp as $$
@@ -148,7 +194,7 @@ begin
 end $$;
 
 create function delete_tournament(p_code text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
-declare t tournaments := own_t(p_code);
+declare t tournaments := own_t(p_code, '{owner}');
 begin delete from tournaments where id = t.id; end $$;
 
 -- Add a team (p_side null) or correct one. A new team without a group goes to the smallest group.
@@ -211,7 +257,10 @@ end $$;
 
 create function remove_member(p_code text, p_member bigint) returns void language plpgsql security definer set search_path = public, pg_temp as $$
 declare t tournaments := own_t(p_code);
-begin delete from members m using sides d where m.id = p_member and d.id = m.side_id and d.tournament_id = t.id; end $$;
+begin
+  if exists (select 1 from lineups l join matches m on m.id = l.match_id where l.member_id = p_member and m.status <> 'scheduled') then raise exception 'This player has already played a match, so the name must stay'; end if;
+  delete from members m using sides d where m.id = p_member and d.id = m.side_id and d.tournament_id = t.id;
+end $$;
 
 create function set_tournament_picture(p_code text, p_kind text, p_id bigint, p_pic text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
 declare t tournaments := own_t(p_code);
@@ -246,15 +295,16 @@ end $$;
 
 -- Change time, venue, score or result. The winner comes from the runs; only a level knockout match needs one chosen.
 create function save_match(p_code text, p_match bigint, p jsonb) returns void language plpgsql security definer set search_path = public, pg_temp as $$
-declare t tournaments := own_t(p_code); m matches; n matches;
+declare t tournaments := own_t(p_code, '{owner,admin,scorer}'); r text := my_role(t); m matches; n matches;
 begin
   select * into m from matches where id = p_match and tournament_id = t.id;
   if not found then raise exception 'No such match'; end if;
   n := jsonb_populate_record(m, p);
-  if n.status in ('scheduled','no_result') then n.r1 := null; n.w1 := null; n.b1 := null; n.r2 := null; n.w2 := null; n.b2 := null; n.bat_first := null; end if;
+  if r = 'scorer' then n.at := m.at; n.venue := m.venue; n.umpires := m.umpires; end if;      -- a scorer changes the score, not the plan
+  if n.status in ('scheduled','no_result') then n.r1 := null; n.w1 := null; n.b1 := null; n.r2 := null; n.w2 := null; n.b2 := null; end if;
   if greatest(n.w1, n.w2) > t.wickets then raise exception 'A team can lose at most % wickets', t.wickets; end if;
   if greatest(n.b1, n.b2) > t.overs * 6 then raise exception 'A team can bat at most % overs', t.overs; end if;
-  if n.bat_first not in (m.side1, m.side2) then raise exception 'No such team'; end if;
+  if n.bat_first not in (m.side1, m.side2) or n.toss_winner not in (m.side1, m.side2) then raise exception 'No such team'; end if;
   if n.status = 'done' then
     if n.r1 is null or n.w1 is null or coalesce(n.b1, 0) = 0 or n.r2 is null or n.w2 is null or coalesce(n.b2, 0) = 0 then raise exception 'Enter runs, wickets and overs for both teams'; end if;
     n.bat_first := coalesce(n.bat_first, m.side1);
@@ -268,16 +318,61 @@ begin
   if (n.status, n.winner, n.r1, n.w1, n.b1, n.r2, n.w2, n.b2) is distinct from (m.status, m.winner, m.r1, m.w1, m.b1, m.r2, m.w2, m.b2)
      and exists (select 1 from matches where tournament_id = t.id and stage_no(stage) > stage_no(m.stage)) then
     raise exception 'The next round is already made from this result. Remove those matches first'; end if;
-  update matches set at = n.at, venue = nullif(trim(n.venue), ''), status = n.status, bat_first = n.bat_first, r1 = n.r1, w1 = n.w1, b1 = n.b1,
+  update matches set at = n.at, venue = nullif(trim(n.venue), ''), status = n.status, toss_winner = n.toss_winner, bat_first = n.bat_first, umpires = nullif(trim(n.umpires), ''), r1 = n.r1, w1 = n.w1, b1 = n.b1,
     r2 = n.r2, w2 = n.w2, b2 = n.b2, winner = n.winner, best = nullif(trim(n.best), ''), note = nullif(trim(n.note), '') where id = m.id;
+  if (m.status in ('done','no_result') or n.status in ('done','no_result'))
+     and (n.status, n.winner, n.r1, n.w1, n.b1, n.r2, n.w2, n.b2) is distinct from (m.status, m.winner, m.r1, m.w1, m.b1, m.r2, m.w2, m.b2) then
+    insert into changes (match_id, by_role, by_user, now) values (m.id, r, auth.uid(), jsonb_build_object('status', n.status, 'winner', n.winner, 'r1', n.r1, 'w1', n.w1, 'b1', n.b1, 'r2', n.r2, 'w2', n.w2, 'b2', n.b2));
+  end if;
+end $$;
+
+-- The players of both teams for this match: at most 11 from each squad.
+create function set_lineup(p_code text, p_match bigint, p_members bigint[]) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare t tournaments := own_t(p_code, '{owner,admin,scorer}'); m matches;
+begin
+  select * into m from matches where id = p_match and tournament_id = t.id;
+  if not found then raise exception 'No such match'; end if;
+  if exists (select 1 from unnest(p_members) x where not exists (select 1 from members where id = x and side_id in (m.side1, m.side2))) then raise exception 'A player is not in these two teams'; end if;
+  delete from lineups where match_id = m.id;
+  insert into lineups select distinct m.id, x from unnest(p_members) x;
+  if exists (select 1 from lineups l join members b on b.id = l.member_id where l.match_id = m.id group by b.side_id having count(*) > 11) then raise exception 'At most 11 players from each team'; end if;
+end $$;
+
+-- ───────────── co-organisers and scorers ─────────────
+
+create function add_helper(p_code text, p_name text, p_role text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare t tournaments := own_t(p_code, '{owner}');
+begin
+  if (select count(*) from helpers where tournament_id = t.id) >= 10 then raise exception 'At most 10 helpers'; end if;
+  insert into helpers (tournament_id, name, role) values (t.id, trim(p_name), p_role);
+end $$;
+
+-- The link is only shown until somebody has used it.
+create function tournament_helpers(p_code text) returns setof jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare t tournaments := own_t(p_code, '{owner}');
+begin return query select jsonb_build_object('id', id, 'name', name, 'role', role, 'joined', user_id is not null, 'token', case when user_id is null then token end) from helpers where tournament_id = t.id order by id; end $$;
+
+create function remove_helper(p_code text, p_helper bigint) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare t tournaments := own_t(p_code, '{owner}');
+begin delete from helpers where id = p_helper and tournament_id = t.id; end $$;
+
+create function join_tournament(p_token uuid) returns text language plpgsql security definer set search_path = public, pg_temp as $$
+declare h helpers; t tournaments;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  select x.* into t from tournaments x join helpers y on y.tournament_id = x.id where y.token = p_token;
+  if t.owner_id = auth.uid() then raise exception 'You own this tournament. Send this link to your helper'; end if;
+  update helpers set user_id = auth.uid() where token = p_token and user_id is null and created_at > now() - interval '7 days' returning * into h;
+  if not found and not exists (select 1 from helpers where token = p_token and user_id = auth.uid()) then raise exception 'This link was already used or is older than 7 days. Ask the organiser for a new one'; end if;
+  return t.code;
 end $$;
 
 -- ───────────── who may call what (only the new things: schema.sql has already set its own) ─────────────
-revoke all on tournaments, sides, members, matches from public, anon, authenticated;
-revoke execute on function own_t(text), stage_no(text), standings(tournaments), tournament_state(text), tournament_pics(text), my_tournaments(), create_tournament(text),
+revoke all on tournaments, sides, members, matches, lineups, changes, helpers from public, anon, authenticated;
+revoke execute on function own_t(text, text[]), my_role(tournaments), set_lineup(text, bigint, bigint[]), add_helper(text, text, text), tournament_helpers(text), remove_helper(text, bigint), join_tournament(uuid), stage_no(text), standings(tournaments), tournament_state(text), tournament_pics(text), my_tournaments(), create_tournament(text),
   save_tournament(text, jsonb), delete_tournament(text), save_side(text, bigint, text, text, text), remove_side(text, bigint), import_auction(text, text), add_members(text, bigint, jsonb),
   remove_member(text, bigint), set_tournament_picture(text, text, bigint, text), add_matches(text, jsonb, boolean), remove_match(text, bigint), save_match(text, bigint, jsonb) from public, anon, authenticated;
 grant execute on function tournament_state(text), tournament_pics(text) to anon, authenticated;
 grant execute on function my_tournaments(), create_tournament(text), save_tournament(text, jsonb), delete_tournament(text), save_side(text, bigint, text, text, text), remove_side(text, bigint),
   import_auction(text, text), add_members(text, bigint, jsonb), remove_member(text, bigint), set_tournament_picture(text, text, bigint, text), add_matches(text, jsonb, boolean),
-  remove_match(text, bigint), save_match(text, bigint, jsonb) to authenticated;
+  remove_match(text, bigint), save_match(text, bigint, jsonb), set_lineup(text, bigint, bigint[]), add_helper(text, text, text), tournament_helpers(text), remove_helper(text, bigint), join_tournament(uuid) to authenticated;

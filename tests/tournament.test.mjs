@@ -16,11 +16,11 @@ const state = (uid = ORG) => t('tournament_state', {}, uid);
 // ── only the owner, and a draft is hidden
 ok(await state(null) === null && await state(OTHER) === null && await t('tournament_pics', {}, null) === null, 'a draft is private');
 for (const [fn, args] of Object.entries({ save_tournament: { p: { name: 'Hacked' } }, delete_tournament: {}, save_side: { p_side: null, p_name: 'xx', p_captain: 'xx' }, remove_side: { p_side: 1 }, import_auction: { p_auction: 'x' }, add_members: { p_side: 1, p_members: [] },
-  remove_member: { p_member: 1 }, set_tournament_picture: { p_kind: 'tournament', p_id: 0, p_pic: null }, add_matches: { p_matches: [] }, remove_match: { p_match: 1 }, save_match: { p_match: 1, p: {} } })) {
+  remove_member: { p_member: 1 }, set_tournament_picture: { p_kind: 'tournament', p_id: 0, p_pic: null }, add_matches: { p_matches: [] }, remove_match: { p_match: 1 }, save_match: { p_match: 1, p: {} }, set_lineup: { p_match: 1, p_members: [] }, add_helper: { p_name: 'xx', p_role: 'admin' }, tournament_helpers: {}, remove_helper: { p_helper: 1 } })) {
   await no(t(fn, args, OTHER), 'not yours'); await no(t(fn, args, null), 'permission denied');
 }
-for (const tb of ['tournaments', 'sides', 'members', 'matches']) await no(db.transaction(async (tx) => { await tx.exec('set local role authenticated'); await tx.query(`select * from ${tb}`); }), 'permission denied');
-for (const f of ['own_t', 'standings', 'stage_no']) ok(!(await db.query(`select has_function_privilege('authenticated', oid, 'execute') h from pg_proc where proname = '${f}'`)).rows[0].h, f + ' is internal');
+for (const tb of ['tournaments', 'sides', 'members', 'matches', 'lineups', 'changes', 'helpers']) await no(db.transaction(async (tx) => { await tx.exec('set local role authenticated'); await tx.query(`select * from ${tb}`); }), 'permission denied');
+for (const f of ['own_t', 'my_role', 'standings', 'stage_no']) ok(!(await db.query(`select has_function_privilege('authenticated', oid, 'execute') h from pg_proc where proname = '${f}'`)).rows[0].h, f + ' is internal');
 await t('save_tournament', { p: { status: 'upcoming', owner_id: OTHER, code: 'x', starts_on: '2027-01-10', ends_on: '2027-01-12' } });
 ok((await state(null)).tournament.status === 'upcoming' && !JSON.stringify(await state(null)).includes(ORG), 'published, owner not shown and not changed');
 await no(t('save_tournament', { p: { ends_on: '2027-01-01' } }), 'tournament_dates');
@@ -81,6 +81,43 @@ await play(...semis[0], [100, 5, 120], [100, 6, 120], { winner: semis[0][1] });
 await play(...semis[1], [100, 5, 120], [80, 6, 120]);
 ok(JSON.stringify(await add()) === JSON.stringify([[semis[0][1], semis[1][0]]]), 'winners meet in the final');
 await no(t('remove_match', { p_match: league.id }), 'not started');
+
+// ── toss, playing XI and the history of a result
+const H = '00000000-0000-0000-0000-000000000003', S = '00000000-0000-0000-0000-000000000004', X = '00000000-0000-0000-0000-000000000005';
+await db.exec(`insert into auth.users values ('${H}'), ('${S}'), ('${X}')`);
+const fin = (await state()).matches.find((m) => m.stage === 'final'), look = async () => (await state(null)).matches.find((m) => m.id === fin.id);
+await t('add_members', { p_side: fin.side1, p_members: Array.from({ length: 12 }, (_, i) => ({ name: 'Squad ' + i })) });
+const squad = (await state()).sides.find((x) => x.id === fin.side1).members.map((m) => m.id), stranger = (await state()).sides.find((x) => ![fin.side1, fin.side2].includes(x.id));
+await t('add_members', { p_side: stranger.id, p_members: [{ name: 'Stranger' }] });
+await no(t('set_lineup', { p_match: fin.id, p_members: squad.slice(0, 12) }), 'At most 11');
+await no(t('set_lineup', { p_match: fin.id, p_members: [(await state()).sides.find((x) => x.id === stranger.id).members.at(-1).id] }), 'not in these two teams');
+await t('set_lineup', { p_match: fin.id, p_members: squad.slice(0, 11) }); await t('set_lineup', { p_match: fin.id, p_members: squad.slice(1, 12) });
+ok((await look()).players.length === 11, 'a new list replaces the old one');
+await no(t('save_match', { p_match: fin.id, p: { toss_winner: stranger.id } }), 'No such team');
+
+// ── helpers: a link works once, a scorer scores, a co-organiser plans, only the owner deletes and invites
+await t('add_helper', { p_name: 'Co', p_role: 'admin' }); await t('add_helper', { p_name: 'Scorer', p_role: 'scorer' });
+await no(t('add_helper', { p_name: 'Boss', p_role: 'owner' }), 'role_check');
+const [hl, sl] = await t('tournament_helpers');
+await no(rpc(null, 'join_tournament', { p_token: hl.token }), 'permission denied');
+await no(rpc(ORG, 'join_tournament', { p_token: hl.token }), 'You own');
+ok(await rpc(H, 'join_tournament', { p_token: hl.token }) === code && await rpc(H, 'join_tournament', { p_token: hl.token }) === code && await rpc(S, 'join_tournament', { p_token: sl.token }) === code, 'helpers join, the same person may open the link again');
+await no(rpc(X, 'join_tournament', { p_token: hl.token }), 'already used');
+await no(rpc(H, 'join_tournament', { p_token: '00000000-0000-0000-0000-000000000009' }), 'already used');
+ok((await t('tournament_helpers')).every((h) => h.joined && h.token === null), 'a used link is not shown again');
+ok((await rpc(S, 'my_tournaments')).length === 1 && (await state(S)).role === 'scorer' && (await state(H)).role === 'admin' && (await state()).role === 'owner' && (await state(null)).role === null, 'roles');
+const sc = (p) => t('save_match', { p_match: fin.id, p }, S);
+await sc({ status: 'live', toss_winner: fin.side1, bat_first: fin.side1, venue: 'Hacked', r1: 50, w1: 2, b1: 30 });
+ok((await look()).r1 === 50 && (await look()).venue !== 'Hacked' && (await look()).changes.length === 0, 'scorer changes the score, not the ground; live totals are not history');
+await sc({ status: 'done', r1: 90, w1: 2, b1: 120, r2: 80, w2: 10, b2: 100 }); await t('save_match', { p_match: fin.id, p: { r2: 85 } }); await t('save_match', { p_match: fin.id, p: { note: 'Good game' } });
+ok((await look()).changes.map((x) => x.by + x.now.r2).join() === 'scorer80,owner85' && !JSON.stringify(await state(null)).includes(S), 'result and correction are in the history, without user ids');
+await no(t('remove_member', { p_member: squad[3] }), 'already played');
+for (const [fn, args] of [['save_tournament', { p: { name: 'Scorer was here' } }], ['remove_match', { p_match: fin.id }], ['save_side', { p_side: null, p_name: 'New', p_captain: '' }], ['add_matches', { p_matches: [] }]]) await no(t(fn, args, S), 'Only the organiser');
+await t('save_tournament', { p: { about: 'By the co-organiser' } }, H);
+for (const [fn, args] of [['delete_tournament', {}], ['add_helper', { p_name: 'More', p_role: 'admin' }], ['tournament_helpers', {}], ['remove_helper', { p_helper: hl.id }]]) await no(t(fn, args, H), 'Only the owner');
+await t('remove_helper', { p_helper: sl.id }); await no(sc({ note: 'still here' }), 'not yours');
+await t('add_helper', { p_name: 'Late', p_role: 'scorer' }); await db.exec(`update helpers set created_at = now() - interval '8 days' where name = 'Late'`);
+await no(rpc(X, 'join_tournament', { p_token: (await t('tournament_helpers')).at(-1).token }), 'older than 7 days');
 
 // ── shapes: four groups, knockout only
 const rows = 'ABCD'.split('').flatMap((grp, g) => [1, 2, 3].map((p) => ({ id: g * 10 + p, grp })));

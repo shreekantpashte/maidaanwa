@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Help with a tournament">
+  <main class="wrap page" style="max-width:760px">
+    <h1>Help with a tournament</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <p>The organiser asked you to help. Sign in with Google once; then this tournament is in your own list. The link works for one person only.</p>
+    <button type="button" class="btn btn-primary" id="join">Sign in and join</button>
+  </main>
+</Base>
+<script>
+  import { call, demoSignIn, sb } from '../../lib/supabase';
+  import { $, say } from '../../scripts/room';
+  // Google's answer comes back in the part after #, so the link's own code waits in this tab
+  if (/^#[0-9a-f-]{36}$/.test(location.hash)) sessionStorage.setItem('join', location.hash.slice(1));
+  const token = sessionStorage.getItem('join');
+  const go = async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      if (demoSignIn) return demoSignIn();
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/organiser/join/' } });
+      if (error) say(error.message);
+      return;
+    }
+    try { const code = await call<string>('join_tournament', { p_token: token }); sessionStorage.removeItem('join'); location.href = '/organiser/tournament/?t=' + code; } catch (e) { say((e as Error).message); }
+  };
+  if (!token) { say('Open this page from the link the organiser sent you.'); $('#join').hidden = true; }
+  else { $('#join').addEventListener('click', go); sb.auth.getSession().then(({ data }) => { if (data.session) $('#join').textContent = 'Join'; }); }
+</script>
