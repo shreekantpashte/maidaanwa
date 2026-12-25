@@ -5,7 +5,7 @@ Use new accounts or new projects for everything here. Never share a password, th
 ## 1. Supabase (database)
 
 1. supabase.com → **New project**. Region: Mumbai. Save the database password yourself.
-2. **SQL Editor** → paste all of `supabase/schema.sql` → **Run**. Run it once only, in an empty project.
+2. **SQL Editor** → paste all of `supabase/schema.sql` → **Run**. Then do the same with all of `supabase/tournaments.sql`. Run each file once only, in this order, in an empty project.
 3. **Project Settings → API**: copy the **Project URL** and the **publishable (anon)** key. These two are safe to share.
 
 ## 2. Google sign-in (for organisers only)

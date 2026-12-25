@@ -172,6 +172,20 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .team li .grow, .list .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .chips span.chip { display: inline-flex; gap: .4rem; align-items: center; padding: .25rem .7rem .25rem .25rem; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-size: .9rem; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: .9rem; align-items: end; }
+.f { position: relative; }
+.list li { padding: .6rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; flex-wrap: wrap; }
+.stack { display: grid; gap: .7rem; margin-top: .8rem; } .matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: .8rem; }
+summary { cursor: pointer; } .stack summary { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; } .stack .match { flex: 1; min-width: 0; }
+.stack summary::after { content: 'Edit ▾'; margin-left: auto; color: var(--accent-2); font-weight: 700; font-size: .88rem; } .stack [open] > summary::after { content: 'Close ▴'; }
+#logo:empty { display: none; }
+.stack form { margin-top: 1rem; padding-top: .4rem; }
+.match p { margin: .25rem 0; } .match .mh { font-size: .88rem; } .match .mr { font-weight: 700; color: var(--brand); }
+.ms { display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; } .ms .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ms.won { font-weight: 800; }
+.livetag { color: #fff; background: #be123c; border-radius: 6px; padding: .1rem .4rem; font-size: .75rem; }
+fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 14px; padding: .6rem .9rem .9rem; } legend { font-weight: 750; padding: 0 .3rem; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.pic.cuplogo { width: 4.5rem; height: 4.5rem; border-radius: 16px; } abbr { text-decoration: none; }
 .record { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow: auto; }
 .record li { display: flex; gap: .7rem; padding: .5rem .9rem; border-bottom: 1px solid var(--line); font-size: .92rem; }
 .record time { flex: none; color: var(--muted); }

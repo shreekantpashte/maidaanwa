@@ -195,5 +195,8 @@ async function start() {
   const mine = await call<{ code: string; name: string; event_at: string | null; status: string }[]>('my_auctions');
   const label: Record<string, string> = { setup: 'Setting up', practice: 'Practice', live: 'Live', finished: 'Finished' };
   $('#mine').innerHTML = mine.map((a) => `<li><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${label[a.status]}${a.event_at ? ' · ' + esc(ist(a.event_at, { dateStyle: 'medium' })) : ''}</span></span><a class="btn btn-ghost btn-sm" href="/live/?a=${a.code}">Guest view</a><a class="btn btn-ghost btn-sm" href="/organiser/?a=${a.code}">${a.status === 'finished' ? 'See results' : 'Open'}</a></li>`).join('') || '<li class="muted">No auctions yet.</li>';
+  onForm('#newcup', async (_f, d) => { try { location.href = `/organiser/tournament/?t=${await call<string>('create_tournament', { p_name: d.name })}`; } catch (e) { say(errText(e)); } });
+  const cups = await call<{ code: string; name: string; starts_on: string | null; status: string }[]>('my_tournaments');
+  $('#cups').innerHTML = cups.map((t) => `<li><span class="grow"><b>${esc(t.name)}</b> <span class="muted">${esc(t.status[0].toUpperCase() + t.status.slice(1))}${t.starts_on ? ' · ' + esc(ist(t.starts_on, { dateStyle: 'medium' })) : ''}</span></span>${t.status === 'draft' ? '' : `<a class="btn btn-ghost btn-sm" href="/tournament/?t=${t.code}">Public page</a>`}<a class="btn btn-ghost btn-sm" href="/organiser/tournament/?t=${t.code}">Open</a></li>`).join('') || '<li class="muted">No tournaments yet.</li>';
 }
 start().catch((e) => say(errText(e)));

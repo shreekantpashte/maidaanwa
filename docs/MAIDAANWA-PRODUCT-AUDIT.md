@@ -11,7 +11,7 @@ Date: 25 December 2026. Code version: commit `a8a734b`. No application code, dat
 
 ---
 
-**Update, after the audit:** BUG-1 is fixed. The rest of this report describes commit `a8a734b`, so line numbers may now differ by a few lines.
+**Update, after the audit:** BUG-1 is fixed. The rest of this report describes commit `a8a734b`, so line numbers may now differ by a few lines. Since then, tournaments, groups, fixtures, results, points tables and a public tournament page were also built. The current state is in the feature table in `docs/PLAN.md`; the matrix below is not updated.
 
 ---
 

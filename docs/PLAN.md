@@ -33,6 +33,20 @@ An auction website that any society tournament can use. KYS Club Season 2 (10 Ja
 
 Suggested prices: 2 teams free, 4 teams ₹999, 8 teams ₹1,999. Other sites charged ₹1,500 to ₹1,999 for 4 teams in December 2026. Ask two or three organisers before fixing these.
 
+## Tournament features, one by one
+
+| # | Feature | State |
+|---|---|---|
+| 1 | Tournaments, teams and squads (also from an auction), groups, fixtures, results, points table with Net Run Rate, knockout rounds, public page | Built, tested on this computer |
+| 2 | Co-organisers and scorers | Next |
+| 3 | Toss, playing XI, umpires, record of every result change | |
+| 4 | Announcements and schedule text ready for WhatsApp | |
+| 5 | Players and teams register themselves | |
+| 6 | Ball-by-ball scoring, scorecards, undo | |
+| 7 | Player statistics and leaderboards | |
+
+Limits of feature 1: cricket only; at most 20 tournaments per account, 32 teams, 25 players in a team; no banner; rain-shortened matches use the full overs for Net Run Rate; the organiser enters live totals by hand.
+
 ## Later, only if customers ask
 
 WhatsApp messages, sold posters, YouTube overlay, other sports, Hindi and Marathi screens.

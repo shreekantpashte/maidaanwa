@@ -1,0 +1,65 @@
+---
+import Base from '../../layouts/Base.astro';
+import { STAGES } from '../../lib/fixtures';
+---
+<Base title="Manage tournament">
+  <main class="wrap page">
+    <a href="/organiser/">← All auctions and tournaments</a>
+    <h1 id="name" style="margin:.4rem 0 1rem">Tournament</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <div id="manage" hidden>
+      <div class="row"><a class="btn btn-ghost btn-sm" id="public" target="_blank">Open public page</a><button type="button" class="btn btn-ghost btn-sm" id="copy">Copy public link</button></div>
+      <p class="practice" id="draft" hidden style="margin-top:.8rem">Draft: only you can see this tournament. Choose Upcoming or Live below to publish it.</p>
+
+      <h2>1. Details</h2>
+      <form class="card panel" id="details">
+        <div class="fields">
+          <label>Tournament name<input name="name" required minlength="3" maxlength="60" /></label>
+          <label>Status<select name="status"><option value="draft">Draft (only you)</option><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="completed">Completed</option></select></label>
+          <label>First day<input name="starts_on" type="date" /></label>
+          <label>Last day<input name="ends_on" type="date" /></label>
+          <label>Ground or place<input name="place" maxlength="100" /></label>
+          <label>Format<select name="groups"><option value="1">One league</option><option value="2">2 groups</option><option value="4">4 groups</option><option value="0">Knockout only</option></select></label>
+          <label>Overs for each team<input name="overs" type="number" min="1" max="50" required /></label>
+          <label>Wickets for all out<input name="wickets" type="number" min="1" max="10" required /></label>
+          <label>Points for a win<input name="pts_win" type="number" min="1" max="10" required /></label>
+          <label>Points for a tie or no result<input name="pts_tie" type="number" min="0" max="10" required /></label>
+        </div>
+        <label style="margin:.9rem 0">About, rules, prizes (everyone can read this)<textarea name="about" rows="3" maxlength="1000"></textarea></label>
+        <div class="row"><button class="btn btn-primary">Save details</button><button type="button" class="btn btn-ghost btn-sm" data-pic="tournament:0">Tournament logo</button></div>
+      </form>
+
+      <h2>2. Teams <span class="muted" id="count"></span></h2>
+      <form class="card panel row" id="import" hidden style="margin-bottom:.8rem"><label style="flex:1 1 16rem">Take teams and players from a finished auction<select name="a" required></select></label><button class="btn btn-primary" style="align-self:end">Add these teams</button></form>
+      <form class="card panel row" id="side"><label style="flex:1 1 12rem">Team name<input name="name" required minlength="2" maxlength="40" /></label><label style="flex:1 1 12rem">Captain<input name="captain" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Add team</button></form>
+      <div id="sides" class="stack"></div>
+
+      <h2>3. Matches</h2>
+      <form class="card panel" id="make">
+        <div class="fields">
+          <label>First match (India time)<input name="first" type="datetime-local" required /></label>
+          <label>Matches each day<input name="per" type="number" min="1" max="30" value="3" required /></label>
+          <label>Minutes from one start to the next<input name="gap" type="number" min="10" max="600" value="180" required /></label>
+          <label>Ground<input name="venue" maxlength="100" /></label>
+        </div>
+        <p class="muted">Every team plays every other team in its group once. You can change each match afterwards.</p>
+        <button class="btn btn-primary">Make league fixtures</button>
+      </form>
+      <div class="row" style="margin:.8rem 0"><button type="button" class="btn btn-ghost" id="next">Make the next knockout round</button></div>
+      <details class="card panel"><summary>Add one match yourself</summary>
+        <form id="one" style="margin-top:.8rem"><div class="fields">
+          <label>Stage<select name="stage">{Object.entries(STAGES).map(([k, v]) => <option value={k}>{v}</option>)}</select></label>
+          <label>Team 1<select name="side1" class="pick" required></select></label><label>Team 2<select name="side2" class="pick" required></select></label>
+          <label>Start (India time)<input name="at" type="datetime-local" /></label><label>Ground<input name="venue" maxlength="100" /></label></div>
+          <button class="btn btn-primary" style="margin-top:.8rem">Add match</button></form>
+      </details>
+      <div id="matches" class="stack"></div>
+      <div id="points"></div>
+
+      <h2>Delete</h2>
+      <div class="card panel"><p style="margin-top:0">Deletes the tournament with its teams, players, photos and results for everyone. It cannot be undone. The auction is not deleted.</p><button type="button" class="btn btn-danger btn-sm" id="delete">Delete this tournament</button></div>
+      <input type="file" id="file" accept="image/*" hidden />
+    </div>
+  </main>
+</Base>
+<script src="../../scripts/tournament.ts"></script>

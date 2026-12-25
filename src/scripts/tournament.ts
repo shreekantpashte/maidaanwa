@@ -1,0 +1,125 @@
+// Organiser: one tournament. Every action is a database function that checks the owner.
+import { balls, groupMatches, nextRound, overs, timeOf, type Match } from '../lib/fixtures';
+import { picture } from '../lib/pictures';
+import { call, sb } from '../lib/supabase';
+import { loadPics, matchHtml, nameIn, sidePic, tableHtml, type Cup } from './cup';
+import { $, esc, say, set } from './room';
+
+const code = new URLSearchParams(location.search).get('t'), link = `${location.origin}/tournament/?t=${code}`;
+let c: Cup, filled = false;
+const text = (e: unknown) => (e as Error).message;
+const local = (iso: string | null) => iso ? new Date(Date.parse(iso) + 5.5 * 3600e3).toISOString().slice(0, 16) : '';   // datetime-local has no time zone: India time
+const iso = (v: string) => v ? v + ':00+05:30' : null;
+const data = (f: HTMLFormElement) => Object.fromEntries(new FormData(f)) as Record<string, string>;
+
+async function load() {
+  const s = await call<Cup | null>('tournament_state', { p_code: code });
+  if (!s) throw new Error('This tournament was not found, or it is not yours.');
+  c = s; draw();
+}
+/** Run one action with its button locked, then show the new state. */
+async function act(b: HTMLButtonElement | null, fn: string, args: Record<string, unknown>, done: string) {
+  if (b) b.disabled = true;
+  try { await call(fn, { p_code: code, ...args }); await load(); say(done, true); return true; }
+  catch (e) { say(text(e)); $('#alert').scrollIntoView({ block: 'center' }); return false; }
+  finally { if (b) b.disabled = false; }
+}
+
+const option = (v: string | number, label: string, on = false) => `<option value="${v}"${on ? ' selected' : ''}>${esc(label)}</option>`;
+function matchForm(m: Match) {
+  const name = nameIn(c), two = [m.side1, m.side2], num = (k: string, label: string, v: number | null, max: number) => `<label>${label}<input name="${k}" type="number" inputmode="numeric" min="0" max="${max}" value="${v ?? ''}" /></label>`;
+  const team = (i: 1 | 2) => `<fieldset><legend>${esc(name(two[i - 1]))}</legend><div class="three">${num('r' + i, 'Runs', m[`r${i}`], 999)}${num('w' + i, 'Wickets', m[`w${i}`], c.tournament.wickets)}<label>Overs<input name="b${i}" inputmode="decimal" placeholder="14.3" value="${overs(m[`b${i}`])}" /></label></div></fieldset>`;
+  return `<form data-match="${m.id}"><div class="fields">
+      <label>Status<select name="status">${[['scheduled', 'Not started'], ['live', 'Live'], ['done', 'Finished'], ['no_result', 'No result (rain)']].map(([k, v]) => option(k, v, m.status === k)).join('')}</select></label>
+      <label>Start (India time)<input name="at" type="datetime-local" value="${local(m.at)}" /></label><label>Ground<input name="venue" maxlength="100" value="${esc(m.venue)}" /></label>
+      <label>Batted first<select name="bat_first">${two.map((id) => option(id, name(id), m.bat_first === id)).join('')}</select></label></div>
+    <div class="fields" style="margin:.9rem 0">${team(1)}${team(2)}</div>
+    <div class="fields">${m.stage === 'group' ? '' : `<label>Only if level or no result: who goes through<select name="winner">${option('', 'Not needed')}${two.map((id) => option(id, name(id), m.winner === id)).join('')}</select></label>`}
+      <label>Player of the match<input name="best" maxlength="60" value="${esc(m.best)}" /></label><label>Note<input name="note" maxlength="200" value="${esc(m.note)}" /></label></div>
+    <div class="row" style="margin-top:.9rem"><button class="btn btn-primary btn-sm">Save match</button>${m.status === 'scheduled' ? `<button type="button" class="btn btn-danger btn-sm" data-rmmatch="${m.id}">Remove match</button>` : ''}</div></form>`;
+}
+
+function draw() {
+  const t = c.tournament;
+  $('#manage').hidden = false;
+  $('#name').textContent = t.name;
+  $('#draft').hidden = t.status !== 'draft';
+  $<HTMLAnchorElement>('#public').href = link;
+  if (!filled) { filled = true; for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
+  $('#count').textContent = c.sides.length ? `(${c.sides.length})` : '';
+  const groups = t.groups > 1 ? 'ABCD'.slice(0, t.groups).split('') : [];
+  set('#sides', c.sides.map((s) => `<details class="card panel"><summary>${sidePic(s.id)}<b>${esc(s.name)}</b> <span class="muted">${groups.length ? `Group ${s.grp} · ` : ''}${s.members.length} players${s.captain ? ` · ${esc(s.captain)}` : ''}</span></summary>
+    <form data-side="${s.id}"><div class="fields" style="margin-top:.8rem"><label>Team name<input name="name" required minlength="2" maxlength="40" value="${esc(s.name)}" /></label><label>Captain<input name="captain" maxlength="60" value="${esc(s.captain)}" /></label>${groups.length ? `<label>Group<select name="grp">${groups.map((g) => option(g, 'Group ' + g, g === s.grp)).join('')}</select></label>` : ''}</div>
+      <div class="row" style="margin-top:.8rem"><button class="btn btn-primary btn-sm">Save team</button><button type="button" class="btn btn-ghost btn-sm" data-pic="side:${s.id}">Logo</button><button type="button" class="btn btn-danger btn-sm" data-rmside="${s.id}">Remove team</button></div></form>
+    <ul class="list">${s.members.map((m) => `<li><span class="grow">${esc(m.name)} <span class="muted">${esc(m.role)}</span></span><button type="button" class="btn btn-ghost btn-sm" data-pic="member:${m.id}" aria-label="Photo of ${esc(m.name)}">Photo</button><button type="button" class="btn btn-ghost btn-sm" data-rmmember="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button></li>`).join('')}</ul>
+    <form data-squad="${s.id}" style="margin-top:.8rem"><label>Add players, one on each line: name, role<textarea name="list" rows="3" required placeholder="Amit Rao, Batter"></textarea></label><button class="btn btn-ghost btn-sm" style="margin-top:.6rem">Add players</button></form></details>`).join('') || '<p class="muted">No teams yet.</p>');
+  $('#make').hidden = t.groups === 0;
+  const picks = c.sides.map((s) => option(s.id, s.name)).join('');
+  document.querySelectorAll('.pick').forEach((e) => { e.innerHTML = picks; });
+  set('#matches', c.matches.map((m) => `<details class="card panel"><summary><div class="match">${matchHtml(c, m)}</div></summary>${matchForm(m)}</details>`).join('') || '<p class="muted">No matches yet.</p>');
+  set('#points', t.groups && c.matches.some((m) => m.stage === 'group') ? `<h2>Points table</h2>${tableHtml(c)}` : '');
+}
+
+let target = '';
+function listen() {
+  $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); say(c.tournament.status === 'draft' ? 'Link copied. Others can open it after you publish the tournament' : 'Link copied', true); } catch { prompt('Copy this link:', link); } });
+  $('#manage').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target as HTMLFormElement, d = data(f), b = f.querySelector<HTMLButtonElement>('button:not([type=button])')!;
+    if (f.id === 'details') {
+      const { name, about, place, status, starts_on, ends_on, ...numbers } = d;
+      filled = !await act(b, 'save_tournament', { p: { name, about, place, status, starts_on: starts_on || null, ends_on: ends_on || null, ...Object.fromEntries(Object.entries(numbers).map(([k, v]) => [k, Number(v)])) } }, 'Details saved');
+      if (!filled) draw();
+    } else if (f.id === 'import') { if (await act(b, 'import_auction', { p_auction: d.a }, 'Teams added')) { await loadPics(code!); draw(); } }
+    else if (f.id === 'side') { if (await act(b, 'save_side', { p_side: null, p_name: d.name, p_captain: d.captain }, 'Team added')) f.reset(); }
+    else if (f.id === 'make') {
+      const pairs = groupMatches(c.sides);
+      if (!pairs.length) return say('Add at least 2 teams first');
+      if (c.matches.length && !confirm('Make all fixtures again? The present list is replaced.')) return;
+      act(b, 'add_matches', { p_replace: true, p_matches: pairs.map(([side1, side2], i) => ({ side1, side2, at: timeOf(d.first, i, Number(d.per), Number(d.gap)), venue: d.venue })) }, `${pairs.length} matches made`);
+    } else if (f.id === 'one') act(b, 'add_matches', { p_matches: [{ stage: d.stage, side1: Number(d.side1), side2: Number(d.side2), at: iso(d.at), venue: d.venue }] }, 'Match added');
+    else if (f.dataset.side) act(b, 'save_side', { p_side: Number(f.dataset.side), p_name: d.name, p_captain: d.captain, p_grp: d.grp ?? null }, 'Team saved');
+    else if (f.dataset.squad) act(b, 'add_members', { p_side: Number(f.dataset.squad), p_members: d.list.split('\n').map((l) => l.split(/[,\t]/)).filter((x) => x[0].trim()).map(([name, role]) => ({ name, role: role ?? '' })) }, 'Players added');
+    else if (f.dataset.match) {
+      const n = (v: string) => v === '' ? null : Number(v), b1 = d.b1 ? balls(d.b1) : null, b2 = d.b2 ? balls(d.b2) : null;
+      if ((d.b1 && b1 === null) || (d.b2 && b2 === null)) return say('Write overs like 14.3 (14 overs and 3 balls). The number after the dot is 0 to 5');
+      act(b, 'save_match', { p_match: Number(f.dataset.match), p: { status: d.status, at: iso(d.at), venue: d.venue, bat_first: Number(d.bat_first), r1: n(d.r1), w1: n(d.w1), b1, r2: n(d.r2), w2: n(d.w2), b2, winner: n(d.winner ?? ''), best: d.best, note: d.note } }, 'Match saved');
+    }
+  });
+  $('#manage').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-pic],button[data-rmside],button[data-rmmember],button[data-rmmatch]');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.pic) { target = d.pic; $('#file').click(); }
+    else if (d.rmside && confirm('Remove this team and its players?')) act(b, 'remove_side', { p_side: Number(d.rmside) }, 'Team removed');
+    else if (d.rmmember && confirm('Remove this player from the team?')) act(b, 'remove_member', { p_member: Number(d.rmmember) }, 'Player removed');
+    else if (d.rmmatch && confirm('Remove this match?')) act(b, 'remove_match', { p_match: Number(d.rmmatch) }, 'Match removed');
+  });
+  $('#next').addEventListener('click', () => {
+    try {
+      const { stage, pairs } = nextRound(c.tournament.groups, c.table, c.matches, c.sides.map((s) => [crypto.getRandomValues(new Uint32Array(1))[0], s.id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
+      act($<HTMLButtonElement>('#next'), 'add_matches', { p_matches: pairs.map(([side1, side2]) => ({ stage, side1, side2, venue: c.tournament.place })) }, 'Next round is ready. Open each match to set its time');
+    } catch (e) { say(text(e)); $('#alert').scrollIntoView({ block: 'center' }); }
+  });
+  $('#file').addEventListener('change', async (e) => {
+    const i = e.currentTarget as HTMLInputElement, f = i.files?.[0], [kind, id] = target.split(':');
+    i.value = ''; if (!f) return;
+    try { await call('set_tournament_picture', { p_code: code, p_kind: kind, p_id: Number(id), p_pic: await picture(f, kind !== 'member') }); await loadPics(code!); draw(); say('Picture saved', true); } catch (err) { say(text(err)); }
+  });
+  $('#delete').addEventListener('click', async () => {
+    if (prompt(`Write the name "${c.tournament.name}" to delete it for ever`)?.trim() !== c.tournament.name) return say('Not deleted');
+    try { await call('delete_tournament', { p_code: code }); location.href = '/organiser/'; } catch (e) { say(text(e)); }
+  });
+}
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session || !code) { location.href = '/organiser/'; return; }
+  await loadPics(code);
+  await load();
+  listen();
+  const mine = (await call<{ code: string; name: string; status: string }[]>('my_auctions')).filter((a) => a.status === 'finished');
+  $('#import').hidden = !mine.length;
+  $('#import select').innerHTML = mine.map((a) => option(a.code, a.name)).join('');
+}
+start().catch((e) => say(text(e)));

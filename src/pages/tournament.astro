@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Tournament" description="Teams, fixtures, results and points table.">
+  <main class="wrap page">
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <div class="row"><div id="logo"></div><h1 id="name" style="margin:0">Tournament</h1></div>
+    <p id="facts" class="muted"></p>
+    <p id="about" style="white-space:pre-line"></p>
+    <a class="btn btn-ghost btn-sm" id="auction" hidden>See the player auction</a>
+    <div id="champion"></div><div id="matches"></div><div id="points"></div><div id="squads"></div>
+  </main>
+</Base>
+<script>
+  import { call } from '../lib/supabase';
+  import { drawCup, loadPics, type Cup } from '../scripts/cup';
+  import { say } from '../scripts/room';
+  const code = new URLSearchParams(location.search).get('t');
+  let first = true;
+  async function load() {
+    try {
+      const c = await call<Cup | null>('tournament_state', { p_code: code });
+      if (!c) return say('This tournament was not found, or it is not published yet.');
+      if (first) await loadPics(code!);
+      first = false; say(null); drawCup(c);
+    } catch (e) { say((e as Error).message); }
+  }
+  if (!code) say('Open this page from the link the organiser shared.');
+  else { load(); setInterval(() => { if (!document.hidden) load(); }, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); }); }
+</script>

@@ -1,6 +1,7 @@
 // npm run demo: the practice server with a ready IPL-style auction. You run the auction and are captain of the first team;
 // the computer bids for the other teams with the same private links and the same rules. "npm run demo -- --fast" skips the waiting and plays all teams.
 import { autoRules } from '../src/lib/rules.ts';
+import { groupMatches, timeOf } from '../src/lib/fixtures.ts';
 import { readdirSync, readFileSync } from 'fs';
 const ORG = '00000000-0000-0000-0000-000000000001', DIR = new URL('./demo/', import.meta.url);
 const TEAMS = [['Mumbai Indians', 'Rohit Sharma'], ['Chennai Super Kings', 'MS Dhoni'], ['Royal Challengers Bengaluru', 'Virat Kohli'], ['Kolkata Knight Riders', 'Ajinkya Rahane']];
@@ -51,6 +52,16 @@ export async function demo(db, rpc, fast) {
   await old.org('start_auction', { p_practice: false });
   while (await old.org('next_player'), (await old.state()).auction.status !== 'finished') { while ((await old.state()).lot.status === 'open') if (!await old.step(0)) await old.timeUp(); }
 
+  // a tournament with the teams of that auction: some league results are in, one match is live
+  const cup = await rpc(ORG, 'create_tournament', { p_name: 'IPL Style Demo Cup' }), t = (fn, args) => rpc(ORG, fn, { p_code: 'iplcup', ...args });
+  await db.query(`update tournaments set code = 'iplcup' where code = $1`, [cup]);
+  await t('save_tournament', { p: { status: 'live', starts_on: '2027-01-16', ends_on: '2027-01-17', place: 'Society Ground', overs: 10 } });
+  await t('import_auction', { p_auction: 'iplresult' });
+  const { sides } = await t('tournament_state');
+  await t('add_matches', { p_matches: groupMatches(sides).map(([side1, side2], i) => ({ side1, side2, at: timeOf('2027-01-16T08:00', i, 3, 120), venue: 'Society Ground' })) });
+  const { matches } = await t('tournament_state'), scores = [[92, 4, 60, 85, 7, 60], [74, 10, 54, 75, 3, 48], [101, 5, 60, 88, 10, 58], [66, 2, 42, null, null, null]];
+  for (const [i, [r1, w1, b1, r2, w2, b2]] of scores.entries()) await t('save_match', { p_match: matches[i].id, p: { status: r2 === null ? 'live' : 'done', r1, w1, b1, r2, w2, b2, bat_first: matches[i].side1 } });
+
   const { step, timeUp } = await make(db, rpc, 'ipldemo', 'IPL Style Demo Auction');
   (async function play() {
     try {
@@ -58,5 +69,5 @@ export async function demo(db, rpc, fast) {
     } catch (e) { if (!/first|paused|not running/.test(e.message)) console.log('Demo captain:', e.message); }   // somebody was quicker
     setTimeout(play, fast ? 50 : 1200 + Math.random() * 1500);
   })();
-  console.log('Demo is ready. Run "npm run dev" in a second window, then open /organiser/ (sign in with one click) and /live/?a=ipldemo (guest)');
+  console.log('Demo is ready. Run "npm run dev" in a second window, then open /organiser/ (sign in with one click) and /live/?a=ipldemo (guest) or /tournament/?t=iplcup');
 }
