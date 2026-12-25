@@ -18,7 +18,7 @@ export async function signIn() {
   if (error) say(error.message);
 }
 
-export type Order = { id: number; service: string; amount: number; utr: string; status: 'pending' | 'approved' | 'rejected'; note: string | null; auction: string | null; tournament: string | null; created_at: string; email?: string };
+export type Order = { id: number; service: string; amount: number; utr: string; status: 'pending' | 'approved' | 'rejected'; note: string | null; auction: string | null; tournament: string | null; created_at: string; until?: string | null; email?: string };
 export type Plans = { admin: boolean; must_pay: boolean; pay: { upi: string; payee: string; contact: string | null } | null; can: { auction: number; tournament: number }; orders: Order[] };
 const STATE = { pending: 'Being checked', approved: 'Approved', rejected: 'Not accepted' };
 export function orderRow(o: Order, admin = false) {
@@ -31,10 +31,10 @@ export function orderRow(o: Order, admin = false) {
 export function showPlans(box: HTMLElement, p: Plans) {
   const paid = p.orders.filter((o) => o.status === 'approved'), waiting = p.orders.some((o) => o.status === 'pending');
   box.hidden = !p.must_pay && !paid.length;
-  const part = (what: string, code: string | null, href: string) => `<li>${code ? `${what}: used. <a href="${href}${code}">Open it</a>` : `<b>${what}: ready to use</b>`}</li>`;
+  const part = (what: string, code: string | null, href: string, over: boolean) => `<li>${code ? `${what}: used. <a href="${href}${code}">Open it</a>` : over ? `${what}: not used in time` : `<b>${what}: ready to use</b>`}</li>`;
   const cards = paid.map((o) => {
-    const full = o.service === 'full', active = !o.auction || (full && !o.tournament);
-    return `<div class="card panel myplan${active ? ' on' : ''}"><p><b class="pname">${PLANS.find((x) => x.id === o.service)?.name ?? esc(o.service)}</b> <span class="order ${active ? 'approved' : ''}">${active ? 'Active' : 'Used'}</span></p><ul>${part('1 real auction', o.auction, '/organiser/?a=')}${full ? part('1 tournament', o.tournament, '/organiser/tournament/?t=') : ''}</ul><p class="muted">Paid ${inr(o.amount)} on ${esc(date(o.created_at))}. For one event, not monthly.</p></div>`;
+    const full = o.service === 'full', unused = !o.auction || (full && !o.tournament), over = !!o.until && Date.parse(o.until) <= Date.now(), active = unused && !over;
+    return `<div class="card panel myplan${active ? ' on' : ''}"><p><b class="pname">${PLANS.find((x) => x.id === o.service)?.name ?? esc(o.service)}</b> <span class="order ${active ? 'approved' : ''}">${active ? 'Active' : unused ? 'Expired' : 'Used'}</span></p><ul>${part('1 real auction', o.auction, '/organiser/?a=', over)}${full ? part('1 tournament', o.tournament, '/organiser/tournament/?t=', over) : ''}</ul><p class="muted">Paid ${inr(o.amount)} on ${esc(date(o.created_at))}. For one event, not monthly.${unused && o.until ? ` ${over ? 'Ended on' : 'Use it before'} <b>${esc(date(o.until))}</b>.` : ''}</p></div>`;
   });
   const none = `<div class="card panel myplan"><p><b class="pname">No active plan</b></p><p class="muted">${waiting ? 'We are checking your payment. Your plan appears here after that.' : 'Setting up and practice are free. You need a plan for a real auction or a public tournament.'}</p>${waiting ? '' : '<a class="btn btn-lime btn-sm" href="/pricing/">See plans</a>'}</div>`;
   box.innerHTML = `<h2>Your plan</h2><div class="myplans">${cards.some((c) => c.includes(' on"')) ? '' : none}${cards.join('')}</div>`;

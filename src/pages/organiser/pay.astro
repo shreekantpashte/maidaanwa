@@ -70,7 +70,7 @@ import { inr, PLANS } from '../../lib/plans';
     $('#orders').innerHTML = p.orders.map((o) => orderRow(o)).join('');
     if (!p.pay) return;
     $('#payee').textContent = p.pay.payee; $('#upi').textContent = p.pay.upi;
-    $('#help').innerHTML = `We check payments by hand. Your plan appears at the top of this page after that.${p.pay.contact ? ` Questions: <b>${esc(p.pay.contact)}</b>` : ''}`;
+    $('#help').innerHTML = `We check payments by hand. Your plan appears at the top of this page after that, and you have 1 year to use it.${p.pay.contact ? ` Questions: <b>${esc(p.pay.contact)}</b>` : ''}`;
     drawQr(p.pay.upi, p.pay.payee); draw();
   }
   (async () => {

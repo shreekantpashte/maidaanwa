@@ -45,11 +45,18 @@ ok(JSON.stringify((await rpc(ORG, 'my_plans')).can) === '{"auction":1,"tournamen
 await t1('upcoming'); await t1('draft'); await t1('live'); await no(t2('live'), 'needs a plan'); await go(a3);
 ok((await rpc(ORG, 'my_plans')).orders[0].amount === 1999, 'the database sets the amount');
 
+// one year: an old unused plan no longer counts, a used one stays used
+const old = await buy('full', '555555555555'), days = (n) => db.query(`update orders set decided_at = now() - $1 * interval '1 day' where id = $2`, [n, old]);
+await yes(old); await days(367);
+ok(JSON.stringify((await rpc(ORG, 'my_plans')).can) === '{"auction":0,"tournament":0}', 'an expired plan covers nothing'); await no(t2('live'), 'needs a plan');
+await days(364); const t3 = await cup(); await t3('live'); await days(400); await t3('completed'); await t3('draft'); await t3('live');
+const seen = (await rpc(ORG, 'my_plans')).orders[0]; ok(Date.parse(seen.until) < Date.now() && seen.tournament, 'the last day is shown');
+
 // somebody else's payment does not help me; the site owner never pays
 await yes(await buy('full', '333333333333', C)); await no(t2('live'), 'needs a plan');
 const own = await rpc(A, 'create_tournament', { p_name: 'Own Cup' }); await rpc(A, 'save_tournament', { p_code: own, p: { status: 'live' } });
 for (const n of ['444444444441', '444444444442', '444444444443']) await buy('auction', n, C);
 await no(buy('auction', '444444444444', C), 'Three payments');
-ok((await rpc(A, 'admin_orders')).length === 6 && (await rpc(A, 'admin_orders'))[0].status === 'pending', 'waiting payments come first');
+ok((await rpc(A, 'admin_orders')).length === 7 && (await rpc(A, 'admin_orders'))[0].status === 'pending', 'waiting payments come first');
 await rpc(A, 'save_payment', { p_upi: '', p_payee: '', p_contact: '' }); await t2('live');   // switched off again
 finish();
