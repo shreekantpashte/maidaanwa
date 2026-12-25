@@ -23,7 +23,7 @@ for (let x = -10; x < 1600;) {
     <ellipse cx="800" cy="205" rx="900" ry="165" fill="none" stroke="#fff" stroke-width="5" opacity=".75" />
     <path d="M745 60h110l75 300H670z" fill="#d9b878" /><path d="M735 100h130M690 300h220" stroke="#fff" stroke-width="4" opacity=".9" />
   </svg>
-  <img class="six" src="/icons/ball.webp" width="320" height="320" alt="" />
+  <i class="six"></i>
 </div>
 <style>
   .scene { position: absolute; inset: 0; overflow: clip; --ground: var(--ground-h, 21rem); background: linear-gradient(180deg, #010a24 0%, #06225c 34%, #1b57ad 60%, #e98f5b 90%, #ffcf8b 100%) top / 100% calc(100% - var(--ground)) no-repeat #12630d; }
@@ -33,7 +33,7 @@ for (let x = -10; x < 1600;) {
   .field { left: 0; bottom: 0; width: 100%; height: var(--ground); }
   .tower { bottom: calc(var(--ground) - 1.6rem); height: var(--tower-h, clamp(13rem, 33vw, 31rem)); overflow: visible; }
   .tower.l { left: clamp(-1.4rem, 3vw, 6rem); } .tower.r { right: clamp(-1.4rem, 3vw, 6rem); scale: -1 1; }
-  .six { width: clamp(22px, 2.4vw, 34px); opacity: 0; }
+  .six { width: clamp(14px, 1.5vw, 22px); aspect-ratio: 1; border-radius: 50%; background: linear-gradient(100deg, #0000 44%, #ffffffd9 44% 54%, #0000 54%), #c4161f; opacity: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .lamps { animation: on 1.5s steps(1) both; } .r .lamps { animation-delay: .35s; }
     .six { animation: six 2.4s 1.7s linear both, rise-fall 2.4s 1.7s both; }

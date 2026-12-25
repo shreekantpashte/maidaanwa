@@ -19,7 +19,7 @@ const faq = [
     </div></section>
     <ul class="wrap plans">
       {PLANS.map((p) => <li class={`card ${p.id}`}>
-        <img class="gear" src={`/icons/${p.gear}.webp`} width="320" height="320" alt="" />
+        {p.id === 'full' && <p class="tag">Complete package</p>}
         <h2>{p.name}</h2>
         <p class="text">{p.text}</p>
         <p class="price num"><b>{inr(p.price)}</b> for one event</p>
@@ -37,7 +37,7 @@ const faq = [
   .plans { list-style: none; padding: 0; margin-top: -10rem; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 1.2rem; }
   .plans > li { padding: clamp(1.4rem, 2.6vw, 2rem); border-radius: 28px; box-shadow: var(--shadow-lg); } .plans > .auction, .plans > .score { margin-top: 2.4rem; }
   .plans > .full { color: #fff; border: 0; background: repeating-linear-gradient(100deg, #ffffff0d 0 4rem, transparent 4rem 8rem), linear-gradient(140deg, #06401f, #14701a 60%, #2b7d05); }
-  .gear { width: 64px; height: 64px; margin-bottom: 1rem; filter: drop-shadow(0 8px 10px #06142f44); } .full .gear { width: 88px; height: 88px; }
+  .tag { width: fit-content; text-transform: none; letter-spacing: 0; margin: 0 0 1rem; padding: .35rem .8rem; border-radius: 999px; background: var(--lime); color: #0d2404; font-size: .88rem; font-weight: 750; }
   .plans h2 { font-size: 1.6rem; margin: 0; } .text { margin: .4rem 0 0; min-height: 3.2em; } .price { margin: 1rem 0 1.2rem; } .price b { display: block; font-size: clamp(2.4rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -.04em; } .full .price b { color: var(--lime); font-size: clamp(2.9rem, 5vw, 4rem); }
   .plans .btn { width: 100%; } .soon { display: grid; place-items: center; min-height: 48px; margin: 0; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-weight: 700; }
   .has { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: .6rem; } .has li { position: relative; padding-left: 1.6rem; line-height: 1.4; } .has li::before { content: ''; position: absolute; left: .1rem; top: .35em; width: .8rem; height: .4rem; border: solid var(--brand); border-width: 0 0 3px 3px; rotate: -45deg; } .full .has li::before { border-color: var(--lime); }

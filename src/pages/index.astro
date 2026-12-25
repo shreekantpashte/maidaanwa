@@ -8,12 +8,19 @@ import { DEFAULTS as N, rupees } from '../lib/rules';
 // the example of the rules page: two players bought at the limit
 const left = N.purse - 2 * N.max_bid, empty = N.squad - 2, most = highestBid(N, left, empty), kept = left - most;
 const table = [['Blue Tigers', 3, 0, '+1.240', 6], ['Green Eagles', 2, 1, '+0.385', 4], ['Thunder XI', 1, 2, '-0.410', 2], ['Royal Strikers', 0, 3, '-1.150', 0]];
+// Tabler Icons (tabler.io/icons), MIT License, Copyright (c) 2020-2026 Paweł Kuna
+const ICONS = {
+  order: '<path d="M18 4l3 3l-3 3"/><path d="M18 20l3 -3l-3 -3"/><path d="M3 7h3a5 5 0 0 1 5 5a5 5 0 0 0 5 5h5"/><path d="M21 7h-5a4.978 4.978 0 0 0 -3 1m-4 8a4.984 4.984 0 0 1 -3 1h-3"/>',
+  share: '<path d="M7 20l10 0"/><path d="M6 6l6 -1l6 1"/><path d="M12 3l0 17"/><path d="M9 12l-3 -6l-3 6a3 3 0 0 0 6 0"/><path d="M21 12l-3 -6l-3 6a3 3 0 0 0 6 0"/>',
+  record: '<path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 12l.01 0"/><path d="M13 12l2 0"/><path d="M9 16l.01 0"/><path d="M13 16l2 0"/>',
+  team: '<path d="M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1"/><path d="M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M17 10h2a2 2 0 0 1 2 2v1"/><path d="M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M3 13v-1a2 2 0 0 1 2 -2h2"/>',
+} as const;
 const fair = [
-  ['coin', 'Nobody chooses who comes next', 'The app picks each player at random, group by group. The organiser cannot change the order.'],
-  ['stumps', 'Stars are shared', 'Every team gets an equal share of each player group, so one team cannot collect all the best players.'],
-  ['book', 'Every bid stays on record', 'Everyone sees each bid with its time. A cancelled sale shows its reason.'],
-  ['cap', 'No player goes home without a team', 'Unsold players come back once. After that, a random draw gives them a team.'],
-];
+  ['order', 'Nobody chooses who comes next', 'The app picks each player at random, group by group. The organiser cannot change the order.'],
+  ['share', 'Stars are shared', 'Every team gets an equal share of each player group, so one team cannot collect all the best players.'],
+  ['record', 'Every bid stays on record', 'Everyone sees each bid with its time. A cancelled sale shows its reason.'],
+  ['team', 'No player goes home without a team', 'Unsold players come back once. After that, a random draw gives them a team.'],
+] as const;
 const faq = [
   ['Is real money used in the auction?', 'No. Teams bid with pretend rupees that are only for the game. They are worth nothing after the auction.'],
   ['Do captains need an account or an app?', 'No. Each captain opens a private link in the phone’s browser. Only the organiser signs in, with Google.'],
@@ -37,7 +44,10 @@ const faq = [
           <div class="try" id="try" role="group" aria-label="Try a short auction">
             <div class="try-top"><span>Try it: you are the captain of Blue Tigers</span><span class="num" id="t-left"></span></div>
             <div class="block">
-              <img class="gear" id="t-gear" src="/icons/both.webp" width="320" height="320" alt="" />
+              <svg class="shirt" viewBox="0 0 120 124" aria-hidden="true">
+                <path d="M41 6 14 16 2 46l20 9 5-10v73q33 6 66 0V45l5 10 20-9-12-30L79 6q-19 11-38 0Z" fill="#fff"/><path d="M41 6q19 11 38 0l5 2q-24 15-48 0ZM2 46l20 9 2-4.500L4 41.500ZM118 46l-20 9-2-4.500 20-9ZM27 111v7q33 6 66 0v-7q-33 6-66 0Z" fill="#72d104"/>
+                <text id="t-back" x="60" y="37" font-size="11.5" letter-spacing=".5">PATIL</text><text id="t-no" x="60" y="92" font-size="55" letter-spacing="-2">7</text>
+              </svg>
               <div class="grow"><p class="kind" id="t-kind"></p><p class="who" id="t-who">Rohan Patil</p><p class="price num" id="t-price">{rupees(N.bases[0])}</p><p class="by" id="t-top"></p></div>
               <div class="clock num" id="t-clock" aria-hidden="true"><span id="t-secs">8</span></div>
             </div>
@@ -54,11 +64,11 @@ const faq = [
     <section class="section wrap">
       <div class="section-head"><h2>From a player list to full teams in one evening</h2><p class="muted">No papers, no shouting over each other, no argument about who said it first.</p></div>
       <ol class="steps">
-        <li class="reveal"><div class="pic-box amber"><img class="deco" src="/icons/bat.webp" width="320" height="320" alt="" loading="lazy" /><div class="sheet num"><b>Name</b><b>Group</b><b>Role</b><span>Rohan Patil</span><span>A</span><span>All-rounder</span><span>Sameer Shaikh</span><span>B</span><span>Keeper</span><span>Vivek More</span><span>C</span><span>Spinner</span></div></div>
+        <li class="reveal"><div class="pic-box amber"><div class="sheet num"><b>Name</b><b>Group</b><b>Role</b><span>Rohan Patil</span><span>A</span><span>All-rounder</span><span>Sameer Shaikh</span><span>B</span><span>Keeper</span><span>Vivek More</span><span>C</span><span>Spinner</span></div></div>
           <h3>1. Add teams and players</h3><p class="muted">Upload your Excel list or paste it. The app suggests base prices and limits that fit your team size.</p></li>
-        <li class="reveal"><div class="pic-box blue"><img class="deco" src="/icons/stumps.webp" width="320" height="320" alt="" loading="lazy" /><div class="chat"><p>Blue Tigers, this is your private bidding link.</p><p class="tickline"><span>Blue Tigers</span><b>Ready</b></p><p class="tickline"><span>Thunder XI</span><b>Ready</b></p></div></div>
+        <li class="reveal"><div class="pic-box blue"><div class="chat"><p>Blue Tigers, this is your private bidding link.</p><p class="tickline"><span>Blue Tigers</span><b>Ready</b></p><p class="tickline"><span>Thunder XI</span><b>Ready</b></p></div></div>
           <h3>2. Send each captain a link</h3><p class="muted">Share it on WhatsApp. The captain reads the rules, accepts them, and that phone is ready to bid.</p></li>
-        <li class="reveal"><div class="pic-box green"><img class="deco" src="/icons/ball.webp" width="320" height="320" alt="" loading="lazy" /><div class="hall"><small>Sold</small><strong>Rohan Patil</strong><span>Thunder XI · <b class="num">{rupees(260)}</b></span></div></div>
+        <li class="reveal"><div class="pic-box green"><div class="hall"><small>Sold</small><strong>Rohan Patil</strong><span>Thunder XI · <b class="num">{rupees(260)}</b></span></div></div>
           <h3>3. Start the auction</h3><p class="muted">Put the live page on the big screen, with sounds. Families can watch the same page from home.</p></li>
       </ol>
     </section>
@@ -76,7 +86,7 @@ const faq = [
           <dl class="num"><div><dt>Two star players</dt><dd>{rupees(2 * N.max_bid)}</dd></div><div><dt><i class="kept"></i>Kept safe for the last {empty - 1} players</dt><dd>{rupees(kept)}</dd></div><div class="ans"><dt><i class="free"></i>Highest bid for the next player</dt><dd>{rupees(most)}</dd></div></dl>
         </figure>
       </div>
-      <ul class="points">{fair.map(([g, h, p]) => <li class="reveal"><img class="gear" src={`/icons/${g}.webp`} width="320" height="320" alt="" loading="lazy" /><h3>{h}</h3><p class="muted">{p}</p></li>)}</ul>
+      <ul class="points">{fair.map(([g, h, p]) => <li class="reveal"><svg class="tick" viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS[g]} /><h3>{h}</h3><p class="muted">{p}</p></li>)}</ul>
     </section>
 
     <section class="cup">
@@ -89,7 +99,6 @@ const faq = [
           <a class="btn btn-lime" href="/organiser/">Run a tournament</a>
         </div>
         <div class="card panel board">
-          <img class="cupart" src="/icons/trophy.webp" width="320" height="320" alt="" loading="lazy" />
           <p class="mh">Final · Sunday, 5:00 pm</p>
           <p class="ms won"><span class="grow">Blue Tigers</span><b class="num">92/4 (10)</b></p><p class="ms"><span class="grow">Green Eagles</span><b class="num">85/7 (10)</b></p>
           <p class="mr">Blue Tigers won by 7 runs</p>
@@ -124,7 +133,7 @@ const faq = [
   .try p { margin: 0; }
   .try-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; font-size: .92rem; font-weight: 650; color: #cddcf8; }
   .block { position: relative; overflow: clip; display: flex; align-items: center; gap: clamp(.8rem, 2vw, 1.5rem); padding: clamp(1rem, 2.4vw, 1.8rem); border-radius: 18px; background: linear-gradient(120deg, #0a2a78, #1257d6 60%, #0c93a8); }
-  .gear { width: clamp(58px, 8vw, 104px); aspect-ratio: 1; height: auto; flex: none; filter: drop-shadow(0 10px 12px #0006); }
+  .shirt { width: clamp(84px, 10vw, 132px); flex: none; filter: drop-shadow(0 12px 14px #0005); } .shirt text { text-anchor: middle; font-family: inherit; font-weight: 800; fill: #0a2a78; }
   .grow { flex: 1; min-width: 0; }
   .kind { font-weight: 700; font-size: .95rem; color: #e2f8b4; }
   .who { font-size: clamp(1.4rem, 2.6vw, 2.1rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
@@ -143,7 +152,6 @@ const faq = [
   .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .steps h3, .points h3 { font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: .4rem; } .steps p.muted, .points p { margin: 0; }
   .pic-box { position: relative; overflow: clip; height: 17rem; margin-bottom: 1.3rem; border-radius: 28px; display: grid; place-items: center; padding: 1.2rem; }
   .amber { background: radial-gradient(circle at 15% 10%, #ffe08a, transparent 55%), linear-gradient(140deg, #ffb347, #f2683c); } .blue { background: radial-gradient(circle at 85% 10%, #7cd4ff, transparent 55%), linear-gradient(140deg, #2f7bff, #0a2a8c); } .green { background: radial-gradient(circle at 20% 10%, #d9ff7a, transparent 50%), linear-gradient(140deg, #72d104, #0c6b2a); }
-  .deco { position: absolute; width: 11rem; height: 11rem; right: -2.6rem; bottom: -2.6rem; filter: drop-shadow(0 14px 16px #0005); transition: rotate .6s var(--ease), translate .6s var(--ease); } li:hover .deco { rotate: -14deg; translate: -.8rem -.8rem; }
   .sheet, .chat, .hall { position: relative; z-index: 1; }
   .sheet { display: grid; grid-template-columns: auto auto auto; background: #fff; border-radius: 12px; overflow: hidden; font-size: .85rem; box-shadow: 0 20px 40px -16px #0007; } .sheet > * { padding: .5rem .75rem; border-bottom: 1px solid var(--line); } .sheet b { background: #e8f9cd; }
   .chat { width: min(100%, 17rem); display: grid; gap: .5rem; font-size: .9rem; } .chat p { margin: 0; padding: .65rem .85rem; border-radius: 12px; background: #fff; box-shadow: 0 14px 28px -14px #0007; } .chat p:first-child { background: #e8f9cd; border-bottom-right-radius: 2px; }
@@ -156,19 +164,18 @@ const faq = [
   .purse { display: flex; gap: 3px; height: 5.2rem; margin: 1rem 0; } .purse i { display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 1.1rem; color: #fff; background: linear-gradient(140deg, #1257d6, #0a1f55); min-width: 0; } .purse i:first-child { border-radius: 16px 0 0 16px; } .purse i:last-child { border-radius: 0 16px 16px 0; }
   i.free { background: linear-gradient(140deg, #b6f23c, #72d104) !important; color: #0d2404 !important; } i.kept { background: #ffc56b !important; color: #3d2200 !important; }
   dl { margin: 0; display: grid; gap: .55rem; } dl div { display: flex; justify-content: space-between; gap: 1rem; } dt { display: flex; align-items: center; gap: .5rem; } dt i { width: .8rem; height: .8rem; border-radius: 4px; flex: none; } dd { margin: 0; font-weight: 750; white-space: nowrap; } .ans { font-weight: 800; font-size: 1.1rem; padding-top: .55rem; border-top: 1px solid var(--line); }
-  .points { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(2.5rem, 5vw, 4.5rem); } .points .gear { width: 74px; margin-bottom: .9rem; filter: drop-shadow(0 8px 10px #06142f33); }
+  .points { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(2.5rem, 5vw, 4.5rem); } .tick { width: 52px; height: 52px; padding: 13px; margin-bottom: 1rem; border-radius: 15px; background: #e3ecfd; fill: none; stroke: #0a3aa8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
   .cup { position: relative; margin-top: clamp(4.5rem, 10vw, 7.5rem); padding-block: clamp(4.5rem, 9vw, 7.5rem); overflow: clip; color: #fff; background: repeating-linear-gradient(100deg, #ffffff0d 0 7rem, transparent 7rem 14rem), linear-gradient(120deg, #06401f 0%, #14701a 55%, #2b7d05 100%); }
   .rope { position: absolute; inset: 0; width: 100%; height: 100%; }
   .cup-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
   .cup-in p { font-size: 1.1rem; } .cup-in ul { margin: 1.4rem 0 1.8rem; padding: 0; list-style: none; display: grid; gap: .7rem; font-weight: 600; } .cup-in li { padding-left: 1.6rem; position: relative; } .cup-in li::before { content: ''; position: absolute; left: .1rem; top: .45em; width: .8rem; height: .4rem; border: solid var(--lime); border-width: 0 0 3px 3px; rotate: -45deg; }
   .board { color: var(--text); border: 0; border-radius: 28px; box-shadow: 0 40px 80px -30px #000b; } .board p { margin: .3rem 0; font-size: 1rem; } .board .mr { color: var(--brand); font-weight: 700; margin-bottom: 1rem; } .board .ex { font-size: .85rem; margin: .8rem 0 0; }
-  .cupart { position: absolute; width: clamp(84px, 11vw, 140px); height: clamp(84px, 11vw, 140px); right: -.6rem; top: clamp(-6.4rem, -7.4vw, -4.2rem); rotate: 8deg; filter: drop-shadow(0 16px 16px #0007); }
 
   .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 2rem; padding-bottom: clamp(4.5rem, 9vw, 7rem); } details { border-bottom: 1px solid var(--line); } summary { padding: 1.1rem 0; font-weight: 700; font-size: 1.1rem; } details p { margin: 0 0 1.2rem; max-width: 60ch; }
   .end { position: relative; color: #fff; text-align: center; padding-block: clamp(4rem, 8vw, 6.5rem) clamp(17rem, 30vw, 25rem); --ground-h: clamp(6rem, 11vw, 9rem); } .end .wrap { position: relative; } .end h2 { margin-bottom: .6rem; } .end p { margin: 0 auto 1.6rem; max-width: 34rem; font-size: 1.1rem; }
 
   @media (max-width: 1000px) { .points { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 860px) { .try, .fair, .cup-in, .faq, .steps { grid-template-columns: minmax(0, 1fr); } .steps { gap: 2.4rem; } .faq { gap: 0; } .cup-in { gap: 6rem; } .rope { display: none; } .say { min-height: 1.6em; } }
-  @media (max-width: 560px) { .points { grid-template-columns: minmax(0, 1fr); gap: 2rem; } .block .gear { position: absolute; right: -1rem; bottom: -1.4rem; width: 92px; opacity: .9; } .block { align-items: flex-start; } }
+  @media (max-width: 560px) { .points { grid-template-columns: minmax(0, 1fr); gap: 2rem; } .block { flex-wrap: wrap; } .shirt { width: 84px; } .try .clock { margin-left: auto; } .grow { order: 1; flex-basis: 100%; } }
 </style>

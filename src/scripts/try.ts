@@ -4,17 +4,18 @@ import { DEFAULTS as N, rupees } from '../lib/rules';
 import { $ } from './room';
 
 const TEAMS = ['Blue Tigers', 'Thunder XI', 'Royal Strikers', 'Green Eagles'];     // the visitor is the first one
-const LOTS = [['Rohan Patil', 0, 'All-rounder', 'both'], ['Aditya Kulkarni', 0, 'Fast bowler', 'ball'], ['Sameer Shaikh', 1, 'Wicketkeeper', 'stumps'], ['Kunal Jadhav', 1, 'Opening batter', 'bat'], ['Vivek More', 2, 'Spinner', 'ball']] as const;
+const LOTS = [['Rohan Patil', 0, 'All-rounder', 7], ['Aditya Kulkarni', 0, 'Fast bowler', 23], ['Sameer Shaikh', 1, 'Wicketkeeper', 1], ['Kunal Jadhav', 1, 'Opening batter', 45], ['Vivek More', 2, 'Spinner', 11]] as const;
 const CLOCK = 8;                                                                     // seconds; a real auction has 15
 let i = 0, left = N.purse, squad: string[] = [], price: number, top: number, limits: number[], ends = 0, reply = 0, state: 'wait' | 'open' | 'sold' = 'wait';
 
 const next = () => ladder(N, price)[1] ?? 0;
 const mine = () => highestBid(N, left, N.squad - squad.length);
 function draw() {
-  const [name, grp, role, gear] = LOTS[i], now = next(), secs = state === 'open' ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : CLOCK, b = $<HTMLButtonElement>('#t-bid');
+  const [name, grp, role, number] = LOTS[i], now = next(), secs = state === 'open' ? Math.max(0, Math.ceil((ends - Date.now()) / 1000)) : CLOCK, b = $<HTMLButtonElement>('#t-bid');
   $('#t-kind').textContent = state === 'sold' ? 'Sold' : `Group ${'ABC'[grp]} · ${role}`;
   $('#t-who').textContent = name;
-  $('#t-gear').setAttribute('src', `/icons/${gear}.webp`);
+  $('#t-back').textContent = name.split(' ')[1].toUpperCase();
+  $('#t-no').textContent = String(number);
   $('#t-price').textContent = rupees(price);
   $('#t-top').textContent = `${state === 'sold' ? 'to' : 'Highest:'} ${TEAMS[top]}${top ? '' : ' (you)'}`;
   $('#t-secs').textContent = state === 'sold' ? '✓' : String(secs);
