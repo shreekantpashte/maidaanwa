@@ -13,7 +13,7 @@ const pages = [['/terms/', 'Terms'], ['/refunds/', 'Refunds'], ['/privacy/', 'Pr
     <nav class="row" aria-label="Legal pages">{pages.map(([href, t]) => <a class="btn btn-ghost btn-sm" href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>{t}</a>)}</nav>
     <slot />
     <h2 id="contact">Contact and complaints</h2>
-    {lines.length > 0 && <dl>{lines.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+    {lines.length > 0 && <dl>{lines.map(([k, v]) => <div><dt>{k}</dt><dd>{v}{k === 'Address' && SELLER.map && <><br /><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SELLER.map)}`} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></>}</dd></div>)}</dl>}
     <p>{lines.length ? 'Customers can also use the help contact under Plans and payments.' : 'Sign in and open Plans and payments: our help contact is below the payment form.'} We answer a complaint within 48 hours and try to solve it within one month.</p>
   </main>
 </Base>
