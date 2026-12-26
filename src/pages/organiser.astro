@@ -10,7 +10,7 @@ const money = [
   ['step_low', 'Bid step, ₹ Lakh'], ['step_from', 'Bigger step from, ₹ Lakh'], ['step_high', 'Bigger bid step, ₹ Lakh'],
 ];
 ---
-<Base title="Organiser">
+<Base title="Organiser" bar="My events">
   <main class="wrap page">
     <p class="alert" id="alert" role="alert" hidden></p>
 
@@ -50,8 +50,8 @@ const money = [
     </section>
 
     <section id="manage" hidden>
-      <a href="/organiser/">← All auctions</a>
-      <h1 id="name" style="margin:.4rem 0 1rem"></h1>
+      <a class="back" href="/organiser/">← All auctions</a>
+      <h1 id="name" data-bar style="margin:.4rem 0 1rem"></h1>
       <div class="row" id="share"><a class="btn btn-ghost btn-sm" id="live" target="_blank">Open live screen</a><button type="button" class="btn btn-ghost btn-sm" id="copy-live">Copy live link</button><button type="button" class="btn btn-ghost btn-sm" id="csv" hidden>Download teams (CSV)</button></div>
 
       <div id="setup" hidden>

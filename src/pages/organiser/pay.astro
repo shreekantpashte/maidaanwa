@@ -5,8 +5,8 @@ import { inr, PACKS, PLANS, REFUND_DAYS } from '../../lib/plans';
 ---
 <Base title="Plans and payments">
   <main class="wrap page">
-    <a href="/organiser/">← All auctions and tournaments</a>
-    <h1 style="margin:.4rem 0 1rem">Plans and payments</h1>
+    <a class="back" href="/organiser/account/">← My account</a>
+    <h1 data-bar style="margin:.4rem 0 1rem">Plans and payments</h1>
     <p class="alert" id="alert" role="alert" hidden></p>
     <section class="card panel" id="signin" hidden><h2 style="margin-top:0">Sign in to buy a plan</h2><p class="muted">Your plan is saved in your organiser account.</p><button type="button" class="btn btn-primary" id="google">Sign in with Google</button></section>
     <p class="practice" id="note" hidden></p>
@@ -129,5 +129,9 @@ import { inr, PACKS, PLANS, REFUND_DAYS } from '../../lib/plans';
   .how li::before { content: counter(n); position: absolute; left: 0; top: -.1rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: #fff; font-weight: 800; font-size: .95rem; }
   .how .upi { font-size: 1.25rem; font-weight: 800; overflow-wrap: anywhere; user-select: all; }
   @media (pointer: fine) { #app { display: none; } } @media (pointer: coarse) { .pc { display: none; } }
-  @media (max-width: 720px) { .way { grid-template-columns: minmax(0, 1fr); } #qr { width: 13rem; justify-self: center; } }
+  @media (max-width: 720px) {
+    .buy { padding: 0; border: 0; background: none; box-shadow: none; gap: .8rem; } .buy fieldset { padding: 1rem; background: var(--surface); } legend { float: left; width: 100%; padding: 0; margin-bottom: .5rem; font-size: 1.05rem; } legend + * { clear: both; } .how { margin-top: 0; }
+    .code { max-width: none; }
+    .way { grid-template-columns: minmax(0, 1fr); } #qr { width: 13rem; justify-self: center; }
+  }
 </style>

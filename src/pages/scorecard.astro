@@ -3,8 +3,8 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Scorecard" description="Live score, batting and bowling card.">
   <main class="wrap page" style="max-width:900px">
-    <a id="back" href="/">← All matches</a>
-    <h1 id="name" style="margin:.4rem 0 1rem">Scorecard</h1>
+    <a id="back" class="back" href="/">← All matches</a>
+    <h1 id="name" data-bar style="margin:.4rem 0 1rem">Scorecard</h1>
     <p class="alert" id="alert" role="alert" hidden></p>
     <div id="head"></div><div id="cards" class="stack" style="margin-top:1rem"></div>
   </main>

@@ -8,7 +8,7 @@ const pages = [['/terms/', 'Terms'], ['/refunds/', 'Refunds'], ['/privacy/', 'Pr
 ---
 <Base title={title} description={description} index>
   <main class="wrap page legal-page">
-    <h1>{title}</h1>
+    <h1 data-bar>{title}</h1>
     <p class="muted">In force from {new Date(TERMS).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
     <nav class="row" aria-label="Legal pages">{pages.map(([href, t]) => <a class="btn btn-ghost btn-sm" href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>{t}</a>)}</nav>
     <slot />

@@ -5,7 +5,7 @@ import Room from '../layouts/Room.astro';
 <Base title="Live auction">
   <main class="wrap page room" id="room">
     <p class="tag" id="guest">Guest view: watching only</p>
-    <div class="row" style="justify-content:space-between;margin-bottom:1rem"><h1 id="name">Live auction</h1>
+    <div class="row" style="justify-content:space-between;margin-bottom:1rem"><h1 id="name" data-bar>Live auction</h1>
       <div class="row"><a class="btn btn-ghost btn-sm" id="rules-link" href="/rules/">Rules</a><button type="button" class="btn btn-ghost btn-sm" id="full">Full screen</button></div></div>
     <p class="alert" id="alert" role="alert" hidden></p>
     <form class="card panel row" id="find" hidden><label style="flex:1 1 16rem">Live link or auction code<input name="a" required autocomplete="off" /></label><button class="btn btn-primary" style="align-self:end">Watch</button></form>
