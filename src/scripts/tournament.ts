@@ -61,7 +61,7 @@ function draw() {
   if (c.role === 'scorer') $('#matches-title').textContent = 'Matches: open one to enter toss, players and score';
   set('#helpers', helpers.map((h) => `<li><span class="grow"><b>${esc(h.name)}</b> <span class="muted">${h.role === 'admin' ? 'Co-organiser' : 'Scorer'} · ${h.joined ? 'joined' : 'not joined yet'}</span></span>${h.token ? `<button type="button" class="btn btn-ghost btn-sm" data-invite="${h.token}">Copy link</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-rmhelper="${h.id}" aria-label="Remove ${esc(h.name)}">Remove</button></li>`).join('') || '<li class="muted">No helpers yet.</li>');
   $('#name').textContent = t.name;
-  if (t.demo) set('#steps', `<b>Free demo with your own teams</b>${steps([[c.sides.length > 1, `Add your teams: ${c.sides.length} of 2 to ${DEMO.teams}`], [c.sides.length > 1 && c.sides.every((s) => s.members.length > 1), 'Open each team and add your players: at least 2, better 6 or more'],
+  if (t.demo) set('#steps', `<b>Free demo with your own teams</b>${steps([[c.sides.length > 1, `Add your teams: ${c.sides.length} of 2 to ${DEMO.teams}`], [c.sides.length > 1 && c.sides.every((s) => s.members.length === DEMO.squad), `Add ${DEMO.squad} players to each team: ${c.sides.reduce((n, s) => n + s.members.length, 0)} of ${Math.max(2, c.sides.length) * DEMO.squad}`],
     [c.matches.length > 0, t.only_score ? 'Add a match: press Add one match yourself' : 'Make the league fixtures, or add a match yourself'], [c.matches.some((m) => m.status !== 'scheduled'), `Open the match and press Score ball by ball. Each innings has at most ${DEMO.overs} overs`]])}`);
   document.querySelectorAll<HTMLElement>('[data-full]').forEach((e) => { e.hidden = !!t.only_score; });
   $('#draft').hidden = t.status !== 'draft';
@@ -107,6 +107,8 @@ function listen() {
     else if (f.id === 'make') {
       const pairs = groupMatches(c.sides);
       if (!pairs.length) return say('Add at least 2 teams first');
+      const short = c.tournament.demo && c.sides.filter((s) => s.members.length !== DEMO.squad).map((s) => `${s.name} has ${s.members.length}`);
+      if (short && short.length) { say(`Each team needs ${DEMO.squad} players in the demo. ${short.join(', ')}`); return $('#alert').scrollIntoView({ block: 'center' }); }
       const few = c.sides.filter((s) => s.members.length < 2).map((s) => s.name);
       if (!await review('Check your teams', `${reviewWarn([c.matches.length > 0 && 'The present list of matches is replaced.', few.length > 0 && `${few.join(', ')}: add players before the first match.`])}<p>${pairs.length} matches of ${c.tournament.overs} overs.</p>${c.sides.map((s) => reviewTeam(s.name, s.captain, s.members.map((m) => m.name))).join('')}`, 'Make the fixtures')) return;
       act(b, 'add_matches', { p_replace: true, p_matches: pairs.map(([side1, side2], i) => ({ side1, side2, at: timeOf(d.first, i, Number(d.per), Number(d.gap)), venue: d.venue })) }, `${pairs.length} matches made`);

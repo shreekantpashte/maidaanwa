@@ -61,7 +61,7 @@ function view(s: State) {
   if (!noted) note(!!s.auction.demo);
   const { auction: a, teams, players, lot } = s, setup = a.status === 'setup', running = ['practice', 'live'].includes(a.status);
   $('#name').textContent = a.name;
-  if (a.demo) set('#steps', steps([[teams.length > 1, `Add your teams and captains: ${teams.length} of 2 to ${DEMO.teams}`], [teams.length > 1 && players.length >= teams.length * 6, `Add your players: ${players.length}. Each team needs at least 6`], [!setup, 'Check the details and start'],
+  if (a.demo) set('#steps', steps([[teams.length > 1, `Add your teams and captains: ${teams.length} of 2 to ${DEMO.teams}`], [teams.length > 1 && (!setup || players.length === teams.length * DEMO.squad), `Add your players: ${players.length} of ${Math.max(2, teams.length) * DEMO.squad}. That is ${DEMO.squad} for each team`], [!setup, 'Check the details and start'],
     [players.filter((p) => p.status === 'placed').length >= DEMO.players, `Press Next player and bid with the team buttons. The demo stops after ${DEMO.players} sold players`]]));
   $('#setup').hidden = $('#start-box').hidden = !setup;
   $('#run').hidden = setup;
@@ -208,7 +208,7 @@ function manage() {
   });
 
   const on = (sel: string, fn: (b: HTMLButtonElement) => void) => $(sel).addEventListener('click', () => fn($<HTMLButtonElement>(sel)));
-  const enough = () => { const { teams: t, players: p } = room.state!; if (t.length > 1 && p.length >= t.length * 6) return true; say(t.length < 2 ? 'Add at least 2 teams' : `Each team needs at least 6 players: ${t.length * 6} for ${t.length} teams, and you have ${p.length}`); $('#alert').scrollIntoView({ block: 'center' }); return false; };
+  const enough = () => { const { teams: t, players: p, auction: a } = room.state!, most = a.demo ? t.length * DEMO.squad : Infinity; if (t.length > 1 && p.length >= t.length * 6 && p.length <= most) return true; say(t.length < 2 ? 'Add at least 2 teams' : p.length > most ? `The demo has exactly ${DEMO.squad} players for each team: ${most} for ${t.length} teams, and you have ${p.length}. Remove ${p.length - most}, or add a team` : `Each team needs at least 6 players: ${t.length * 6} for ${t.length} teams, and you have ${p.length}`); $('#alert').scrollIntoView({ block: 'center' }); return false; };
   on('#practise', async (b) => { if (!room.state!.auction.demo || (enough() && await check('Start the demo'))) act(b, 'start_auction', { p_practice: true }); });
   on('#go', async (b) => { if (enough() && await check('Start the real auction')) act(b, 'start_auction', { p_practice: false }); });
   on('#next', (b) => act(b, 'next_player'));

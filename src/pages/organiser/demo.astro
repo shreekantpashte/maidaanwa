@@ -2,13 +2,14 @@
 import Base from '../../layouts/Base.astro';
 import Icon from '../../layouts/Icon.astro';
 import { DEMO } from '../../lib/plans';
+const size = `2 to ${DEMO.teams} teams with ${DEMO.squad} players each (4 teams = ${DEMO.teams * DEMO.squad} players)`;
 const DEMOS = [
   { id: 'auction', icon: 'trophy', name: 'Auction', text: 'Enter your teams, captains and players. Check the details, then run the auction and bid.',
-    limits: [`2 to ${DEMO.teams} teams`, `Stops after ${DEMO.players} sold players`, 'It cannot become the real auction'] },
+    limits: [size, `Stops after ${DEMO.players} sold players`, 'It cannot become the real auction'] },
   { id: 'tournament', icon: 'chart', name: 'Tournament', text: 'Enter your teams and players, make the fixtures, enter results and see the points table.',
-    limits: [`2 to ${DEMO.teams} teams and at most 10 matches`, `${DEMO.overs} overs in each innings`, 'Private: no public page for guests', 'No helpers'] },
+    limits: [size, 'At most 10 matches', `${DEMO.overs} overs in each innings`, 'Private: no public page for guests', 'No helpers'] },
   { id: 'score', icon: 'book', name: 'Scorecard', text: 'Enter your teams and players, then score a match ball by ball and see the batting and bowling cards.',
-    limits: [`2 to ${DEMO.teams} teams and at most 3 matches`, `${DEMO.overs} overs in each innings`, 'Private: no live link for families', 'No helpers'] },
+    limits: [size, 'At most 3 matches', `${DEMO.overs} overs in each innings`, 'Private: no live link for families', 'No helpers'] },
 ] as const;
 ---
 <Base title="Free demo">

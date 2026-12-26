@@ -53,23 +53,34 @@ create trigger a_demo_stays before update of status on auctions for each row whe
 drop trigger if exists a_demo_stays on tournaments;
 create trigger a_demo_stays before update of status on tournaments for each row when (new.demo and new.status <> 'draft') execute function demo_stays();
 
--- A demo is small: 4 teams, 15 players in a team, 2 overs. A scorecard has 3 matches; a tournament has 10 (6 league, 2 semi-finals, third place, final).
+-- A demo is small: 2 to 4 teams, exactly 6 players for each team (at most 24), 2 overs. A scorecard has 3 matches; a tournament has 10 (6 league, 2 semi-finals, third place, final).
 create or replace function demo_size() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if tg_table_name = 'tournaments' then
     if new.overs > 2 then raise exception 'The free demo has at most 2 overs in each innings'; end if;
+  elsif tg_table_name = 'auctions' then
+    if (select count(*) from players where auction_id = new.id) <> 6 * (select count(*) from teams where auction_id = new.id) then
+      raise exception 'The free demo has exactly 6 players for each team: % for your teams, and you have %', 6 * (select count(*) from teams where auction_id = new.id), (select count(*) from players where auction_id = new.id); end if;
+  elsif tg_table_name = 'players' then       -- a late player after the start is a correction
+    if (select demo and status = 'setup' from auctions where id = new.auction_id) and (select count(*) from players where auction_id = new.auction_id) > 24 then raise exception 'The free demo has at most 24 players: 6 for each of 4 teams'; end if;
   elsif tg_table_name = 'teams' then
     if (select demo from auctions where id = new.auction_id) and (select count(*) from teams where auction_id = new.auction_id) > 4 then raise exception 'The free demo has at most 4 teams'; end if;
   elsif tg_table_name = 'sides' then
     if (select demo from tournaments where id = new.tournament_id) and (select count(*) from sides where tournament_id = new.tournament_id) > 4 then raise exception 'The free demo has at most 4 teams'; end if;
   elsif tg_table_name = 'members' then
-    if (select t.demo from sides d join tournaments t on t.id = d.tournament_id where d.id = new.side_id) and (select count(*) from members where side_id = new.side_id) > 15 then raise exception 'The free demo has at most 15 players in a team'; end if;
+    if (select t.demo from sides d join tournaments t on t.id = d.tournament_id where d.id = new.side_id) and (select count(*) from members where side_id = new.side_id) > 6 then raise exception 'The free demo has exactly 6 players in each team'; end if;
   elsif (select demo and (select count(*) from matches where tournament_id = t.id) > case when only_score then 3 else 10 end from tournaments t where id = new.tournament_id) then
-    raise exception 'The free demo has at most % matches', (select case when only_score then 3 else 10 end from tournaments where id = new.tournament_id); end if;
+    raise exception 'The free demo has at most % matches', (select case when only_score then 3 else 10 end from tournaments where id = new.tournament_id);
+  elsif (select demo from tournaments where id = new.tournament_id) and exists (select 1 from unnest(array[new.side1, new.side2]) s where (select count(*) from members where side_id = s) <> 6) then
+    raise exception 'The free demo has exactly 6 players in each team. Add them before you make a match'; end if;
   return new;
 end $$;
 drop trigger if exists demo_size on tournaments;
 create trigger demo_size before insert or update of overs on tournaments for each row when (new.demo) execute function demo_size();
+drop trigger if exists demo_size on auctions;
+create trigger demo_size before update of status on auctions for each row when (new.demo and old.status = 'setup' and new.status = 'practice') execute function demo_size();
+drop trigger if exists demo_size on players;
+create trigger demo_size after insert on players for each row execute function demo_size();
 drop trigger if exists demo_size on teams;
 create trigger demo_size after insert on teams for each row execute function demo_size();
 drop trigger if exists demo_size on sides;
@@ -117,10 +128,10 @@ begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
   if p_kind = 'auction' then
     delete from auctions where owner_id = auth.uid() and demo;
-    insert into auctions (owner_id, name, demo) values (auth.uid(), 'Demo auction', true);
+    insert into auctions (owner_id, name, squad, demo) values (auth.uid(), 'Demo auction', 6, true);
   elsif p_kind in ('tournament', 'score') then
     delete from tournaments where owner_id = auth.uid() and demo and only_score = book;
-    insert into tournaments (owner_id, name, starts_on, overs, only_score, demo) values (auth.uid(), case when book then 'Demo scorecard' else 'Demo tournament' end, current_date, 2, book, true);
+    insert into tournaments (owner_id, name, starts_on, overs, wickets, only_score, demo) values (auth.uid(), case when book then 'Demo scorecard' else 'Demo tournament' end, current_date, 2, 5, book, true);
   else raise exception 'Choose auction, tournament or score'; end if;
   return my_demos() -> p_kind;
 end $$;
