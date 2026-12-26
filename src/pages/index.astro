@@ -109,6 +109,17 @@ const faq = [
       </div>
     </section>
 
+    <section class="section wrap" id="paper">
+      <div class="fair">
+        <div>
+          <h2>Free scorecard to print</h2>
+          <p class="muted">Still scoring on paper? Take ours. Two A4 pages for one match, up to 20 overs a side, with numbers 1 to 100 to cross off for each run. No sign-in needed.</p>
+          <div class="row"><a class="btn btn-primary" href="/downloads/maidaanwa-scorecard.pdf" download>Download PDF</a><a class="btn btn-ghost" href="/downloads/maidaanwa-scorecard-innings-1.png" download>PNG, innings 1</a><a class="btn btn-ghost" href="/downloads/maidaanwa-scorecard-innings-2.png" download>PNG, innings 2</a></div>
+        </div>
+        <img class="paper" src="/photos/scorecard.webp" width="1100" height="1557" loading="lazy" alt="The printed scorecard with boxes for batting, extras, team runs from 1 to 100, wickets and bowling" />
+      </div>
+    </section>
+
     <section class="section wrap faq">
       <h2>Questions organisers ask</h2>
       <div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted" set:html={a} /></details>)}</div>
@@ -169,6 +180,7 @@ const faq = [
   .purse { display: flex; gap: 3px; height: 5.2rem; margin: 1rem 0; } .purse i { display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 1.1rem; color: #fff; background: linear-gradient(140deg, #1257d6, #0a1f55); min-width: 0; } .purse i:first-child { border-radius: 16px 0 0 16px; } .purse i:last-child { border-radius: 0 16px 16px 0; }
   i.free { background: linear-gradient(140deg, #b6f23c, #72d104) !important; color: #0d2404 !important; } i.kept { background: #ffc56b !important; color: #3d2200 !important; }
   dl { margin: 0; display: grid; gap: .55rem; } dl div { display: flex; justify-content: space-between; gap: 1rem; } dt { display: flex; align-items: center; gap: .5rem; } dt i { width: .8rem; height: .8rem; border-radius: 4px; flex: none; } dd { margin: 0; font-weight: 750; white-space: nowrap; } .ans { font-weight: 800; font-size: 1.1rem; padding-top: .55rem; border-top: 1px solid var(--line); }
+  .paper { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; object-position: top; border-radius: 20px; border: 1px solid var(--line); box-shadow: var(--shadow-lg); }
   .points { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(2.5rem, 5vw, 4.5rem); } .tick { width: 52px; height: 52px; padding: 13px; margin-bottom: 1rem; border-radius: 15px; background: #e3ecfd; fill: none; stroke: #0a3aa8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
   .cup { position: relative; margin-top: clamp(4.5rem, 10vw, 7.5rem); padding-block: clamp(4.5rem, 9vw, 7.5rem); overflow: clip; color: #fff; background: repeating-linear-gradient(100deg, #ffffff0d 0 7rem, transparent 7rem 14rem), linear-gradient(120deg, #06401f 0%, #14701a 55%, #2b7d05 100%); }
