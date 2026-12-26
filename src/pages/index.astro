@@ -35,7 +35,7 @@ const faq = [
 <Base title="Player auctions and tournaments for society cricket" description="Run a fair, live player auction on every captain’s phone. Then run the whole tournament: fixtures, results and points table." index>
   <main class="home">
     <section class="hero">
-      <Scene />
+      <picture class="ground" aria-hidden="true"><source media="(max-width: 700px)" srcset="/photos/stadium-phone.webp" /><img src="/photos/stadium.webp" alt="" width="1600" height="1100" fetchpriority="high" /></picture>
       <div class="wrap hero-in">
         <h1>Apna maidaan. <span>Apna tournament.</span></h1>
         <p class="lead">Run a live player auction on every captain’s phone, then play the whole tournament. Made for society cricket.</p>
@@ -121,7 +121,11 @@ const faq = [
 <style>
   /* on this page the menu floats over the sky */
   :global(body:has(.home) .nav) { top: .8rem; margin: .8rem auto 0; width: min(1240px, 100% - 1.6rem); border: 0; background: #fff; border-radius: 999px; box-shadow: 0 14px 40px -18px #000a; } :global(body:has(.home) .nav .wrap) { width: auto; padding-inline: 1.1rem .7rem; }
-  .hero { position: relative; margin-top: calc(-64px - .8rem); color: #fff; --ground-h: clamp(15rem, 25vw, 21rem); }
+  .hero { position: relative; margin-top: calc(-64px - .8rem); color: #fff; }
+  /* photo: Aditya Chandegara, unsplash.com (Unsplash License). Darker behind the words so they stay readable. */
+  .ground { position: absolute; inset: 0; overflow: clip; background: #04163f; } .ground img { width: 100%; height: 100%; object-fit: cover; }
+  .ground::after { content: ''; position: absolute; inset: 0; background: radial-gradient(42rem 24rem at 50% 20rem, #010a24b8 35%, #010a2400), linear-gradient(180deg, #010a2499, #010a2433 12rem 70%, #010a2480); }
+  @media (max-width: 700px) { .ground img { height: 27rem; mask-image: linear-gradient(#000 72%, #0000); } .ground::after { background: linear-gradient(180deg, #010a2480, #010a24a6 7rem 18rem, #010a2433 24rem); } }
   .hero-in { position: relative; padding-block: clamp(7.5rem, 12vw, 9.5rem) clamp(3rem, 6vw, 5rem); text-align: center; }
   h1 { font-size: clamp(2.3rem, 7.4vw, 6rem); line-height: 1; } h1 span { display: block; color: var(--lime); }
   .lead { font-size: clamp(1.08rem, 1.7vw, 1.3rem); max-width: 37rem; margin: 1.4rem auto 1.7rem; text-wrap: balance; }
