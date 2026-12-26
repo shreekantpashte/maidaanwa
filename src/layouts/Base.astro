@@ -5,7 +5,7 @@ import Icon from './Icon.astro';
 interface Props { title: string; description?: string; index?: boolean; foot?: boolean; bar?: string }
 const { title, description = 'Fair, live player auctions for society cricket tournaments.', index = false, foot = true, bar = title } = Astro.props;
 // the menu of the app, at the bottom of a phone; the account is always the last one
-const at = Astro.url.pathname, account = /^\/organiser\/(account|pay|admin|help|partner|gift)\//.test(at);
+const at = Astro.url.pathname, account = /^\/organiser\/(account|pay|admin|help|partner|gift|demo)\//.test(at);
 const TABS = [['/', 'home', 'Home', at === '/'], ['/organiser/', 'trophy', 'My events', at.startsWith('/organiser/') && !account], ['/live/', 'tv', 'Watch', /^\/(live|tournament|scorecard)\//.test(at)], ['/pricing/', 'card', 'Plans', at === '/pricing/'], ['/organiser/account/', 'user', 'Account', account]] as const;
 ---
 <!doctype html>

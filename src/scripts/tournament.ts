@@ -5,6 +5,7 @@ import { picture } from '../lib/pictures';
 import { call, sb } from '../lib/supabase';
 import { loadPics, matchHtml, moreHtml, nameIn, newsHtml, sidePic, tableHtml, type Cup } from './cup';
 import { planNote } from './account';
+import { DEMO } from '../lib/plans';
 import { $, esc, say, set } from './room';
 
 const code = new URLSearchParams(location.search).get('t'), link = `${location.origin}/tournament/?t=${code}`;
@@ -47,6 +48,11 @@ function matchForm(m: Match) {
     ${two.some((id) => c.sides.find((s) => s.id === id)!.members.length) ? `<form data-lineup="${m.id}"><b>Who plays (at most 11 from each team)</b><div class="fields" style="margin:.6rem 0;align-items:start">${two.map((id) => `<fieldset><legend>${esc(name(id))}</legend>${c.sides.find((s) => s.id === id)!.members.map((p) => `<label class="tick"><input type="checkbox" name="p" value="${p.id}"${m.players.includes(p.id) ? ' checked' : ''} /> ${esc(p.name)}</label>`).join('') || '<span class="muted">No players in the list</span>'}</fieldset>`).join('')}</div><button class="btn btn-ghost btn-sm">Save players</button></form>` : ''}`;
 }
 
+function demo() {
+  $('#draft').textContent = `Free demo: only you can see it, and each innings has at most ${DEMO.overs} overs. Open a match below and press Score ball by ball.`;
+  $('#copy').hidden = true; $('#public').textContent = 'See it as a guest';
+  $<HTMLAnchorElement>('main .back').href = '/organiser/demo/'; $('#details [name=status]').parentElement!.hidden = true;
+}
 function draw() {
   const t = c.tournament;
   $('#manage').hidden = false;
@@ -59,7 +65,7 @@ function draw() {
   $('#draft').hidden = t.status !== 'draft';
   $<HTMLAnchorElement>('#public').href = link;
   if (t.status !== 'draft') $('#plan').hidden = true;
-  if (!filled) { filled = true; if (t.status === 'draft' && c.role === 'owner') planNote($('#plan'), t.only_score ? 'score' : 'tournament', code!); for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
+  if (!filled) { filled = true; if (t.demo) demo(); else if (t.status === 'draft' && c.role === 'owner') planNote($('#plan'), t.only_score ? 'score' : 'tournament', code!); for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
   $('#count').textContent = c.sides.length ? `(${c.sides.length})` : '';
   const groups = t.groups > 1 ? 'ABCD'.slice(0, t.groups).split('') : [];
   set('#sides', c.sides.map((s) => `<details class="card panel"><summary>${sidePic(s.id)}<b>${esc(s.name)}</b> <span class="muted">${groups.length ? `Group ${s.grp} · ` : ''}${s.members.length} players${s.captain ? ` · ${esc(s.captain)}` : ''}</span></summary>

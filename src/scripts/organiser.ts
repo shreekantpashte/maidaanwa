@@ -40,8 +40,16 @@ function typed(): RuleNumbers {
 /** What the list really needs: players per team and number of groups. */
 const need = (s: State) => ({ each: Math.ceil(s.players.length / s.teams.length), groups: Math.max(...s.players.map((p) => LETTERS.indexOf(p.grp) + 1)) });
 
-let filled = false;
+let filled = false, noted = false;
+/** Once, when the auction is known: a demo has its own note and no real start. */
+function note(demo: boolean) {
+  noted = true;
+  if (!demo) return void planNote($('#plan'), 'auction');
+  $('#demo').hidden = false; $('#go').hidden = true; $('#start-text').textContent = 'The demo starts again from the first player.'; $<HTMLAnchorElement>('#manage .back').href = '/organiser/demo/';
+  $('#run').after($('#links-box'));
+}
 function view(s: State) {
+  if (!noted) note(!!s.auction.demo);
   const { auction: a, teams, players, lot } = s, setup = a.status === 'setup', running = ['practice', 'live'].includes(a.status);
   $('#name').textContent = a.name;
   $('#setup').hidden = $('#start-box').hidden = !setup;
@@ -100,8 +108,6 @@ function manage() {
   $('#manage').hidden = false;
   $<HTMLAnchorElement>('#live').href = `/live/?a=${code}`;
   room = openRoom(code!, view);
-  planNote($('#plan'), 'auction');
-
   $('#copy-live').addEventListener('click', () => copy(`${location.origin}/live/?a=${code}`));
   onForm('#rules', (_f, d, b) => {
     act(b, 'save_rules', { p: { ...typed(), name: d.name, event_at: d.event_at ? d.event_at + ':00+05:30' : null } }, 'Rules saved');

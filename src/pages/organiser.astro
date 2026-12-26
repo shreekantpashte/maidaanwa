@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Scene from '../layouts/Scene.astro';
 import Room from '../layouts/Room.astro';
+import { DEMO } from '../lib/plans';
 const size = [
   ['squad', 'Players per team (6 to 15)', 6, 15], ['groups', 'Player groups (1 to 10)', 1, 10], ['purse', '₹ Lakh per team (100 = 1 Cr)', 10, 100],
 ] as const;
@@ -33,18 +34,19 @@ const money = [
     <section id="home" hidden>
       <div class="card panel me" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><a class="btn btn-ghost btn-sm" href="/organiser/help/">Help</a><a class="btn btn-ghost btn-sm" href="/organiser/pay/">Plans and payments</a><a class="btn btn-ghost btn-sm" href="/organiser/account/">Account and history</a><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
       <section id="plans" hidden></section>
+      <div class="card panel locked"><div><b>Free demo</b><p class="muted">Try an auction, a tournament and a scorecard with ready teams.</p></div><a class="btn btn-ghost" href="/organiser/demo/">Open the demo</a></div>
       <h1 style="margin-top:2rem">Your auctions</h1>
       <ul class="list" id="mine"></ul>
-      <div class="card panel locked" id="auctions-locked" hidden><div><b>Auctions are locked</b><p class="muted">Your plan is for scorecards only. The Auction only and Full tournament plans open the player auction.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=auction">Unlock auctions</a></div>
+      <div class="card panel locked" id="auctions-locked" hidden><div><b>Auctions are locked</b><p class="muted">Your plan is for scorecards only. The Auction only and Full tournament plans open the player auction. You can try it in the free demo.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=auction">Unlock auctions</a></div>
       <div id="auctions-open"><h2>New auction</h2>
       <form class="card panel row" id="new"><label class="grow" style="flex:1 1 16rem">Auction name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form></div>
       <h1 style="margin-top:3rem">Your tournaments and scorecards</h1>
       <p class="muted">Teams, fixtures, results and points table, with one public link.</p>
       <ul class="list" id="cups"></ul>
-      <div class="card panel locked" id="cups-locked" hidden><div><b>Tournaments are locked</b><p class="muted">Your plan does not have tournaments. The Full tournament plan opens fixtures, results, points table and helpers.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=full">Unlock tournaments</a></div>
+      <div class="card panel locked" id="cups-locked" hidden><div><b>Tournaments are locked</b><p class="muted">Your plan does not have tournaments. The Full tournament plan opens fixtures, results, points table and helpers. You can try it in the free demo.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=full">Unlock tournaments</a></div>
       <div id="cups-open"><h2>New tournament</h2>
       <form class="card panel row" id="newcup"><label class="grow" style="flex:1 1 16rem">Tournament name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form></div>
-      <div class="card panel locked" id="books-locked" hidden><div><b>Scorecards are locked</b><p class="muted">Score every ball on a phone and share the live card. The Scorecard only and Full tournament plans open this.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=score">Unlock scorecards</a></div>
+      <div class="card panel locked" id="books-locked" hidden><div><b>Scorecards are locked</b><p class="muted">Score every ball on a phone and share the live card. The Scorecard only and Full tournament plans open this. You can try it in the free demo.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=score">Unlock scorecards</a></div>
       <div id="books-open"><h2>Only scorecards</h2><p class="muted">No fixtures and no points table: add the teams and matches yourself and score every ball. A tournament above has scorecards too.</p>
       <form class="card panel row" id="newbook"><label class="grow" style="flex:1 1 16rem">Event name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form></div>
     </section>
@@ -53,6 +55,8 @@ const money = [
       <a class="back" href="/organiser/">← All auctions</a>
       <h1 id="name" data-bar style="margin:.4rem 0 1rem"></h1>
       <div class="row" id="share"><a class="btn btn-ghost btn-sm" id="live" target="_blank">Open live screen</a><button type="button" class="btn btn-ghost btn-sm" id="copy-live">Copy live link</button><button type="button" class="btn btn-ghost btn-sm" id="csv" hidden>Download teams (CSV)</button></div>
+
+      <div class="card panel locked" id="demo" hidden><div><b>Free demo</b><p class="muted">Press <b>Next player</b>, then bid for the teams with the buttons below the stage. Or open a captain’s link on a phone. It stops after {DEMO.players} sold players.</p></div><a class="btn btn-ghost" href="/pricing/">See plans</a></div>
 
       <div id="setup" hidden>
         <h2>1. Rules</h2>
@@ -102,7 +106,7 @@ const money = [
 
       <div id="start-box" hidden>
         <h2>4. Start</h2>
-        <div class="card panel"><p style="margin-top:0">Run a practice first. You can clear it and practise again. The real auction can be run only once.</p>
+        <div class="card panel"><p id="start-text" style="margin-top:0">Run a practice first. You can clear it and practise again. The real auction can be run only once.</p>
           <p class="plan" id="plan" hidden></p>
           <div class="row"><button type="button" class="btn btn-ghost" id="practise">Start practice</button><button type="button" class="btn btn-primary" id="go">Start the real auction</button></div></div>
       </div>

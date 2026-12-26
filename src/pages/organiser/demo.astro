@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../layouts/Icon.astro';
+import { DEMO } from '../../lib/plans';
+const DEMOS = [
+  { id: 'auction', icon: 'trophy', name: 'Auction', text: 'Run a player auction with 4 teams and 24 players. Press Next player and bid for the teams.',
+    limits: [`Stops after ${DEMO.players} sold players`, 'It cannot become the real auction'] },
+  { id: 'tournament', icon: 'chart', name: 'Tournament', text: 'Look after 4 teams and 6 matches, enter results and see the points table.',
+    limits: [`${DEMO.overs} overs in each innings`, 'Private: no public page for guests', 'No helpers'] },
+  { id: 'score', icon: 'book', name: 'Scorecard', text: 'Score one match ball by ball and see the batting and bowling cards.',
+    limits: [`${DEMO.overs} overs in each innings`, 'Private: no live link for families', 'No helpers'] },
+] as const;
+---
+<Base title="Free demo">
+  <main class="wrap page">
+    <a class="back" href="/organiser/">← My events</a>
+    <h1 data-bar style="margin:.4rem 0 1rem">Free demo</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <section class="card panel" id="signin" hidden><h2 style="margin-top:0">Sign in to try the demo</h2><p class="muted">It is free. The demo is saved in your own account.</p><button type="button" class="btn btn-primary" id="google">Sign in with Google</button></section>
+    <div id="open" hidden>
+      <p class="muted" style="margin-top:0">Try all three parts, also the ones that are not in your plan. Teams and players are ready and invented. A demo does not use up your plan.</p>
+      <ul class="demos">{DEMOS.map((d) => <li class="card panel" data-kind={d.id}>
+        <h2><Icon name={d.icon} />{d.name}</h2><p>{d.text}</p><ul>{d.limits.map((l) => <li>{l}</li>)}</ul>
+        <div class="row"><button type="button" class="btn btn-primary" data-go>Start the demo</button><button type="button" class="btn btn-ghost" data-new hidden>Start again</button></div></li>)}</ul>
+      <p class="muted">Ready for your own event? <a href="/organiser/">Make it under My events</a> or <a href="/pricing/">see the plans</a>.</p>
+    </div>
+  </main>
+</Base>
+<script>
+  import { call, sb } from '../../lib/supabase';
+  import { signIn } from '../../scripts/account';
+  import { $, say } from '../../scripts/room';
+  type Demo = { code: string; match?: number };
+  const page = (kind: string, d: Demo) => kind === 'auction' ? `/organiser/?a=${d.code}` : kind === 'tournament' ? `/organiser/tournament/?t=${d.code}` : `/organiser/score/?t=${d.code}&m=${d.match}`;
+  (async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { $('#signin').hidden = false; $('#google').addEventListener('click', signIn); return; }
+    const mine = await call<Record<string, Demo | null>>('my_demos');
+    document.querySelectorAll<HTMLElement>('[data-kind]').forEach((box) => {
+      const kind = box.dataset.kind!, old = mine[kind], go = box.querySelector<HTMLButtonElement>('[data-go]')!, again = box.querySelector<HTMLButtonElement>('[data-new]')!;
+      if (old) { go.textContent = 'Continue'; again.hidden = false; }
+      const open = async (fresh: boolean) => {
+        go.disabled = again.disabled = true;
+        try { location.href = page(kind, fresh ? await call<Demo>('start_demo', { p_kind: kind }) : old!); }
+        catch (e) { say((e as Error).message); go.disabled = again.disabled = false; $('#alert').scrollIntoView({ block: 'center' }); }
+      };
+      go.addEventListener('click', () => open(!old));
+      again.addEventListener('click', () => { if (confirm('Start again? What you did in this demo is deleted.')) open(true); });
+    });
+    addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });       // back from a demo: the buttons must work again
+    $('#open').hidden = false;
+  })().catch((e) => say(e.message));
+</script>
+<style>
+  .demos { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); } .demos > li { display: flex; flex-direction: column; }
+  .demos h2 { display: flex; align-items: center; gap: .6rem; margin: 0; } .demos :global(.icon) { box-sizing: content-box; width: 20px; height: 20px; padding: 8px; border-radius: 11px; background: #e3ecfd; color: #0a3aa8; }
+  .demos p { margin: .7rem 0; } .demos ul { margin: 0 0 1rem; padding-left: 1.1rem; color: var(--muted); } .demos .row { margin-top: auto; }
+</style>

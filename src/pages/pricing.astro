@@ -30,7 +30,7 @@ const faq = [
     </ul>
     <p class="wrap" id="partner" hidden><span class="practice" style="display:block;margin-top:1.4rem">Your partner code <b></b> is saved. Your discount appears when you pay.</span></p>
     <section class="wrap free turf"><div><h2>You own a turf, or run a club or an association?</h2><p class="muted">Get a free code and earn with every sale, or take a package from {inr(PACKS[0].price)} for {PACKS[0].events} tournaments.</p></div><a class="btn btn-primary" href="/partners/">For partners</a></section>
-    <section class="wrap free"><div><h2>Not sure yet? Try it first</h2><p class="muted">Sign in, add your teams and sell the first {DEMO.players} players in a practice auction. It costs nothing.</p></div><a class="btn btn-ghost" href="/organiser/">Start the free demo</a></section>
+    <section class="wrap free"><div><h2>Not sure yet? Try it first</h2><p class="muted">Sign in and open the demo: an auction, a tournament and a scorecard with ready teams. It costs nothing.</p></div><a class="btn btn-ghost" href="/organiser/demo/">Start the free demo</a></section>
     <section class="wrap ask"><h2>Questions about paying</h2><div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div></section>
   </main>
 </Base>

@@ -282,7 +282,7 @@ fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius
   #guest { float: left; margin: .4rem 0 0; padding: .3rem .7rem; } #guest + .row > .row { margin-left: auto; }
   .page summary:not(.stack summary) { display: flex; align-items: center; gap: .5rem; list-style: none; } .page summary:not(.stack summary)::-webkit-details-marker { display: none; }
   .page summary:not(.stack summary)::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px .2rem 0 auto; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; } .page [open] > summary:not(.stack summary)::after { margin-top: 4px; rotate: 225deg; }
-  .list li { padding: .75rem 1rem; } .list li > .btn { flex: 0 1 auto; }
+  .list li { padding: .75rem 1rem; } .list li > .btn { flex: 0 1 auto; } #links .grow { flex-basis: calc(100% - 4rem); }
   .list .ev { position: relative; flex-wrap: nowrap; padding-right: 2.2rem; } .ev .grow b { display: block; line-height: 1.35; } .ev .btn:not(.go) { position: relative; z-index: 1; flex: none; }
   .ev .go { position: absolute; inset: 0; min-height: 0; border: 0; border-radius: inherit; background: none; font-size: 0; justify-content: flex-end; padding-right: 1.1rem; } .ev .go::after { content: ''; width: 8px; height: 8px; border: solid var(--muted); border-width: 2px 2px 0 0; rotate: 45deg; } .ev:active { background: #f2f6ff; }
   .tabs a { min-height: 50px; font-size: 11px; } .tabs .icon { box-sizing: content-box; width: 22px; height: 22px; padding: .15rem .9rem; }
