@@ -7,7 +7,7 @@ import { sb, call, demoSignIn } from '../lib/supabase';
 import { parsePlayers, type NewPlayer } from '../lib/players';
 import { picture, sameName } from '../lib/pictures';
 import { DEMO } from '../lib/plans';
-import { $, chip, esc, openRoom, pic, review, reviewTeam, reviewWarn, say, set, steps, type Player, type State } from './room';
+import { $, chip, esc, ist, openRoom, pic, review, reviewTeam, reviewWarn, say, set, steps, type Player, type State } from './room';
 
 const code = new URLSearchParams(location.search).get('a');
 let room: ReturnType<typeof openRoom>, links: Record<string, string> = {};
@@ -58,6 +58,15 @@ function check(go: string) {
     <h3>${teams.length} teams</h3><p>${teams.map((t) => `<b>${esc(t.name)}</b> (${esc(t.captain)})`).join(', ')}</p>
     ${a.bases.map((_, i) => players.filter((p) => p.grp === LETTERS[i])).filter((g) => g.length).map((g) => reviewTeam('Group ' + g[0].grp, null, g.map((p) => p.name))).join('')}`, go);
 }
+let asked = false;
+/** The teams can be downloaded for 1 year after the auction. */
+async function downloads() {
+  try {
+    const { until, open } = await call<{ until: string; open: boolean }>('event_records', { p_code: code }), day = ist(until, { day: 'numeric', month: 'long', year: 'numeric' });
+    $('#csv').hidden = !open; $('#until').hidden = false;
+    $('#until').textContent = open ? `You can download the teams until ${day}.` : `The download closed on ${day}, 1 year after the auction. The result can still be read on the live screen.`;
+  } catch (e) { asked = false; say((e as Error).message); }
+}
 function view(s: State) {
   if (!noted) note(!!s.auction.demo);
   const { auction: a, teams, players, lot } = s, setup = a.status === 'setup', running = ['practice', 'live'].includes(a.status);
@@ -68,7 +77,7 @@ function view(s: State) {
   $('#run').hidden = setup;
   $('#pics-box').hidden = !setup || !teams.length && !players.length;
   $('#links-box').hidden = a.status === 'finished' || !teams.length;
-  $('#csv').hidden = a.status !== 'finished';
+  if (a.status === 'finished' && !asked) { asked = true; downloads(); }
   if (setup && !filled) {
     filled = true;
     for (const n of ['name', 'timer', 'squad']) field(n).value = String((a as any)[n]);

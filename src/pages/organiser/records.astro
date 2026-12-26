@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base foot={false} title="Player report and downloads">
+  <main class="wrap page" style="max-width:1000px">
+    <a id="back" class="back" href="/organiser/">← Back</a>
+    <h1 id="name" data-bar style="margin:.4rem 0 1rem">Player report</h1>
+    <p class="alert" id="alert" role="alert" hidden></p>
+    <div id="report" hidden>
+      <div class="card panel" id="files"><div class="row"><button type="button" class="btn btn-primary btn-sm" id="excel">Download Excel</button><button type="button" class="btn btn-ghost btn-sm" data-pdf="all">Result and players as PDF</button></div></div>
+      <p class="muted" id="until"></p>
+      <div id="players"></div>
+      <div id="cards"></div>
+    </div>
+    <div id="sheet"></div>
+  </main>
+</Base>
+<style is:global>
+  .totals :is(td, th) { white-space: nowrap; } .totals small { display: block; font-weight: 400; } .totals :is(td, th:not(:first-child)) { text-align: right; }
+  #sheet { display: none; }
+  @media print {
+    @page { margin: 12mm; }
+    body.pdf main > :not(#sheet) { display: none !important; }
+    body.pdf #sheet { display: block; font-size: 10pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    #sheet :is(.panel, .stage) { box-shadow: none; break-inside: avoid; } #sheet .stage { min-height: 0; margin-bottom: 1rem; } #sheet .scroll { overflow: visible; break-inside: auto; }
+    #sheet :is(details) { display: none; } #sheet .panel { margin-bottom: .8rem; } #sheet tr { break-inside: avoid; } #sheet h2 { break-after: avoid; }
+  }
+</style>
+<script src="../../scripts/records.ts"></script>

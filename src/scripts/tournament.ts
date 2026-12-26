@@ -67,6 +67,7 @@ function draw() {
   document.querySelectorAll<HTMLElement>('[data-full]').forEach((e) => { e.hidden = !!t.only_score; });
   $('#draft').hidden = t.status !== 'draft';
   $<HTMLAnchorElement>('#public').href = link;
+  const records = $<HTMLAnchorElement>('#records'); records.href = `/organiser/records/?t=${encodeURIComponent(code!)}`; records.hidden = c.role === 'scorer' || !c.matches.some((m) => m.r1 !== null);
   if (t.status !== 'draft') $('#plan').hidden = true;
   if (!filled) { filled = true; if (t.demo) demo(); else if (t.status === 'draft' && c.role === 'owner') planNote($('#plan'), t.only_score ? 'score' : 'tournament', code!); for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
   $('#count').textContent = c.sides.length ? `(${c.sides.length})` : '';
