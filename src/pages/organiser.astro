@@ -91,6 +91,10 @@ const money = [
           <p class="muted">Do not add the captains. They are already in their own teams.</p>
           <div class="row"><button class="btn btn-primary">Add players</button><label class="btn btn-ghost btn-sm">Choose Excel or CSV file<input type="file" id="file" accept=".xlsx,.csv,text/csv,text/plain" class="sr-only" /></label><a class="btn btn-ghost btn-sm" href="/sample-players.xlsx" download>Download sample Excel</a></div>
         </form>
+        <details class="card panel" id="again" style="margin-top:.8rem"><summary><b>Choose players from an old event</b></summary>
+          <label style="margin-top:.8rem">Your old events<select><option value="">Loading…</option></select></label>
+          <form hidden><p class="muted" id="again-how"></p><ul class="list" id="again-list"></ul><button class="btn btn-primary" style="margin-top:.8rem">Add players</button></form>
+        </details>
         <div class="practice row" id="fit" hidden style="margin-top:.8rem"><span class="grow" style="flex:1 1 16rem"></span><button type="button" class="btn btn-ghost btn-sm">Update prices</button></div>
         <ul class="list" id="plist"></ul>
       </div>

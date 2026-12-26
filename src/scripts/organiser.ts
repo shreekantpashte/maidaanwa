@@ -1,5 +1,6 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
 import { auctionRow, cupRow, loadPlans, locked, myAuctions, myTournaments, planNote, showListed, showUser, signIn, signOut } from './account';
+import { again } from './again';
 import { excelText } from '../lib/excel';
 import { info, limitsHtml } from '../lib/explain';
 import { autoRules, rupees, type RuleNumbers } from '../lib/rules';
@@ -160,20 +161,24 @@ function manage() {
   });
   onForm('#fix-name form', async (f, d, b) => { const [kind, id] = d.id.split(':'); if (await act(b, 'fix_name', { p_kind: kind, p_id: Number(id), p_name: d.name, p_extra: d.extra }, 'Name corrected')) f.reset(); });
   onForm('#team', async (f, d, b) => { if (await act(b, 'add_team', { p_name: d.name, p_captain: d.captain })) f.reset(); });
-  onForm('#add', async (f, d, b) => {
-    const { players, errors } = parsePlayers(d.list);
-    if (errors.length) return say(errors.slice(0, 5).join('. ') + (errors.length > 5 ? `. And ${errors.length - 5} more.` : ''));
-    if (!players.length) return say('Write at least one player');
+  const add = async (players: NewPlayer[], b: HTMLButtonElement) => {
     b.disabled = true;
     try {
       const { bases, squad } = room.state!.auction, groups = Math.max(...players.map((p) => LETTERS.indexOf(p.grp) + 1)), more = groups > bases.length;
       if (more) await call('save_rules', { p_code: code, ...reprice(squad, groups) });   // a new group needs a price first
-      const n = await call<number>('add_players', { p_code: code, p_players: players as NewPlayer[] });
-      f.reset(); await refresh();
+      const n = await call<number>('add_players', { p_code: code, p_players: players });
+      await refresh();
       say(`${n} players added${n < players.length ? `. ${players.length - n} were already in the list` : ''}${more ? `. There are now ${groups} groups, so the prices were updated. Check them in the rules` : ''}`, true);
-    } catch (e) { say(errText(e)); }
-    b.disabled = false;
+      return true;
+    } catch (e) { say(errText(e)); return false; } finally { b.disabled = false; }
+  };
+  onForm('#add', async (f, d, b) => {
+    const { players, errors } = parsePlayers(d.list);
+    if (errors.length) return say(errors.slice(0, 5).join('. ') + (errors.length > 5 ? `. And ${errors.length - 5} more.` : ''));
+    if (!players.length) return say('Write at least one player');
+    if (await add(players, b)) f.reset();
   });
+  again(() => room.state!, add);
   $('#file').addEventListener('change', async (e) => { const i = e.currentTarget as HTMLInputElement; const f = i.files?.[0]; i.value = ''; if (!f) return; try { $<HTMLTextAreaElement>('#add textarea').value = /\.xlsx?$/i.test(f.name) ? await excelText(f) : await f.text(); say('List loaded. Check it, then press Add players', true); } catch (err) { say(errText(err)); } });
 
   // one hidden file box: `one` is the row whose button was pressed; empty = match the files by name
