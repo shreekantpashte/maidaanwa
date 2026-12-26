@@ -6,7 +6,7 @@ import { call, sb } from '../lib/supabase';
 import { loadPics, matchHtml, moreHtml, nameIn, newsHtml, sidePic, tableHtml, type Cup } from './cup';
 import { planNote } from './account';
 import { DEMO } from '../lib/plans';
-import { $, esc, say, set } from './room';
+import { $, esc, review, reviewTeam, reviewWarn, say, set, steps } from './room';
 
 const code = new URLSearchParams(location.search).get('t'), link = `${location.origin}/tournament/?t=${code}`;
 type Helper = { id: number; name: string; role: string; joined: boolean; token: string | null };
@@ -49,7 +49,7 @@ function matchForm(m: Match) {
 }
 
 function demo() {
-  $('#draft').textContent = `Free demo: only you can see it, and each innings has at most ${DEMO.overs} overs. Open a match below and press Score ball by ball.`;
+  $('#draft').textContent = `Free demo: only you can see it, and it is never published.`; $<HTMLInputElement>('#details [name=overs]').max = String(DEMO.overs); $('#steps').hidden = false;
   $('#copy').hidden = true; $('#public').textContent = 'See it as a guest';
   $<HTMLAnchorElement>('main .back').href = '/organiser/demo/'; $('#details [name=status]').parentElement!.hidden = true;
 }
@@ -61,6 +61,8 @@ function draw() {
   if (c.role === 'scorer') $('#matches-title').textContent = 'Matches: open one to enter toss, players and score';
   set('#helpers', helpers.map((h) => `<li><span class="grow"><b>${esc(h.name)}</b> <span class="muted">${h.role === 'admin' ? 'Co-organiser' : 'Scorer'} · ${h.joined ? 'joined' : 'not joined yet'}</span></span>${h.token ? `<button type="button" class="btn btn-ghost btn-sm" data-invite="${h.token}">Copy link</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" data-rmhelper="${h.id}" aria-label="Remove ${esc(h.name)}">Remove</button></li>`).join('') || '<li class="muted">No helpers yet.</li>');
   $('#name').textContent = t.name;
+  if (t.demo) set('#steps', `<b>Free demo with your own teams</b>${steps([[c.sides.length > 1, `Add your teams: ${c.sides.length} of 2 to ${DEMO.teams}`], [c.sides.length > 1 && c.sides.every((s) => s.members.length > 1), 'Open each team and add your players: at least 2, better 6 or more'],
+    [c.matches.length > 0, t.only_score ? 'Add a match: press Add one match yourself' : 'Make the league fixtures, or add a match yourself'], [c.matches.some((m) => m.status !== 'scheduled'), `Open the match and press Score ball by ball. Each innings has at most ${DEMO.overs} overs`]])}`);
   document.querySelectorAll<HTMLElement>('[data-full]').forEach((e) => { e.hidden = !!t.only_score; });
   $('#draft').hidden = t.status !== 'draft';
   $<HTMLAnchorElement>('#public').href = link;
@@ -68,7 +70,7 @@ function draw() {
   if (!filled) { filled = true; if (t.demo) demo(); else if (t.status === 'draft' && c.role === 'owner') planNote($('#plan'), t.only_score ? 'score' : 'tournament', code!); for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
   $('#count').textContent = c.sides.length ? `(${c.sides.length})` : '';
   const groups = t.groups > 1 ? 'ABCD'.slice(0, t.groups).split('') : [];
-  set('#sides', c.sides.map((s) => `<details class="card panel"><summary>${sidePic(s.id)}<b>${esc(s.name)}</b> <span class="muted">${groups.length ? `Group ${s.grp} · ` : ''}${s.members.length} players${s.captain ? ` · ${esc(s.captain)}` : ''}</span></summary>
+  set('#sides', c.sides.map((s) => `<details class="card panel"${s.members.length ? '' : ' open'}><summary>${sidePic(s.id)}<b>${esc(s.name)}</b> <span class="muted">${groups.length ? `Group ${s.grp} · ` : ''}${s.members.length} players${s.captain ? ` · ${esc(s.captain)}` : ''}</span></summary>
     <form data-side="${s.id}"><div class="fields" style="margin-top:.8rem"><label>Team name<input name="name" required minlength="2" maxlength="40" value="${esc(s.name)}" /></label><label>Captain<input name="captain" maxlength="60" value="${esc(s.captain)}" /></label>${groups.length ? `<label>Group<select name="grp">${groups.map((g) => option(g, 'Group ' + g, g === s.grp)).join('')}</select></label>` : ''}</div>
       <div class="row" style="margin-top:.8rem"><button class="btn btn-primary btn-sm">Save team</button><button type="button" class="btn btn-ghost btn-sm" data-pic="side:${s.id}">Logo</button><button type="button" class="btn btn-danger btn-sm" data-rmside="${s.id}">Remove team</button></div></form>
     <ul class="list">${s.members.map((m) => `<li><span class="grow">${esc(m.name)} <span class="muted">${esc(m.role)}</span></span><button type="button" class="btn btn-ghost btn-sm" data-pic="member:${m.id}" aria-label="Photo of ${esc(m.name)}">Photo</button><button type="button" class="btn btn-ghost btn-sm" data-rmmember="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button></li>`).join('')}</ul>
@@ -86,7 +88,7 @@ let target = '';
 function listen() {
   const copy = async (url: string, done = 'Link copied') => { try { await navigator.clipboard.writeText(url); say(done, true); } catch { prompt('Copy this:', url); } };
   const whatsapp = (kind: string) => {
-    if (c.tournament.status === 'draft') { say('Publish the tournament first: nobody can open the link in the message yet'); return $('#alert').scrollIntoView({ block: 'center' }); }
+    if (c.tournament.status === 'draft') { say(c.tournament.demo ? 'A demo is private, so there is no link to send. With a plan you can send this to your group' : 'Publish the tournament first: nobody can open the link in the message yet'); return $('#alert').scrollIntoView({ block: 'center' }); }
     const [k, id] = kind.split(':'), url = 'https://wa.me/?text=' + encodeURIComponent(k === 'schedule' ? scheduleText(c, link) : k === 'results' ? resultsText(c, link)
       : k === 'match' ? reminderText(c, c.matches.find((m) => m.id === Number(id))!, link) : newsText(c, c.news.find((n) => n.id === Number(id))!, link));
     if (url.length > 7000) return copy(decodeURIComponent(url.split('text=')[1]), 'This message is too long for a link, so it is copied. Paste it in WhatsApp');
@@ -105,7 +107,8 @@ function listen() {
     else if (f.id === 'make') {
       const pairs = groupMatches(c.sides);
       if (!pairs.length) return say('Add at least 2 teams first');
-      if (c.matches.length && !confirm('Make all fixtures again? The present list is replaced.')) return;
+      const few = c.sides.filter((s) => s.members.length < 2).map((s) => s.name);
+      if (!await review('Check your teams', `${reviewWarn([c.matches.length > 0 && 'The present list of matches is replaced.', few.length > 0 && `${few.join(', ')}: add players before the first match.`])}<p>${pairs.length} matches of ${c.tournament.overs} overs.</p>${c.sides.map((s) => reviewTeam(s.name, s.captain, s.members.map((m) => m.name))).join('')}`, 'Make the fixtures')) return;
       act(b, 'add_matches', { p_replace: true, p_matches: pairs.map(([side1, side2], i) => ({ side1, side2, at: timeOf(d.first, i, Number(d.per), Number(d.gap)), venue: d.venue })) }, `${pairs.length} matches made`);
     } else if (f.id === 'one') act(b, 'add_matches', { p_matches: [{ stage: d.stage, side1: Number(d.side1), side2: Number(d.side2), at: iso(d.at), venue: d.venue }] }, 'Match added');
     else if (f.dataset.side) act(b, 'save_side', { p_side: Number(f.dataset.side), p_name: d.name, p_captain: d.captain, p_grp: d.grp ?? null }, 'Team saved');

@@ -17,6 +17,6 @@ export const OFF: Record<string, number> = { full: 200, auction: 100, score: 50 
 export const itemOf = (id: string) => [...PLANS, ...PACKS].find((x) => x.id === id);
 export const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
 /** What works without a plan. The database has the same numbers (supabase/free-demo.sql); a test compares them. */
-export const DEMO = { players: 6, overs: 2 };
+export const DEMO = { players: 6, overs: 2, teams: 4 };
 /** Money back within this many days, if the plan is not used. Same number in supabase/refunds.sql. */
 export const REFUND_DAYS = 7;

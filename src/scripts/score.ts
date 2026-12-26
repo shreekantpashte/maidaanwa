@@ -4,7 +4,7 @@ import { crease, freeHit, innings, isNoBall, type Ball, type Crease } from '../l
 import { call, sb } from '../lib/supabase';
 import { overs as inOvers, score } from '../lib/fixtures';
 import { ballsHtml, headHtml, inningsHtml, lineOf, nameOf, teams, whyOver, type Card } from './card';
-import { $, esc, say, set } from './room';
+import { $, esc, review, reviewTeam, reviewWarn, say, set } from './room';
 
 const q = new URLSearchParams(location.search), code = q.get('t'), id = Number(q.get('m'));
 let c: Card, inn = 1, kind: Ball['kind'] = '', sending = false, seen: number | null | undefined, at: Crease;
@@ -100,6 +100,9 @@ function tossForm() {
     e.preventDefault();
     const d = new FormData(f), p = d.getAll('p').map(Number);
     if (c.sides.some((s) => s.members.filter((x) => p.includes(x.id)).length < 2)) return say('Choose at least 2 players from each team');
+    const side = (k: string) => c.sides.find((s) => s.id === Number(d.get(k)))!.name, plays = c.sides.map((s) => s.members.filter((x) => p.includes(x.id)));
+    if (!await review('Check your details', `<p class="muted">The team that bats first cannot change after the first ball.</p>${reviewWarn([plays[0].length !== plays[1].length && `The teams are not equal: ${plays[0].length} and ${plays[1].length} players.`, $('#few').textContent || false])}
+      <p>${c.tournament.overs} overs for each team, all out at ${c.tournament.wickets} wickets.<br><b>${esc(side('toss_winner'))}</b> won the toss. <b>${esc(side('bat_first'))}</b> bat first.</p>${c.sides.map((s, i) => reviewTeam(s.name, null, plays[i].map((x) => x.name))).join('')}`, 'Start scoring')) return;
     if (await act('set_lineup', { p_members: p })) await act('save_match', { p: { toss_winner: Number(d.get('toss_winner')), bat_first: Number(d.get('bat_first')) } });
   });
 }

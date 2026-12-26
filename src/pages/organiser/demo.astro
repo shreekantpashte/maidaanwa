@@ -3,12 +3,12 @@ import Base from '../../layouts/Base.astro';
 import Icon from '../../layouts/Icon.astro';
 import { DEMO } from '../../lib/plans';
 const DEMOS = [
-  { id: 'auction', icon: 'trophy', name: 'Auction', text: 'Run a player auction with 4 teams and 24 players. Press Next player and bid for the teams.',
-    limits: [`Stops after ${DEMO.players} sold players`, 'It cannot become the real auction'] },
-  { id: 'tournament', icon: 'chart', name: 'Tournament', text: 'Look after 4 teams and 6 matches, enter results and see the points table.',
-    limits: [`${DEMO.overs} overs in each innings`, 'Private: no public page for guests', 'No helpers'] },
-  { id: 'score', icon: 'book', name: 'Scorecard', text: 'Score one match ball by ball and see the batting and bowling cards.',
-    limits: [`${DEMO.overs} overs in each innings`, 'Private: no live link for families', 'No helpers'] },
+  { id: 'auction', icon: 'trophy', name: 'Auction', text: 'Enter your teams, captains and players. Check the details, then run the auction and bid.',
+    limits: [`2 to ${DEMO.teams} teams`, `Stops after ${DEMO.players} sold players`, 'It cannot become the real auction'] },
+  { id: 'tournament', icon: 'chart', name: 'Tournament', text: 'Enter your teams and players, make the fixtures, enter results and see the points table.',
+    limits: [`2 to ${DEMO.teams} teams and at most 10 matches`, `${DEMO.overs} overs in each innings`, 'Private: no public page for guests', 'No helpers'] },
+  { id: 'score', icon: 'book', name: 'Scorecard', text: 'Enter your teams and players, then score a match ball by ball and see the batting and bowling cards.',
+    limits: [`2 to ${DEMO.teams} teams and at most 3 matches`, `${DEMO.overs} overs in each innings`, 'Private: no live link for families', 'No helpers'] },
 ] as const;
 ---
 <Base title="Free demo">
@@ -18,7 +18,7 @@ const DEMOS = [
     <p class="alert" id="alert" role="alert" hidden></p>
     <section class="card panel" id="signin" hidden><h2 style="margin-top:0">Sign in to try the demo</h2><p class="muted">It is free. The demo is saved in your own account.</p><button type="button" class="btn btn-primary" id="google">Sign in with Google</button></section>
     <div id="open" hidden>
-      <p class="muted" style="margin-top:0">Try all three parts, also the ones that are not in your plan. Teams and players are ready and invented. A demo does not use up your plan.</p>
+      <p class="muted" style="margin-top:0">Try all three parts, also the ones that are not in your plan. You enter your own teams and players, as in a real event. You can correct everything. A demo does not use up your plan.</p>
       <ul class="demos">{DEMOS.map((d) => <li class="card panel" data-kind={d.id}>
         <h2><Icon name={d.icon} />{d.name}</h2><p>{d.text}</p><ul>{d.limits.map((l) => <li>{l}</li>)}</ul>
         <div class="row"><button type="button" class="btn btn-primary" data-go>Start the demo</button><button type="button" class="btn btn-ghost" data-new hidden>Start again</button></div></li>)}</ul>
@@ -30,8 +30,8 @@ const DEMOS = [
   import { call, sb } from '../../lib/supabase';
   import { signIn } from '../../scripts/account';
   import { $, say } from '../../scripts/room';
-  type Demo = { code: string; match?: number };
-  const page = (kind: string, d: Demo) => kind === 'auction' ? `/organiser/?a=${d.code}` : kind === 'tournament' ? `/organiser/tournament/?t=${d.code}` : `/organiser/score/?t=${d.code}&m=${d.match}`;
+  type Demo = { code: string };
+  const page = (kind: string, d: Demo) => kind === 'auction' ? `/organiser/?a=${d.code}` : `/organiser/tournament/?t=${d.code}`;
   (async () => {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { $('#signin').hidden = false; $('#google').addEventListener('click', signIn); return; }
@@ -45,7 +45,7 @@ const DEMOS = [
         catch (e) { say((e as Error).message); go.disabled = again.disabled = false; $('#alert').scrollIntoView({ block: 'center' }); }
       };
       go.addEventListener('click', () => open(!old));
-      again.addEventListener('click', () => { if (confirm('Start again? What you did in this demo is deleted.')) open(true); });
+      again.addEventListener('click', () => { if (confirm('Start again with an empty demo? The teams, players and scores of this demo are deleted.')) open(true); });
     });
     addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });       // back from a demo: the buttons must work again
     $('#open').hidden = false;

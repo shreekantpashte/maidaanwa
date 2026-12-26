@@ -20,6 +20,20 @@ export const ist = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso)
 /** Redraws only when something changed, so a list is never replaced under someone's finger. */
 export const set = (sel: string, html: string) => { const e = $(sel) as HTMLElement & { was?: string }; if (e.was !== html) { e.was = html; e.innerHTML = html; } };
 
+/** The last look before a start that locks things. True only after the tick and the start button. */
+export function review(title: string, html: string, go: string): Promise<boolean> {
+  const d = document.createElement('dialog'); d.className = 'card pop review'; d.setAttribute('aria-labelledby', 'review-title');
+  d.innerHTML = `<form method="dialog"><h2 id="review-title">${esc(title)}</h2>${html}<label class="tick"><input type="checkbox" required /> I have checked the names. Everything is correct.</label>
+    <div class="row"><button class="btn btn-primary" value="yes">${esc(go)}</button><button class="btn btn-ghost" value="no" formnovalidate>Go back and correct</button></div></form>`;
+  document.body.append(d); d.showModal();
+  return new Promise((done) => d.addEventListener('close', () => { d.remove(); done(d.returnValue === 'yes'); }));
+}
+/** One team in that last look. */
+export const reviewTeam = (name: string, captain: string | null, players: string[]) => `<h3>${esc(name)}${captain ? ` <span class="muted">Captain: ${esc(captain)}</span>` : ''}</h3><p>${players.length ? `<b>${players.length} players:</b> ${esc(players.join(', '))}` : 'No players'}</p>`;
+export const reviewWarn = (list: (string | false)[]) => list.filter(Boolean).map((x) => `<p class="practice">${esc(x)}</p>`).join('');
+/** What to do next in a demo, with a tick for what is done. */
+export const steps = (list: [boolean, string][]) => `<ol class="steps">${list.map(([ok, text]) => `<li${ok ? ' class="ok"' : ''}>${esc(text)}${ok ? '<span class="sr-only"> (done)</span>' : ''}</li>`).join('')}</ol>`;
+
 export function openRoom(code: string, onState: (s: State) => void, watcher = false) {
   let state: State | null = null, log: Entry[] = [], logStatus = '', offset = 0, picsAt = 0, busy = false, again = false, settleAt = 0;
 

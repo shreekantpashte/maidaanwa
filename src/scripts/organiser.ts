@@ -6,7 +6,8 @@ import { autoRules, rupees, type RuleNumbers } from '../lib/rules';
 import { sb, call, demoSignIn } from '../lib/supabase';
 import { parsePlayers, type NewPlayer } from '../lib/players';
 import { picture, sameName } from '../lib/pictures';
-import { $, chip, esc, openRoom, pic, say, set, type Player, type State } from './room';
+import { DEMO } from '../lib/plans';
+import { $, chip, esc, openRoom, pic, review, reviewTeam, reviewWarn, say, set, steps, type Player, type State } from './room';
 
 const code = new URLSearchParams(location.search).get('a');
 let room: ReturnType<typeof openRoom>, links: Record<string, string> = {};
@@ -45,13 +46,23 @@ let filled = false, noted = false;
 function note(demo: boolean) {
   noted = true;
   if (!demo) return void planNote($('#plan'), 'auction');
-  $('#demo').hidden = false; $('#go').hidden = true; $('#start-text').textContent = 'The demo starts again from the first player.'; $<HTMLAnchorElement>('#manage .back').href = '/organiser/demo/';
-  $('#run').after($('#links-box'));
+  $('#demo').hidden = false; $('#go').hidden = true; $('#start-text').textContent = 'You see all details once more before it starts. After the start you can clear it, correct the lists and start again.'; $('#practise').textContent = 'Check details and start'; $('#practise').className = 'btn btn-primary'; $<HTMLAnchorElement>('#manage .back').href = '/organiser/demo/';
+}
+/** All details once more. The same for a demo and for the real auction. */
+function check(go: string) {
+  const { auction: a, teams, players } = room.state!, both = teams.filter((t) => players.some((p) => p.name.trim().toLowerCase() === t.captain.trim().toLowerCase())).map((t) => t.captain), over = players.length % teams.length;
+  return review('Check your details', `<p class="muted">Teams, players and rules are locked after the start.${a.demo ? '' : ' <b>The real auction cannot be run again.</b>'}</p>
+    ${reviewWarn([both.length > 0 && `${both.join(', ')}: this name is a captain and also in the player list. Captains must not be in the list.`, over > 0 && `${players.length} players for ${teams.length} teams: the teams will not have the same number of players.`])}
+    <p><b>${esc(a.name)}</b><br>${rupees(a.purse)} for each team · base prices ${a.bases.map((b, i) => `${LETTERS[i]} ${rupees(b)}`).join(', ')} · highest price ${rupees(a.max_bid)} · ${a.timer} seconds after each bid</p>
+    <h3>${teams.length} teams</h3><p>${teams.map((t) => `<b>${esc(t.name)}</b> (${esc(t.captain)})`).join(', ')}</p>
+    ${a.bases.map((_, i) => players.filter((p) => p.grp === LETTERS[i])).filter((g) => g.length).map((g) => reviewTeam('Group ' + g[0].grp, null, g.map((p) => p.name))).join('')}`, go);
 }
 function view(s: State) {
   if (!noted) note(!!s.auction.demo);
   const { auction: a, teams, players, lot } = s, setup = a.status === 'setup', running = ['practice', 'live'].includes(a.status);
   $('#name').textContent = a.name;
+  if (a.demo) set('#steps', steps([[teams.length > 1, `Add your teams and captains: ${teams.length} of 2 to ${DEMO.teams}`], [teams.length > 1 && players.length >= teams.length * 6, `Add your players: ${players.length}. Each team needs at least 6`], [!setup, 'Check the details and start'],
+    [players.filter((p) => p.status === 'placed').length >= DEMO.players, `Press Next player and bid with the team buttons. The demo stops after ${DEMO.players} sold players`]]));
   $('#setup').hidden = $('#start-box').hidden = !setup;
   $('#run').hidden = setup;
   $('#pics-box').hidden = !setup || !teams.length && !players.length;
@@ -90,8 +101,8 @@ function view(s: State) {
   $('#end').hidden = a.status !== 'practice';
   // corrections after the start; not while somebody is on the stage
   $('#fix').hidden = setup && !teams.length && !players.length;
-  $('#fix-late').hidden = $('#fix-swap').hidden = $('#fix-undo').hidden = !['live', 'finished'].includes(a.status);
-  $('#fix-wait').hidden = !(a.status === 'live' && open);
+  $('#fix-late').hidden = $('#fix-swap').hidden = $('#fix-undo').hidden = !(['live', 'finished'].includes(a.status) || (a.demo && a.status === 'practice'));
+  $('#fix-wait').hidden = !((a.status === 'live' || a.demo) && open);
   const inTeam = (p: Player) => teams.find((t) => t.id === p.team_id)?.name, opt = (v: string | number, text: string) => `<option value="${v}">${esc(text)}</option>`;
   set('#fix-swap select', opt('', 'Choose') + players.map((p) => opt(p.id, `${p.name} (${inTeam(p) ?? 'no team'})`)).join(''));
   set('#fix-undo select', opt('', 'Choose') + players.filter((p) => p.price).map((p) => opt(p.id, `${p.name}: ${inTeam(p)}, ${rupees(p.price!)}`)).join(''));
@@ -197,8 +208,9 @@ function manage() {
   });
 
   const on = (sel: string, fn: (b: HTMLButtonElement) => void) => $(sel).addEventListener('click', () => fn($<HTMLButtonElement>(sel)));
-  on('#practise', (b) => act(b, 'start_auction', { p_practice: true }));
-  on('#go', (b) => confirm('Start the real auction now? Teams, players and rules are locked, and it cannot be run again.') && act(b, 'start_auction', { p_practice: false }));
+  const enough = () => { const { teams: t, players: p } = room.state!; if (t.length > 1 && p.length >= t.length * 6) return true; say(t.length < 2 ? 'Add at least 2 teams' : `Each team needs at least 6 players: ${t.length * 6} for ${t.length} teams, and you have ${p.length}`); $('#alert').scrollIntoView({ block: 'center' }); return false; };
+  on('#practise', async (b) => { if (!room.state!.auction.demo || (enough() && await check('Start the demo'))) act(b, 'start_auction', { p_practice: true }); });
+  on('#go', async (b) => { if (enough() && await check('Start the real auction')) act(b, 'start_auction', { p_practice: false }); });
   on('#next', (b) => act(b, 'next_player'));
   on('#pause', (b) => act(b, 'pause_auction', { p_pause: room.state!.lot!.paused_left === null }));
   on('#end', (b) => confirm('Clear this practice?') && act(b, 'end_practice'));

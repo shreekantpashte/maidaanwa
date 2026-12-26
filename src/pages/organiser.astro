@@ -34,7 +34,7 @@ const money = [
     <section id="home" hidden>
       <div class="card panel me" id="me"><span class="face" aria-hidden="true"></span><div class="grow"><p class="uname"></p><p class="umail muted"></p></div><a class="btn btn-ghost btn-sm" href="/organiser/help/">Help</a><a class="btn btn-ghost btn-sm" href="/organiser/pay/">Plans and payments</a><a class="btn btn-ghost btn-sm" href="/organiser/account/">Account and history</a><button type="button" class="btn btn-ghost btn-sm" id="out">Sign out</button></div>
       <section id="plans" hidden></section>
-      <div class="card panel locked"><div><b>Free demo</b><p class="muted">Try an auction, a tournament and a scorecard with ready teams.</p></div><a class="btn btn-ghost" href="/organiser/demo/">Open the demo</a></div>
+      <div class="card panel locked"><div><b>Free demo</b><p class="muted">Try an auction, a tournament and a scorecard with your own teams and players.</p></div><a class="btn btn-ghost" href="/organiser/demo/">Open the demo</a></div>
       <h1 style="margin-top:2rem">Your auctions</h1>
       <ul class="list" id="mine"></ul>
       <div class="card panel locked" id="auctions-locked" hidden><div><b>Auctions are locked</b><p class="muted">Your plan is for scorecards only. The Auction only and Full tournament plans open the player auction. You can try it in the free demo.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=auction">Unlock auctions</a></div>
@@ -56,7 +56,7 @@ const money = [
       <h1 id="name" data-bar style="margin:.4rem 0 1rem"></h1>
       <div class="row" id="share"><a class="btn btn-ghost btn-sm" id="live" target="_blank">Open live screen</a><button type="button" class="btn btn-ghost btn-sm" id="copy-live">Copy live link</button><button type="button" class="btn btn-ghost btn-sm" id="csv" hidden>Download teams (CSV)</button></div>
 
-      <div class="card panel locked" id="demo" hidden><div><b>Free demo</b><p class="muted">Press <b>Next player</b>, then bid for the teams with the buttons below the stage. Or open a captain’s link on a phone. It stops after {DEMO.players} sold players.</p></div><a class="btn btn-ghost" href="/pricing/">See plans</a></div>
+      <div class="card panel locked" id="demo" hidden><div><b>Free demo with your own teams</b><div id="steps"></div></div><a class="btn btn-ghost" href="/pricing/">See plans</a></div>
 
       <div id="setup" hidden>
         <h2>1. Rules</h2>

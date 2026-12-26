@@ -1,4 +1,4 @@
--- The Demo page: one sample auction, one sample tournament and one sample scorecard for every signed-in account.
+-- The Demo page: one small auction, one small tournament and one small scorecard for every signed-in account, with the customer's own teams and players.
 -- A demo always has its limits and never becomes real, so a plan for something else does not lock it.
 -- Run after partners.sql; running it again does no harm.
 
@@ -53,6 +53,43 @@ create trigger a_demo_stays before update of status on auctions for each row whe
 drop trigger if exists a_demo_stays on tournaments;
 create trigger a_demo_stays before update of status on tournaments for each row when (new.demo and new.status <> 'draft') execute function demo_stays();
 
+-- A demo is small: 4 teams, 15 players in a team, 2 overs. A scorecard has 3 matches; a tournament has 10 (6 league, 2 semi-finals, third place, final).
+create or replace function demo_size() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if tg_table_name = 'tournaments' then
+    if new.overs > 2 then raise exception 'The free demo has at most 2 overs in each innings'; end if;
+  elsif tg_table_name = 'teams' then
+    if (select demo from auctions where id = new.auction_id) and (select count(*) from teams where auction_id = new.auction_id) > 4 then raise exception 'The free demo has at most 4 teams'; end if;
+  elsif tg_table_name = 'sides' then
+    if (select demo from tournaments where id = new.tournament_id) and (select count(*) from sides where tournament_id = new.tournament_id) > 4 then raise exception 'The free demo has at most 4 teams'; end if;
+  elsif tg_table_name = 'members' then
+    if (select t.demo from sides d join tournaments t on t.id = d.tournament_id where d.id = new.side_id) and (select count(*) from members where side_id = new.side_id) > 15 then raise exception 'The free demo has at most 15 players in a team'; end if;
+  elsif (select demo and (select count(*) from matches where tournament_id = t.id) > case when only_score then 3 else 10 end from tournaments t where id = new.tournament_id) then
+    raise exception 'The free demo has at most % matches', (select case when only_score then 3 else 10 end from tournaments where id = new.tournament_id); end if;
+  return new;
+end $$;
+drop trigger if exists demo_size on tournaments;
+create trigger demo_size before insert or update of overs on tournaments for each row when (new.demo) execute function demo_size();
+drop trigger if exists demo_size on teams;
+create trigger demo_size after insert on teams for each row execute function demo_size();
+drop trigger if exists demo_size on sides;
+create trigger demo_size after insert on sides for each row execute function demo_size();
+drop trigger if exists demo_size on members;
+create trigger demo_size after insert on members for each row execute function demo_size();
+drop trigger if exists demo_size on matches;
+create trigger demo_size after insert on matches for each row execute function demo_size();
+
+-- Corrections (late player, replacement, older sale) can be tried in a demo too. Otherwise as in corrections.sql.
+create or replace function own_quiet(p_code text, p_reason text) returns auctions language plpgsql security definer set search_path = public, pg_temp as $$
+declare a auctions := own(p_code);
+begin
+  if a.status not in ('live','finished') and not (a.demo and a.status = 'practice') then raise exception 'This is for a real auction that has started. Before that, change the lists directly'; end if;
+  if length(trim(coalesce(p_reason, ''))) < 3 then raise exception 'Write the reason'; end if;
+  perform close_lot(a);
+  if exists (select 1 from lots where auction_id = a.id and status = 'open') then raise exception 'Finish the current player first'; end if;
+  return a;
+end $$;
+
 -- ───────────── the organiser's own lists: without the demos ─────────────
 create or replace function my_auctions() returns setof jsonb language sql stable security definer set search_path = public, pg_temp as $$
   select jsonb_build_object('code', code, 'name', name, 'event_at', event_at, 'status', status)
@@ -73,35 +110,20 @@ begin
     'score', (select jsonb_build_object('code', code, 'match', (select min(id) from matches where tournament_id = t.id)) from tournaments t where owner_id = auth.uid() and demo and only_score));
 end $$;
 
--- Makes a fresh demo with invented teams and players; the old one of the same kind goes away.
+-- Makes an empty demo: the customer enters the teams and players. The old one of the same kind goes away.
 create or replace function start_demo(p_kind text) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare
-  sides_ text[] := '{Green Warriors,Blue Strikers,Red Rockets,Golden Eagles}'; captains text[] := '{Nikhil Sawant,Farhan Shaikh,Tejas Kulkarni,Joel Fernandes}';
-  roles text[] := '{Batter,Bowler,All-rounder,Wicketkeeper}';
-  names text[] := '{Aarav Mhatre,Vivek Nair,Sameer Khot,Dinesh Pillai,Rohan Bhosle,Imran Pathan,Kiran Salvi,Manoj Tandel,Ajay Gurav,Prakash Rane,Sunil Desai,Harsh Vora,Omkar Patil,Yash Chavan,Ritesh Naik,Lalit Joshi,Ganesh More,Abhay Kamat,Mihir Dalvi,Nitin Parab,Akash Dubey,Deepak Menon,Varun Sethi,Umesh Kadam}';
-  a auctions; t tournaments; book boolean := p_kind = 'score'; s bigint;
+declare book boolean := p_kind = 'score';
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
   if p_kind = 'auction' then
     delete from auctions where owner_id = auth.uid() and demo;
-    insert into auctions (owner_id, name, squad, demo) values (auth.uid(), 'Demo auction', 6, true) returning * into a;
-    insert into teams (auction_id, name, captain) select a.id, sides_[i], captains[i] from generate_series(1, 4) i order by i;
-    insert into players (auction_id, name, grp, role) select a.id, names[i], chr(65 + (i - 1) / 8), roles[1 + (i - 1) % 4] from generate_series(1, 24) i;
-    perform start_auction(a.code, true);
+    insert into auctions (owner_id, name, demo) values (auth.uid(), 'Demo auction', true);
   elsif p_kind in ('tournament', 'score') then
     delete from tournaments where owner_id = auth.uid() and demo and only_score = book;
-    insert into tournaments (owner_id, name, place, starts_on, ends_on, overs, wickets, only_score, demo)
-      values (auth.uid(), case when book then 'Demo scorecard' else 'Demo tournament' end, 'Society ground', current_date, current_date, 2, 5, book, true) returning * into t;
-    for i in 1 .. case when book then 2 else 4 end loop
-      insert into sides (tournament_id, name, captain) values (t.id, sides_[i], captains[i]) returning id into s;
-      insert into members (side_id, name, role) select s, names[(i - 1) * 6 + k], roles[1 + (k - 1) % 4] from generate_series(1, 6) k order by k;
-    end loop;
-    insert into matches (tournament_id, side1, side2, at, venue)
-      select t.id, x.id, y.id, date_trunc('hour', now()) + interval '1 hour' * row_number() over (order by y.id - x.id, x.id), 'Society ground' from sides x join sides y on y.id > x.id where x.tournament_id = t.id and y.tournament_id = t.id;
-    insert into lineups select m.id, b.id from matches m join members b on b.side_id in (m.side1, m.side2) where m.tournament_id = t.id;
+    insert into tournaments (owner_id, name, starts_on, overs, only_score, demo) values (auth.uid(), case when book then 'Demo scorecard' else 'Demo tournament' end, current_date, 2, book, true);
   else raise exception 'Choose auction, tournament or score'; end if;
   return my_demos() -> p_kind;
 end $$;
 
-revoke execute on function demo_auction(), demo_cup(tournaments), demo_limits(), tournament_lock(), demo_stays(), my_auctions(), my_tournaments(), my_demos(), start_demo(text) from public, anon, authenticated;
+revoke execute on function demo_auction(), demo_cup(tournaments), demo_limits(), tournament_lock(), demo_stays(), demo_size(), own_quiet(text, text), my_auctions(), my_tournaments(), my_demos(), start_demo(text) from public, anon, authenticated;
 grant execute on function my_auctions(), my_tournaments(), my_demos(), start_demo(text) to authenticated;
