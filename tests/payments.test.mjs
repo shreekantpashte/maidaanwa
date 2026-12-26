@@ -44,7 +44,7 @@ await no(yes(o1, false), 'already used');
 await yes(await buy('full', '222222222222'));
 ok(JSON.stringify((await rpc(ORG, 'my_plans')).can) === '{"score":0,"auction":1,"tournament":1}', 'full plan covers both');
 await t1('upcoming'); await t1('draft'); await t1('live'); await no(t2('live'), 'needs a plan'); await go(a3);
-ok((await rpc(ORG, 'my_plans')).orders[0].amount === 1999, 'the database sets the amount');
+ok((await rpc(ORG, 'my_plans')).orders[0].amount === PLANS[0].price, 'the database sets the amount');
 
 // one year: an old unused plan no longer counts, a used one stays used
 const old = await buy('full', '555555555555'), days = (n) => db.query(`update orders set decided_at = now() - $1 * interval '1 day' where id = $2`, [n, old]);

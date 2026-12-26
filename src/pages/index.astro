@@ -3,7 +3,8 @@ import Base from '../layouts/Base.astro';
 import Scene from '../layouts/Scene.astro';
 import { BRAND } from '../data/brand';
 import { highestBid } from '../lib/explain';
-import { DEMO, inr, PLANS } from '../lib/plans';
+import { DEMO, inr, launch, LAUNCH, PLANS } from '../lib/plans';
+const sum = (p: { price: number; was: number }) => `<span data-was="${inr(p.was)}">${inr(p.price)}</span>`;
 import { DEFAULTS as N, rupees } from '../lib/rules';
 // the example of the rules page: two players bought at the limit
 const left = N.purse - 2 * N.max_bid, empty = N.squad - 2, most = highestBid(N, left, empty), kept = left - most;
@@ -26,7 +27,7 @@ const faq = [
   ['Do captains need an account or an app?', 'No. Each captain opens a private link in the phone’s browser. Only the organiser signs in, with Google.'],
   ['How many teams and players can we have?', 'From 2 to 30 teams, with 6 to 15 players in each team. You can use up to 10 player groups.'],
   ['What if a captain’s internet stops?', 'The organiser can pause the auction, or bid when the captain asks. Such a bid is marked “entered by organiser” for everyone to see.'],
-  ['What does it cost?', `Setting up and a short demo are free. An auction costs ${inr(PLANS[1].price)} and a full tournament with its auction ${inr(PLANS[0].price)}, for one event. Captains and families never pay.`],
+  ['What does it cost?', `Setting up and a short demo are free. An auction costs ${sum(PLANS[1])} and a full tournament with its auction ${sum(PLANS[0])}, for one event.${launch ? ` <span data-launch>This is the launch offer until ${LAUNCH.last}.</span>` : ''} Captains and families never pay.`],
   ['Can we practise first?', `Yes. The free demo sells ${DEMO.players} players with your own captains. With a plan you can practise the whole auction, clear it, and then start the real one.`],
   ['In which languages are the rules?', 'Captains can read the auction rules in English, Hindi and Marathi.'],
 ];
@@ -110,7 +111,7 @@ const faq = [
 
     <section class="section wrap faq">
       <h2>Questions organisers ask</h2>
-      <div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div>
+      <div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted" set:html={a} /></details>)}</div>
     </section>
 
     <section class="end"><Scene /><div class="wrap"><h2>Try an auction tonight</h2><p>Sign in with Google, add two teams and twelve players, and try it with a friend.</p><a class="btn btn-lime" href="/organiser/">Run an auction</a></div></section>

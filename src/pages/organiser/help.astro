@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { launch } from '../../lib/plans';
 import Videos from '../../layouts/Videos.astro';
 ---
 <Base title="Help and guides">
@@ -16,6 +17,7 @@ import Videos from '../../layouts/Videos.astro';
       <h2>Guides to download</h2>
       <div class="row" id="guides"></div>
       <h2>Videos in Hindi: from the payment to the result</h2>
+      {launch && <p class="muted" data-launch>The videos show the normal prices. You pay the launch price.</p>}
       <Videos />
       <h2>All questions</h2>
       <div id="all"></div>

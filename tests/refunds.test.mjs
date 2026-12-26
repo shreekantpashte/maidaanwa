@@ -1,5 +1,5 @@
 // Money back: 7 days, only an unused plan, and the plan stops when the customer asks.
-import { REFUND_DAYS } from '../src/lib/plans.ts';
+import { PLANS, REFUND_DAYS } from '../src/lib/plans.ts';
 import { revenue } from '../src/lib/revenue.ts';
 import { db, finish, no, ok, ORG, OTHER, rpc } from './kit.mjs';
 const A = '00000000-0000-0000-0000-000000000009'; await db.exec(`insert into auth.users values ('${A}'); insert into admins values ('${A}')`);
@@ -17,6 +17,6 @@ await live(book); await no(ask(b), 'before the plan is used');
 await no(back(a, '123'), '12-digit'); await no(back(a, null), '12-digit'); await no(back(a, undefined, ORG), 'Only the site owner'); await back(a, '9999 8888 7777'); await no(back(a), 'cannot be refunded'); await no(rpc(A, 'decide_order', { p_order: a, p_ok: true }), 'money was returned');
 ok((await order(a)).status === 'refunded' && (await order(a)).refund_utr === '999988887777', 'the customer sees the reference');
 const c = await buy(false); await ask(c); await no(ask(c), 'within 7 days'); const all = await rpc(A, 'admin_orders'); ok(all[0].id === c, 'requests come first');
-const r = revenue(all); ok(r.total.sum === 499 && r.returned.sum === 499 && r.asked.count === 1 && r.waiting.count === 0, JSON.stringify(r));     // c was never approved: not money yet
+const r = revenue(all); ok(r.total.sum === PLANS[2].price && r.returned.sum === PLANS[2].price && r.asked.count === 1 && r.waiting.count === 0, JSON.stringify(r));     // c was never approved: not money yet
 await back(b); ok((await rpc(ORG, 'my_plans')).can.score === 0, 'a used plan can be refunded by the owner after a fault');
 finish();

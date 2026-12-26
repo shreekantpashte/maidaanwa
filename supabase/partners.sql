@@ -43,11 +43,14 @@ create index if not exists orders_pack on orders (pack);
 create index if not exists orders_partner on orders (partner);
 create index if not exists orders_giver on orders (giver_id);
 
-create or replace function price_of(p_service text) returns int language sql immutable as $$
-  select case p_service when 'auction' then 999 when 'full' then 1999 when 'score' then 499
-    when 'pack3' then 4499 when 'pack6' then 7499 when 'pack12' then 11999 when 'pack25' then 19999 end $$;
-create or replace function off_of(p_service text) returns int language sql immutable as $$ select case p_service when 'auction' then 100 when 'full' then 200 when 'score' then 50 end $$;
-create or replace function share_of(p_service text) returns int language sql immutable as $$ select case p_service when 'auction' then 150 when 'full' then 300 when 'score' then 75 end $$;
+-- Launch offer: the first number until the end of 31 March 2027 in India, then the second.
+create or replace function price_of(p_service text) returns int language sql stable as $$
+  select (case p_service when 'auction' then array[499, 999] when 'full' then array[999, 1999] when 'score' then array[299, 499]
+    when 'pack3' then array[2299, 4499] when 'pack6' then array[3999, 7499] when 'pack12' then array[6999, 11999] when 'pack25' then array[11999, 19999] end)[case when now() < timestamptz '2027-04-01 00:00+05:30' then 1 else 2 end] $$;
+create or replace function off_of(p_service text) returns int language sql stable as $$
+  select (case p_service when 'auction' then array[50, 100] when 'full' then array[100, 200] when 'score' then array[30, 50] end)[case when now() < timestamptz '2027-04-01 00:00+05:30' then 1 else 2 end] $$;
+create or replace function share_of(p_service text) returns int language sql stable as $$
+  select (case p_service when 'auction' then array[75, 150] when 'full' then array[150, 300] when 'score' then array[40, 75] end)[case when now() < timestamptz '2027-04-01 00:00+05:30' then 1 else 2 end] $$;
 
 -- How many events of a package are used or given away.
 create or replace function pack_gone(p_pack bigint) returns int language sql stable security definer set search_path = public, pg_temp as $$

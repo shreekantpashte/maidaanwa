@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Contact from '../../layouts/Contact.astro';
-import { inr, PACKS, PLANS, REFUND_DAYS } from '../../lib/plans';
+import Rupee from '../../layouts/Rupee.astro';
+import { launch, LAUNCH, PACKS, PLANS, REFUND_DAYS } from '../../lib/plans';
 ---
 <Base title="Plans and payments">
   <main class="wrap page">
@@ -14,8 +15,9 @@ import { inr, PACKS, PLANS, REFUND_DAYS } from '../../lib/plans';
     <h2 id="buy-title" hidden>Buy a plan</h2>
     <form class="card panel buy" id="buy" hidden>
       <fieldset class="pick"><legend>1. Choose a plan</legend>
-        {PLANS.filter((p) => p.ready).map((p) => <label class="tick"><input type="radio" name="service" value={p.id} checked={p.id === 'full'} /><span class="grow"><b>{p.name}</b><span class="muted">{p.text}</span></span><b class="num">{inr(p.price)}</b></label>)}
-        <details id="packs"><summary>Packages: several tournaments, for turfs, clubs and associations</summary>{PACKS.map((p) => <label class="tick"><input type="radio" name="service" value={p.id} /><span class="grow"><b>{p.name}</b><span class="muted">{p.events} full tournaments in 1 year. Use them or give them away.</span></span><b class="num">{inr(p.price)}</b></label>)}</details>
+        {launch && <p class="offer" data-launch>Launch offer until {LAUNCH.last}</p>}
+        {PLANS.filter((p) => p.ready).map((p) => <label class="tick"><input type="radio" name="service" value={p.id} checked={p.id === 'full'} /><span class="grow"><b>{p.name}</b><span class="muted">{p.text}</span></span><span class="num cost"><b><Rupee now={p.price} was={p.was} cross /></b></span></label>)}
+        <details id="packs"><summary>Packages: several tournaments, for turfs, clubs and associations</summary>{PACKS.map((p) => <label class="tick"><input type="radio" name="service" value={p.id} /><span class="grow"><b>{p.name}</b><span class="muted">{p.events} full tournaments in 1 year. Use them or give them away.</span></span><span class="num cost"><b><Rupee now={p.price} was={p.was} cross /></b></span></label>)}</details>
         <label class="code">Partner code, if you have one<input name="code" maxlength="12" autocomplete="off" autocapitalize="characters" /></label><p class="muted" id="off" role="status"></p>
       </fieldset>
       <fieldset><legend>2. Pay <span class="num" data-sum></span> with UPI</legend>
@@ -121,6 +123,7 @@ import { inr, PACKS, PLANS, REFUND_DAYS } from '../../lib/plans';
   })().catch((e) => say(e.message));
 </script>
 <style>
+  .cost { text-align: right; } .cost :global(s) { display: block; color: var(--muted); font-size: .85em; font-weight: 500; }
   .buy { display: grid; gap: 1.2rem; } fieldset p { margin: .4rem 0; } legend { font-size: 1.1rem; }
   .pick { display: grid; gap: .5rem; } .pick label { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; } .pick label:has(:checked) { border-color: var(--accent-2); box-shadow: inset 0 0 0 1px var(--accent-2); background: #f2f6ff; } .pick .grow { flex: 1; display: grid; }
   #packs summary { padding: .6rem .2rem; font-weight: 700; } #packs label { margin-bottom: .5rem; } .code { max-width: 18rem; border: 0 !important; padding: 0 !important; box-shadow: none !important; background: none !important; } #off:empty { display: none; }

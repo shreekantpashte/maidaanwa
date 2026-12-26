@@ -1,5 +1,5 @@
 // Partner codes, packages and gift links: who gets which discount, share and event, and that nothing is counted twice.
-import { OFF, PACKS, PLANS, SHARE } from '../src/lib/plans.ts';
+import { NORMAL, OFF, PACKS, PLANS, SHARE } from '../src/lib/plans.ts';
 import { contactsCsv } from '../src/lib/revenue.ts';
 import { db, finish, no, ok, ORG, OTHER, rpc } from './kit.mjs';
 const id = (n) => '00000000-0000-0000-0000-00000000000' + n, A = id(9), TURF = id(3), CLUB = id(4), NEW = id(5);
@@ -7,6 +7,15 @@ await db.exec(`insert into auth.users values ${[A, TURF, CLUB, NEW].map((u) => `
 const one = async (sql) => Object.values((await db.query(sql)).rows[0])[0];
 for (const p of [...PLANS, ...PACKS]) ok(await one(`select price_of('${p.id}')`) === p.price, 'price of ' + p.id);
 for (const p of PLANS) ok(await one(`select off_of('${p.id}')`) === OFF[p.id] && await one(`select share_of('${p.id}')`) === SHARE[p.id], 'discount and share of ' + p.id);
+// the last minute of the launch offer and the first one after it, in India
+await db.exec('begin');
+for (const f of ['price_of', 'off_of', 'share_of']) {
+  const def = await one(`select pg_get_functiondef('${f}'::regproc)`), at = (t) => db.exec(def.replace('now()', `timestamptz '${t}+05:30'`)), normal = (p) => f === 'price_of' ? p.was : NORMAL[f === 'off_of' ? 'off' : 'share'][p.id];
+  await at('2027-03-31 23:59'); ok(await one(`select ${f}('full')`) < normal(PLANS[0]), 'still the offer: ' + f);
+  await at('2027-04-01 00:00'); for (const p of f === 'price_of' ? [...PLANS, ...PACKS] : PLANS) ok(await one(`select ${f}('${p.id}')`) === normal(p), `normal again: ${f} ${p.id}`);
+}
+await db.exec('rollback');
+for (const p of PACKS) ok(p.price / p.events < PLANS[0].price - OFF.full && p.was / p.events < PLANS[0].was - NORMAL.off.full, 'a package is cheaper than single plans: ' + p.id);
 await rpc(A, 'save_payment', { p_upi: 'boss@upi', p_payee: 'Boss', p_contact: '' });
 let n = 500000000000;
 const buy = async (uid, service, code, yes = true) => { await rpc(uid, 'place_order', { p_service: service, p_utr: String(++n), p_code: code }); const o = (await rpc(uid, 'my_plans')).orders[0]; if (yes) await rpc(A, 'decide_order', { p_order: o.id, p_ok: true }); return o; };
@@ -22,13 +31,13 @@ ok((await mine()).partner.code === code && (await rpc(ORG, 'check_code', { p_cod
 
 // a sale with the code
 await no(buy(TURF, 'full', code), 'your own partner code'); await no(buy(ORG, 'pack3', code), 'not for a package'); await no(buy(ORG, 'full', 'NOPE'), 'does not work');
-const o = await buy(ORG, 'full', ` ${code.toLowerCase()} `); ok(o.amount === 1999 - OFF.full && !('share' in o) && !('partner' in o), 'discount; the customer does not see the share');
-const all = await rpc(A, 'admin_orders'); ok(all[0].partner === 'Green Turf' && all[0].share === 300, 'the site owner sees the partner');
-let s = await row('Green Turf'); ok(s.wait === 300 && s.due === 0, 'nothing due before the plan is used'); await no(rpc(A, 'pay_partner', { p_partner: w, p_sum: 300, p_utr: '111122223333' }), 'amount changed');
-await publish(ORG); s = await row('Green Turf'); ok(s.wait === 0 && s.due === 300 && (await mine()).sales[0].state === 'due', 'due');
+const o = await buy(ORG, 'full', ` ${code.toLowerCase()} `); ok(o.amount === PLANS[0].price - OFF.full && !('share' in o) && !('partner' in o), 'discount; the customer does not see the share');
+const all = await rpc(A, 'admin_orders'); ok(all[0].partner === 'Green Turf' && all[0].share === SHARE.full, 'the site owner sees the partner');
+let s = await row('Green Turf'); ok(s.wait === SHARE.full && s.due === 0, 'nothing due before the plan is used'); await no(rpc(A, 'pay_partner', { p_partner: w, p_sum: SHARE.full, p_utr: '111122223333' }), 'amount changed');
+await publish(ORG); s = await row('Green Turf'); ok(s.wait === 0 && s.due === SHARE.full && (await mine()).sales[0].state === 'due', 'due');
 const r = await buy(OTHER, 'score', code); await rpc(OTHER, 'ask_refund', { p_order: r.id }); ok((await row('Green Turf')).wait === 0 && (await mine()).sales.length === 1, 'no share for a refund');
-await no(rpc(TURF, 'pay_partner', { p_partner: w, p_sum: 300, p_utr: '111122223333' }), 'Only the site owner'); await no(rpc(A, 'pay_partner', { p_partner: w, p_sum: 300, p_utr: '1' }), '12-digit');
-await rpc(A, 'pay_partner', { p_partner: w, p_sum: 300, p_utr: '1111 2222 3333' }); s = await row('Green Turf'); ok(s.due === 0 && s.paid === 300 && (await mine()).sales[0].utr === '111122223333', 'paid once'); await no(rpc(A, 'pay_partner', { p_partner: w, p_sum: 300, p_utr: '111122223333' }), 'amount changed');
+await no(rpc(TURF, 'pay_partner', { p_partner: w, p_sum: SHARE.full, p_utr: '111122223333' }), 'Only the site owner'); await no(rpc(A, 'pay_partner', { p_partner: w, p_sum: SHARE.full, p_utr: '1' }), '12-digit');
+await rpc(A, 'pay_partner', { p_partner: w, p_sum: SHARE.full, p_utr: '1111 2222 3333' }); s = await row('Green Turf'); ok(s.due === 0 && s.paid === SHARE.full && (await mine()).sales[0].utr === '111122223333', 'paid once'); await no(rpc(A, 'pay_partner', { p_partner: w, p_sum: SHARE.full, p_utr: '111122223333' }), 'amount changed');
 
 // a package: one payment, three events
 const p = await buy(CLUB, 'pack3'), plans = (uid) => rpc(uid, 'my_plans'), events = async (uid = CLUB) => (await mine(uid)).events, gift = (uid, i, who = 'Rahul') => rpc(uid, 'gift_event', { p_order: i, p_for: who }), take = (uid, g) => rpc(uid, 'take_gift', { p_gift: g });

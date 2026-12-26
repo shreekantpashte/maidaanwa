@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import { DEMO, inr, PACKS, PLANS, REFUND_DAYS } from '../lib/plans';
+import Rupee from '../layouts/Rupee.astro';
+import { DEMO, launch, LAUNCH, PACKS, PLANS, REFUND_DAYS } from '../lib/plans';
 const faq = [
   ['What is free?', `Setting up teams, players and rules, and a free demo: a practice auction with your own captains that stops after ${DEMO.players} sold players, and one private tournament with ${DEMO.overs} overs of scoring in each innings. You pay when you start the real auction, or publish the tournament or the scorecards.`],
   ['Can I get my money back?', `Yes, all of it, within ${REFUND_DAYS} days after we approve the payment, if you have not used the plan. After you start the real auction, or publish the tournament or scorecards, there is no refund.`],
@@ -15,6 +16,7 @@ const faq = [
 <Base title="Pricing" description="One price for one event: full tournament, auction only, or scorecard only. The demo is free." index>
   <main class="pricing">
     <section class="top"><div class="wrap">
+      {launch && <p class="offer" style="margin:0 auto 1.2rem" data-launch>Launch offer until {LAUNCH.last}</p>}
       <h1>Pay for one event. Try it for free.</h1>
       <p>No monthly plan. Pay only when your real auction or tournament is ready to start.</p>
     </div></section>
@@ -23,15 +25,15 @@ const faq = [
         {p.id === 'full' && <p class="tag">Complete package</p>}
         <h2>{p.name}</h2>
         <p class="text">{p.text}</p>
-        <p class="price num"><b>{inr(p.price)}</b> for one event</p>
+        <p class="price num"><b><Rupee now={p.price} was={p.was} cross /></b> for one event</p>
         {p.ready ? <a class={`btn ${p.id === 'full' ? 'btn-lime' : 'btn-primary'}`} href={`/organiser/pay/?plan=${p.id}`}>Choose {p.name.toLowerCase()}</a> : <p class="soon">Coming soon</p>}
         <ul class="has">{p.items.map((i) => <li>{i}</li>)}</ul>
       </li>)}
     </ul>
     <p class="wrap" id="partner" hidden><span class="practice" style="display:block;margin-top:1.4rem">Your partner code <b></b> is saved. Your discount appears when you pay.</span></p>
-    <section class="wrap free turf"><div><h2>You own a turf, or run a club or an association?</h2><p class="muted">Get a free code and earn with every sale, or take a package from {inr(PACKS[0].price)} for {PACKS[0].events} tournaments.</p></div><a class="btn btn-primary" href="/partners/">For partners</a></section>
+    <section class="wrap free turf"><div><h2>You own a turf, or run a club or an association?</h2><p class="muted">Get a free code and earn with every sale, or take a package from <Rupee now={PACKS[0].price} was={PACKS[0].was} /> for {PACKS[0].events} tournaments.</p></div><a class="btn btn-primary" href="/partners/">For partners</a></section>
     <section class="wrap free"><div><h2>Not sure yet? Try it first</h2><p class="muted">Sign in and open the demo: an auction, a tournament and a scorecard with your own teams and players. It costs nothing.</p></div><a class="btn btn-ghost" href="/organiser/demo/">Start the free demo</a></section>
-    <section class="wrap ask"><h2>Questions about paying</h2><div>{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div></section>
+    <section class="wrap ask"><h2>Questions about paying</h2><div>{launch && <details data-launch><summary>How long is the launch offer?</summary><p class="muted">Until {LAUNCH.last}. A plan you buy by then is valid for one year, so your event can be later. From 1 April 2027 the normal prices count for new payments.</p></details>}{faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted">{a}</p></details>)}</div></section>
   </main>
 </Base>
 <script>
@@ -45,7 +47,7 @@ const faq = [
   .plans > li { padding: clamp(1.4rem, 2.6vw, 2rem); border-radius: 28px; box-shadow: var(--shadow-lg); } .plans > .auction, .plans > .score { margin-top: 2.4rem; }
   .plans > .full { color: #fff; border: 0; background: repeating-linear-gradient(100deg, #ffffff0d 0 4rem, transparent 4rem 8rem), linear-gradient(140deg, #06401f, #14701a 60%, #2b7d05); }
   .tag { width: fit-content; text-transform: none; letter-spacing: 0; margin: 0 0 1rem; padding: .35rem .8rem; border-radius: 999px; background: var(--lime); color: #0d2404; font-size: .88rem; font-weight: 750; }
-  .plans h2 { font-size: 1.6rem; margin: 0; } .text { margin: .4rem 0 0; min-height: 3.2em; } .price { margin: 1rem 0 1.2rem; } .price b { display: block; font-size: clamp(2.4rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -.04em; } .full .price b { color: var(--lime); font-size: clamp(2.9rem, 5vw, 4rem); }
+  .plans h2 { font-size: 1.6rem; margin: 0; } .text { margin: .4rem 0 0; min-height: 3.2em; } .price { margin: 1rem 0 1.2rem; } .price b { display: block; font-size: clamp(2.4rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -.04em; } .price b :global(s) { margin-left: .5rem; font-size: .5em; font-weight: 600; letter-spacing: 0; opacity: .75; } .full .price b { color: var(--lime); font-size: clamp(2.9rem, 5vw, 4rem); }
   .plans .btn { width: 100%; } .soon { display: grid; place-items: center; min-height: 48px; margin: 0; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-weight: 700; }
   .has { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: .6rem; } .has li { position: relative; padding-left: 1.6rem; line-height: 1.4; } .has li::before { content: ''; position: absolute; left: .1rem; top: .35em; width: .8rem; height: .4rem; border: solid var(--brand); border-width: 0 0 3px 3px; rotate: -45deg; } .full .has li::before { border-color: var(--lime); }
   .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: clamp(3.5rem, 7vw, 5.5rem); } .free h2, .ask h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); margin-bottom: .5rem; } .free p { margin: 0; font-size: 1.1rem; }

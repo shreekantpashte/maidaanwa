@@ -1,0 +1,7 @@
+---
+// A price in the page. Base.astro puts the normal price in its place when the launch offer is over, because the pages are built only once.
+import { inr } from '../lib/plans';
+interface Props { now: number; was: number; cross?: boolean }
+const { now, was, cross } = Astro.props;
+---
+<span data-was={inr(was)}>{inr(now)}</span>{cross && now < was && <s data-launch><span class="sr-only">Normal price </span>{inr(was)}</s>}

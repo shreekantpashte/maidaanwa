@@ -55,6 +55,8 @@ const TABS = [['/', 'home', 'Home', at === '/'], ['/organiser/', 'trophy', 'My e
       <ol><li data-for="ios">Open this website in <b>Safari</b></li><li data-for="ios">Press <b>Share</b> (the square with an arrow)</li><li data-for="ios">Choose <b>Add to Home Screen</b>, then <b>Add</b></li><li data-for="other">Open this website in <b>Chrome</b></li><li data-for="other">Open the menu <b>⋮</b> at the top right</li><li data-for="other">Choose <b>Install app</b> or <b>Add to Home screen</b></li></ol>
       <form method="dialog"><button class="btn btn-primary">OK</button></form></dialog>
     <script>
+      import { launch } from '../lib/plans';
+      if (!launch) { document.querySelectorAll('[data-launch]').forEach((e) => e.remove()); document.querySelectorAll<HTMLElement>('[data-was]').forEach((e) => { e.textContent = e.dataset.was!; }); }   // the pages were built during the offer
       const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1), w = window as Window & { askInstall?: Event & { prompt(): Promise<unknown> } };
       document.querySelectorAll<HTMLElement>('#install [data-for]').forEach((li) => { li.hidden = (li.dataset.for === 'ios') !== ios; });
       document.addEventListener('click', async (e) => {
