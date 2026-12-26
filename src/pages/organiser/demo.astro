@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../layouts/Icon.astro';
+import Videos from '../../layouts/Videos.astro';
 import { DEMO } from '../../lib/plans';
 const size = `2 to ${DEMO.teams} teams with ${DEMO.squad} players each (4 teams = ${DEMO.teams * DEMO.squad} players)`;
 const DEMOS = [
@@ -23,6 +24,9 @@ const DEMOS = [
       <ul class="demos">{DEMOS.map((d) => <li class="card panel" data-kind={d.id}>
         <h2><Icon name={d.icon} />{d.name}</h2><p>{d.text}</p><ul>{d.limits.map((l) => <li>{l}</li>)}</ul>
         <div class="row"><button type="button" class="btn btn-primary" data-go>Start the demo</button><button type="button" class="btn btn-ghost" data-new hidden>Start again</button></div></li>)}</ul>
+      <h2>Watch how it works</h2>
+      <p class="muted" style="margin:0">The videos are in Hindi. Each one shows a complete paid event, step by step, with a real example for every step. For the full screen, press the button in the corner of the video.</p>
+      <Videos />
       <p class="muted">Ready for your own event? <a href="/organiser/">Make it under My events</a> or <a href="/pricing/">see the plans</a>.</p>
     </div>
   </main>

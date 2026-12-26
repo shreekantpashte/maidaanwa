@@ -23,7 +23,7 @@ export const set = (sel: string, html: string) => { const e = $(sel) as HTMLElem
 /** The last look before a start that locks things. True only after the tick and the start button. */
 export function review(title: string, html: string, go: string): Promise<boolean> {
   const d = document.createElement('dialog'); d.className = 'card pop review'; d.setAttribute('aria-labelledby', 'review-title');
-  d.innerHTML = `<form method="dialog"><h2 id="review-title">${esc(title)}</h2>${html}<label class="tick"><input type="checkbox" required /> I have checked the names. Everything is correct.</label>
+  d.innerHTML = `<form method="dialog"><h2 id="review-title" tabindex="-1" autofocus>${esc(title)}</h2>${html}<label class="tick"><input type="checkbox" required /> I have checked the names. Everything is correct.</label>
     <div class="row"><button class="btn btn-primary" value="yes">${esc(go)}</button><button class="btn btn-ghost" value="no" formnovalidate>Go back and correct</button></div></form>`;
   document.body.append(d); d.showModal();
   return new Promise((done) => d.addEventListener('close', () => { d.remove(); done(d.returnValue === 'yes'); }));

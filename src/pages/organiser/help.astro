@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Videos from '../../layouts/Videos.astro';
 ---
 <Base title="Help and guides">
   <main class="wrap page" style="max-width:920px">
@@ -14,6 +15,8 @@ import Base from '../../layouts/Base.astro';
       <div id="found" aria-live="polite"></div>
       <h2>Guides to download</h2>
       <div class="row" id="guides"></div>
+      <h2>Videos in Hindi: from the payment to the result</h2>
+      <Videos />
       <h2>All questions</h2>
       <div id="all"></div>
       <p class="muted" id="contact"></p>
@@ -54,6 +57,7 @@ import Base from '../../layouts/Base.astro';
     if (!h.paid) return;
     $('#guides').innerHTML = guideButtons(h.areas);
     onGuide($('#guides'));
+    document.querySelectorAll<HTMLElement>('[data-video]').forEach((v) => { v.hidden = !h.areas.includes(v.dataset.video!); });
     const tries = ['Three new players came after the auction', 'Player injured before the match', 'Captain’s phone stopped', 'Sold to the wrong team'];
     $('#try').innerHTML = tries.map((t) => `<button type="button" class="btn btn-ghost btn-sm">${esc(t)}</button>`).join('');
     const box = $<HTMLInputElement>('#q'), sections = [...new Set(h.topics.map((t) => t.section))];

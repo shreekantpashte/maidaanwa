@@ -1,0 +1,17 @@
+---
+// The three explainer videos. Made by private/video from a complete paid event with invented teams.
+const VIDEOS = [
+  { id: 'tournament', file: 'tournament', name: 'Complete tournament', text: 'Teams, fixtures, scores, points table, knockout and champion.' },
+  { id: 'auction', file: 'auction', name: 'Auction management', text: 'Rules, teams, captains’ links, live bidding and corrections.' },
+  { id: 'score', file: 'scorecard', name: 'Scorecard management', text: 'Toss, every ball, wickets, breaks, result and live scorecard.' },
+];
+---
+<ul class="videos">{VIDEOS.map((v) => <li class="card" data-video={v.id}><video controls playsinline preload="none" poster={`/videos/${v.file}.webp`} width="1920" height="1080" src={`/videos/${v.file}.mp4`} aria-label={`Video in Hindi: ${v.name}`}></video><div><b>{v.name}</b><p class="muted">{v.text}</p></div></li>)}</ul>
+<script>
+  // one video at a time
+  document.querySelectorAll<HTMLVideoElement>('.videos video').forEach((v, _, all) => v.addEventListener('play', () => all.forEach((x) => { if (x !== v) x.pause(); })));
+</script>
+<style>
+  .videos { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .videos li { overflow: hidden; } .videos li[hidden] { display: none; } video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #001231; } .videos div { padding: .9rem 1.1rem 1rem; } .videos p { margin: .2rem 0 0; }
+</style>
