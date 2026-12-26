@@ -45,7 +45,7 @@ Suggested prices: 2 teams free, 4 teams ₹999, 8 teams ₹1,999. Other sites ch
 | 6 | Ball-by-ball scoring, scorecards, undo | |
 | 7 | Player statistics and leaderboards | |
 
-Limits of feature 1: cricket only; at most 20 tournaments per account, 32 teams, 25 players in a team; no banner; rain-shortened matches use the full overs for Net Run Rate; the organiser enters live totals by hand.
+Limits of feature 1: cricket only; at most 20 tournaments per account, 32 teams, 25 players in a team; no banner; the organiser enters live totals by hand.
 
 ## Later, only if customers ask
 

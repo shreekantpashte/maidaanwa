@@ -44,7 +44,7 @@ async function start() {
     const body = one ? headHtml(one) + inningsHtml(one, 1) + inningsHtml(one, 2)
       : (final ? `<div class="stage"><div><p class="k">Champions</p><p class="who">${esc(final)}</p></div></div>` : '') + (t.groups && !t.only_score && c.matches.some((m) => m.stage === 'group') ? `<h2>Points table</h2>${tableHtml(c)}` : '')
         + `<h2>Matches</h2>${c.matches.map((m) => `<article class="card panel match">${matchHtml(c, m)}</article>`).join('')}` + playersHtml(c, r.balls);
-    set('#sheet', `<h1>${esc(t.name)}</h1><p class="muted">${esc([one ? one.match.at && day(one.match.at) : dates, one ? one.match.venue ?? t.place : t.place, `${t.overs} overs`].filter(Boolean).join(' · '))}</p>${body}<p class="muted">Made with ${BRAND}</p>`);
+    set('#sheet', `<h1>${esc(t.name)}</h1><p class="muted">${esc([one ? one.match.at && day(one.match.at) : dates, one ? one.match.venue ?? t.place : t.place, `${one?.match.overs ?? t.overs} overs`].filter(Boolean).join(' · '))}</p>${body}<p class="muted">Made with ${BRAND}</p>`);
     document.title = one ? `${title(Number(id))} ${t.name}` : `${t.name} result`;           // the name of the PDF
     document.body.classList.add('pdf'); print();
   });

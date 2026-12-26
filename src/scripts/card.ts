@@ -1,16 +1,19 @@
 // Draws one match from match_card(): used by the public scorecard and below the scoring buttons.
 import { howOut, innings, over, rate, short, type Ball } from '../lib/scoring';
-import { overs, result, score, type Match } from '../lib/fixtures';
+import { overs, result, score, shorter, targetOf, type Match } from '../lib/fixtures';
 import { esc } from './room';
 
 export type Card = { role: 'owner' | 'admin' | 'scorer' | null; tournament: { name: string; overs: number; wickets: number; status: string }; match: Match & { balls: number }; sides: { id: number; name: string; members: { id: number; name: string }[] }[]; players: number[]; balls: Ball[] };
+export const oversOf = (c: Card) => c.match.overs ?? c.tournament.overs;
+/** The runs the second team needs to win. */
+export const goal = (c: Card) => targetOf(c.match, innings(c.balls, 1).runs);
 export const nameOf = (c: Card) => (id: number | null) => c.sides.flatMap((s) => s.members).find((p) => p.id === id)?.name ?? '';
 /** The team that bats in this innings, then the team that bowls. */
 export const teams = (c: Card, n: number) => { const first = c.match.bat_first === c.match.side2 ? 1 : 0; return n === 1 ? [c.sides[first], c.sides[1 - first]] : [c.sides[1 - first], c.sides[first]]; };
 /** Why this innings is over, or ''. A team with fewer players than the wicket limit is all out when nobody is left. */
 export const whyOver = (c: Card, n: number) => {
   const out = c.balls.filter((b) => b.innings === n && b.wicket !== 'hurt').map((b) => b.out_id), left = teams(c, n)[0].members.filter((p) => c.players.includes(p.id) && !out.includes(p.id)).length;
-  return over(c.balls, n, c.tournament.overs, c.tournament.wickets, c.players.length ? left : 99);
+  return over(c.balls, n, oversOf(c), c.tournament.wickets, c.players.length ? left : 99, goal(c));
 };
 export const ballsHtml = (list: Ball[]) => list.map((b) => `<span class="ball${b.wicket && b.wicket !== 'hurt' ? ' w' : b.bat >= 4 ? ' b' : b.kind ? ' x' : ''}">${short(b)}</span>`).join('');
 
@@ -18,9 +21,9 @@ export const ballsHtml = (list: Ball[]) => list.map((b) => `<span class="ball${b
 export function lineOf(c: Card) {
   const m = c.match, name = (id: number) => c.sides.find((s) => s.id === id)?.name ?? '', done = result(m, name, c.tournament.wickets);
   if (done) return done;
-  const i = innings(c.balls, 2), target = innings(c.balls, 1).runs + 1;
-  if (i.balls.length) { const why = whyOver(c, 2); return why || `${teams(c, 2)[0].name} need ${target - i.runs} run${target - i.runs === 1 ? '' : 's'} from ${c.tournament.overs * 6 - i.count} balls`; }
-  if (whyOver(c, 1)) return `${teams(c, 2)[0].name} need ${target} runs to win`;
+  const i = innings(c.balls, 2), target = goal(c);
+  if (i.balls.length) { const why = whyOver(c, 2); return why || `${teams(c, 2)[0].name} need ${target - i.runs} run${target - i.runs === 1 ? '' : 's'} from ${oversOf(c) * 6 - i.count} balls`; }
+  if (whyOver(c, 1)) return `${teams(c, 2)[0].name} need ${target} runs to win from ${oversOf(c)} overs`;
   return m.toss_winner ? `${name(m.toss_winner)} won the toss and chose to ${m.toss_winner === m.bat_first ? 'bat' : 'bowl'}` : '';
 }
 

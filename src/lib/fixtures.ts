@@ -1,6 +1,6 @@
 // Who plays whom, and how scores are written. No database here, so the tests can check every size.
 export type Row = { id: number; name: string; grp: string; played: number; won: number; lost: number; tied: number; none: number; nrr: number; pts: number };
-export type Match = { id: number; stage: string; side1: number; side2: number; at: string | null; venue: string | null; status: string; toss_winner: number | null; bat_first: number | null; umpires: string | null; players: number[]; changes: { at: string; by: string; now: Partial<Match> }[]; r1: number | null; w1: number | null; b1: number | null; r2: number | null; w2: number | null; b2: number | null; winner: number | null; best: string | null; note: string | null; balls?: number; pause?: string | null };
+export type Match = { id: number; stage: string; side1: number; side2: number; at: string | null; venue: string | null; status: string; toss_winner: number | null; bat_first: number | null; umpires: string | null; players: number[]; changes: { at: string; by: string; now: Partial<Match> }[]; r1: number | null; w1: number | null; b1: number | null; r2: number | null; w2: number | null; b2: number | null; winner: number | null; best: string | null; note: string | null; balls?: number; pause?: string | null; overs?: number | null; target?: number | null; walkover?: boolean };
 type Pair = [number, number];
 export const STAGES: Record<string, string> = { group: 'League', quarter: 'Quarter-final', semi: 'Semi-final', third: 'Third place', final: 'Final' };
 
@@ -57,10 +57,17 @@ export const balls = (overs: string) => /^\d{1,2}(\.[0-5])?$/.test(overs.trim())
 export const overs = (b: number | null) => b === null ? '' : b % 6 ? `${Math.floor(b / 6)}.${b % 6}` : String(b / 6);
 export const score = (r: number | null, w: number | null, b: number | null) => r === null ? '' : `${r}/${w ?? 0} (${overs(b ?? 0)})`;
 
+/** Runs the team that bats second needs to win: a new target after rain, or one more than the first team. */
+export const targetOf = (m: Match, first: number) => m.target ?? first + 1;
+/** What is different from the other matches: "10 overs a side", "new target 85". */
+export const shorter = (m: Match) => [m.overs && `${m.overs} over${m.overs === 1 ? '' : 's'} a side`, m.target && `new target ${m.target}`].filter(Boolean).join(', ');
+
 export function result(m: Match, name: (id: number) => string, wickets: number) {
+  if (m.walkover && m.winner) return `${name(m.winner)} won by walkover`;
   if (m.status === 'no_result') return m.winner ? `No result. ${name(m.winner)} goes through` : 'No result';
   if (m.status !== 'done') return '';
-  if (m.r1 === m.r2) return m.winner ? `Scores level. ${name(m.winner)} won the deciding over` : 'Match tied';
-  const by = m.winner === m.bat_first ? [Math.abs(m.r1! - m.r2!), 'run'] : [wickets - (m.winner === m.side1 ? m.w1! : m.w2!), 'wicket'];
-  return `${name(m.winner!)} won by ${by[0]} ${by[1]}${by[0] === 1 ? '' : 's'}`;
+  const two = m.bat_first === m.side2, [first, second] = two ? [m.r2!, m.r1!] : [m.r1!, m.r2!], short = targetOf(m, first) - 1 - second;
+  if (!short) return m.winner ? `Scores level. ${name(m.winner)} won the deciding over` : 'Match tied';
+  const by = m.winner === m.bat_first ? [Math.abs(short), 'run'] : [wickets - (m.winner === m.side1 ? m.w1! : m.w2!), 'wicket'];
+  return `${name(m.winner!)} won by ${by[0]} ${by[1]}${by[0] === 1 ? '' : 's'}${m.target ? ` (new target ${m.target})` : ''}`;
 }

@@ -65,9 +65,9 @@ export function freeHit(all: Ball[], n: number) {
 }
 
 /** Why the innings is over, or ''. */
-export function over(all: Ball[], n: number, maxOvers: number, maxWickets: number, left = 99) {
+export function over(all: Ball[], n: number, maxOvers: number, maxWickets: number, left = 99, target = innings(all, 1).runs + 1) {
   const i = innings(all, n);
-  return n === 2 && i.runs > innings(all, 1).runs ? 'Target reached' : i.balls.some((b) => b.kind === 'end') ? 'Innings ended' : i.wickets >= maxWickets || !left ? 'All out' : i.count >= maxOvers * 6 ? 'All overs bowled' : '';
+  return n === 2 && i.runs >= target ? 'Target reached' : i.balls.some((b) => b.kind === 'end') ? 'Innings ended' : i.wickets >= maxWickets || !left ? 'All out' : i.count >= maxOvers * 6 ? 'All overs bowled' : '';
 }
 
 /** One ball in short: 4, W, 2wd, 1nb, 1b, 2lb. */

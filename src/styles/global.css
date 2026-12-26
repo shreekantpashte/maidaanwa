@@ -281,7 +281,7 @@ fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius
   .page { padding-block: 1rem 2rem; } .page h1 { font-size: 1.4rem; } .page h2 { font-size: 1.12rem; letter-spacing: -.02em; margin: 1.5rem 0 .55rem; } .panel { padding: 1rem; }
   .page > p:first-child { margin-top: 0; } .page .muted { line-height: 1.5; }
   .page .row > .btn { flex: 1 1 auto; align-self: stretch; } .page .row > .btn:is(#rules-link, h2 + .btn) { flex: none; align-self: center; } .fields label { text-wrap: balance; } .page form > .btn, .page form.row > .btn, .page .card > .btn-primary, .locked > .btn { width: 100%; }
-  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } .fields > * { grid-column: 1 / -1; } .fields > :has(input:is([type=number], [type=date])) { grid-column: auto; } label > * { min-width: 0; } input[type=date] { padding-inline: .6rem .4rem; }
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } .fields > * { grid-column: 1 / -1; } .fields > :not(fieldset):has(input:is([type=number], [type=date])) { grid-column: auto; } label > * { min-width: 0; } input[type=date] { padding-inline: .6rem .4rem; }
   .f:has(input[type=number]) > .info { top: auto; right: 5px; bottom: 7px; }                                       /* inside the box: a half-width label needs its whole line */
   .page > p.muted, .page #admin > p:first-child, .page > #plans > h2 { margin-top: 0; } .page > #join { margin-top: 0; } #note:not([hidden]) ~ #join { margin-top: 1rem; }
   #guest { float: left; margin: .4rem 0 0; padding: .3rem .7rem; } #guest + .row > .row { margin-left: auto; }

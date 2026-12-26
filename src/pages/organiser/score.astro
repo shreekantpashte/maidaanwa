@@ -20,6 +20,7 @@ import Base from '../../layouts/Base.astro';
     </section>
     <section class="card panel" id="next" hidden></section>
     <details class="card panel" id="more" hidden><summary>More</summary>
+      <form id="rain" style="margin-top:.8rem"><b>Shorter match</b> <span class="muted">(rain or late start)</span><div class="fields" style="margin:.5rem 0 .8rem"><label>Overs for this match<input name="overs" type="number" inputmode="numeric" min="1" required /></label><label>New target (if any)<input name="target" type="number" inputmode="numeric" min="1" max="999" placeholder="Runs needed to win" /></label></div><button class="btn btn-ghost btn-sm">Save overs and target</button></form>
       <label id="pausebox" style="margin-top:.8rem">Break in play (everyone sees it until the next ball)<select id="pause"><option value="">No break</option>{['Drinks', 'Rain', 'Bad light', 'Injury', 'Food', 'Other'].map((x) => <option>{x}</option>)}</select></label><div class="row" style="margin-top:.8rem">
       <button type="button" class="btn btn-ghost btn-sm" id="share">Copy live link for families</button>
       <a class="btn btn-ghost btn-sm" id="team">Change players</a>

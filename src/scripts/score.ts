@@ -3,7 +3,7 @@
 import { crease, freeHit, innings, isNoBall, type Ball, type Crease } from '../lib/scoring';
 import { call, sb } from '../lib/supabase';
 import { overs as inOvers, score } from '../lib/fixtures';
-import { ballsHtml, headHtml, inningsHtml, lineOf, nameOf, teams, whyOver, type Card } from './card';
+import { ballsHtml, headHtml, inningsHtml, lineOf, goal, nameOf, oversOf, teams, whyOver, type Card } from './card';
 import { $, esc, review, reviewTeam, reviewWarn, say, set } from './room';
 
 const q = new URLSearchParams(location.search), code = q.get('t'), id = Number(q.get('m'));
@@ -49,7 +49,9 @@ function draw() {
   $('#more').hidden = setup; $('#end').hidden = closed || !i.balls.length || !!why; $('#end').textContent = inn === 1 ? 'End this innings now' : 'End the match now';
   $('#wipe').hidden = closed || c.role === 'scorer' || !c.balls.length;
   $<HTMLButtonElement>('#undo').disabled = sending || !c.balls.length;
-  $<HTMLSelectElement>('#pause').value = m.pause ?? ''; $('#pausebox').hidden = closed;
+  $<HTMLSelectElement>('#pause').value = m.pause ?? ''; $('#pausebox').hidden = $('#rain').hidden = closed;
+  if (!$('#rain').contains(document.activeElement)) { $<HTMLInputElement>('#rain [name=overs]').value = String(oversOf(c)); $<HTMLInputElement>('#rain [name=target]').value = String(m.target ?? ''); }
+  $<HTMLInputElement>('#rain [name=overs]').max = String(c.tournament.overs);
   set('#cards', [2, 1].map((n) => inningsHtml(c, n)).join(''));
   if (setup || closed) return ending(closed ? 'done' : '');
   // the last batter bats alone
@@ -102,19 +104,19 @@ function tossForm() {
     if (c.sides.some((s) => s.members.filter((x) => p.includes(x.id)).length < 2)) return say('Choose at least 2 players from each team');
     const side = (k: string) => c.sides.find((s) => s.id === Number(d.get(k)))!.name, plays = c.sides.map((s) => s.members.filter((x) => p.includes(x.id)));
     if (!await review('Check your details', `<p class="muted">The team that bats first cannot change after the first ball.</p>${reviewWarn([plays[0].length !== plays[1].length && `The teams are not equal: ${plays[0].length} and ${plays[1].length} players.`, $('#few').textContent || false])}
-      <p>${c.tournament.overs} overs for each team, all out at ${c.tournament.wickets} wickets.<br><b>${esc(side('toss_winner'))}</b> won the toss. <b>${esc(side('bat_first'))}</b> bat first.</p>${c.sides.map((s, i) => reviewTeam(s.name, null, plays[i].map((x) => x.name))).join('')}`, 'Start scoring')) return;
+      <p>${oversOf(c)} overs for each team, all out at ${c.tournament.wickets} wickets.<br><b>${esc(side('toss_winner'))}</b> won the toss. <b>${esc(side('bat_first'))}</b> bat first.</p>${c.sides.map((s, i) => reviewTeam(s.name, null, plays[i].map((x) => x.name))).join('')}`, 'Start scoring')) return;
     if (await act('set_lineup', { p_members: p })) await act('save_match', { p: { toss_winner: Number(d.get('toss_winner')), bat_first: Number(d.get('bat_first')) } });
   });
 }
 
 /** The box after an innings or a match. */
 function ending(why: string) {
-  const box = $('#next'), t = c.tournament, m = c.match, i = innings(c.balls, 1), j = innings(c.balls, 2), level = i.runs === j.runs;
+  const box = $('#next'), t = c.tournament, m = c.match, i = innings(c.balls, 1), j = innings(c.balls, 2), short = goal(c) - 1 - j.runs, level = !short;
   box.hidden = !why;
   if (!why) return;
   if (why === 'done') set('#next', `<h2 style="margin-top:0">${esc(lineOf(c))}</h2><p class="muted">The result and the points table are saved.</p><div class="row"><a class="btn btn-primary btn-sm" href="/scorecard/?t=${esc(code)}&m=${id}">See the scorecard</a><button type="button" class="btn btn-ghost btn-sm" data-do="open">Correct something</button></div>`);
-  else if (inn === 1) set('#next', `<h2 style="margin-top:0">${esc(why)}: ${score(i.runs, i.wickets, i.count)}</h2><p>${esc(teams(c, 2)[0].name)} need <b>${i.runs + 1}</b> runs to win from ${t.overs} overs.</p><button type="button" class="btn btn-lime" data-do="second">Start the second innings</button>`);
-  else set('#next', `<h2 style="margin-top:0">${esc(why)}</h2>${level && m.stage !== 'group' ? `<label style="margin-bottom:.9rem">The scores are level. Who won the deciding over?<select id="winner">${option('', 'Choose')}${c.sides.map((s) => option(s.id, s.name)).join('')}</select></label>` : `<p>${esc(level ? 'The scores are level: the match is a tie.' : `${teams(c, j.runs > i.runs ? 2 : 1)[0].name} won.`)}</p>`}<button type="button" class="btn btn-lime" data-do="finish">Save the result</button>`);
+  else if (inn === 1) set('#next', `<h2 style="margin-top:0">${esc(why)}: ${score(i.runs, i.wickets, i.count)}</h2><p>${esc(teams(c, 2)[0].name)} need <b>${goal(c)}</b> runs to win from ${oversOf(c)} overs.</p><p class="muted">Rain? Set fewer overs or a new target under More first.</p><button type="button" class="btn btn-lime" data-do="second">Start the second innings</button>`);
+  else set('#next', `<h2 style="margin-top:0">${esc(why)}</h2>${level && m.stage !== 'group' ? `<label style="margin-bottom:.9rem">The scores are level. Who won the deciding over?<select id="winner">${option('', 'Choose')}${c.sides.map((s) => option(s.id, s.name)).join('')}</select></label>` : `<p>${esc(level ? 'The scores are level: the match is a tie.' : `${teams(c, short < 0 ? 2 : 1)[0].name} won.`)}</p>`}<button type="button" class="btn btn-lime" data-do="finish">Save the result</button>`);
 }
 
 /** The form for a wicket, or for a batter who leaves without being out. */
@@ -153,6 +155,7 @@ function listen() {
     const { striker, non_striker, bowler } = c.balls.at(-1)!; act('score_ball', { p_after: last(), p: { innings: 1, striker, non_striker, bowler, kind: 'end' } }); });
   $('#leave').addEventListener('click', () => { setKind(''); wicketForm(true); draw(); });
   $('#pause').addEventListener('change', (e) => act('set_break', { p_text: (e.target as HTMLSelectElement).value }));
+  $('#rain').addEventListener('submit', async (e) => { e.preventDefault(); const d = new FormData(e.currentTarget as HTMLFormElement); (document.activeElement as HTMLElement)?.blur(); if (await act('save_match', { p: { overs: Number(d.get('overs')), target: Number(d.get('target')) || null } })) say('Saved. Everyone sees it on the scorecard', true); });
   $('#next').addEventListener('click', (e) => { const d = (e.target as HTMLElement).dataset.do; if (d === 'second') second(); if (d === 'finish') finish(); if (d === 'open') act('save_match', { p: { status: 'live' } }); });
   $('#wipe').addEventListener('click', () => { if (confirm('Delete every ball of this match? This cannot be undone.')) act('delete_balls', {}); });
   $('#share').addEventListener('click', async () => { const url = `${location.origin}/scorecard/?t=${code}&m=${id}`; try { await navigator.clipboard.writeText(url); say('Link copied', true); } catch { prompt('Copy this link:', url); } });

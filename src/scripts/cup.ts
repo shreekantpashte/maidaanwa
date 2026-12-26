@@ -1,5 +1,5 @@
 // Shows a tournament: used by the public page and by the organiser's page.
-import { result, score, STAGES, type Match, type Row } from '../lib/fixtures';
+import { result, score, shorter, STAGES, type Match, type Row } from '../lib/fixtures';
 import { call } from '../lib/supabase';
 import { $, esc, ist, set } from './room';
 
@@ -21,7 +21,7 @@ export const stageOf = (c: Cup, m: Match) => m.stage === 'group' && c.tournament
 /** One match: who, when, where, score and result. */
 export function matchHtml(c: Cup, m: Match) {
   const name = nameIn(c), line = (id: number, s: string) => `<p class="ms${m.winner === id ? ' won' : ''}">${sidePic(id)}<span class="grow">${esc(name(id))}</span><b class="num">${s}</b></p>`;
-  return `<p class="muted mh">${m.status === 'live' ? '<b class="livetag">LIVE</b> ' : ''}${c.tournament.only_score ? '' : esc(stageOf(c, m)) + ' · '}${esc(when(m.at))}${m.venue ? ' · ' + esc(m.venue) : ''}</p>
+  return `<p class="muted mh">${m.status === 'live' ? '<b class="livetag">LIVE</b> ' : ''}${c.tournament.only_score ? '' : esc(stageOf(c, m)) + ' · '}${esc(when(m.at))}${m.venue ? ' · ' + esc(m.venue) : ''}${shorter(m) ? ' · ' + shorter(m) : ''}</p>
     ${line(m.side1, score(m.r1, m.w1, m.b1))}${line(m.side2, score(m.r2, m.w2, m.b2))}
     ${m.status === 'done' || m.status === 'no_result' ? `<p class="mr">${esc(result(m, name, c.tournament.wickets))}</p>` : ''}${m.best ? `<p class="muted mh">Player of the match: ${esc(m.best)}</p>` : ''}${m.note ? `<p class="muted mh">${esc(m.note)}</p>` : ''}`;
 }
@@ -32,7 +32,7 @@ export function moreHtml(c: Cup, m: Match) {
   const toss = m.toss_winner ? `${esc(name(m.toss_winner))} won the toss and chose to ${m.toss_winner === m.bat_first ? 'bat' : 'bowl'}` : '';
   return `${m.balls ? `<a class="btn btn-ghost btn-sm" href="/scorecard/?t=${esc(c.tournament.code)}&m=${m.id}">Full scorecard</a>` : ''}${toss ? `<p class="muted mh">${toss}</p>` : ''}${m.umpires ? `<p class="muted mh">Umpires: ${esc(m.umpires)}</p>` : ''}
     ${m.players.length ? `<details><summary>Playing teams</summary>${[m.side1, m.side2].map((id) => `<p class="mh"><b>${esc(name(id))}:</b> ${xi(id) || 'not given yet'}</p>`).join('')}</details>` : ''}
-    ${m.changes.length > 1 ? `<details><summary>Result changed ${m.changes.length - 1} time${m.changes.length === 2 ? '' : 's'}</summary>${m.changes.map((x) => { const n = x.now as Match; return `<p class="mh"><b>${esc(when(x.at))}, ${x.by === 'scorer' ? 'scorer' : 'organiser'}:</b> ${n.status === 'scheduled' ? 'result removed' : [score(n.r1, n.w1, n.b1), score(n.r2, n.w2, n.b2)].filter(Boolean).join(' and ') || 'no result'}</p>`; }).join('')}</details>` : ''}`;
+    ${m.changes.length > 1 ? `<details><summary>Result changed ${m.changes.length - 1} time${m.changes.length === 2 ? '' : 's'}</summary>${m.changes.map((x) => { const n = x.now as Match; return `<p class="mh"><b>${esc(when(x.at))}, ${x.by === 'scorer' ? 'scorer' : 'organiser'}:</b> ${n.status === 'scheduled' ? 'result removed' : n.walkover ? 'walkover' : [score(n.r1, n.w1, n.b1), score(n.r2, n.w2, n.b2)].filter(Boolean).join(' and ') || 'no result'}</p>`; }).join('')}</details>` : ''}`;
 }
 
 export function tableHtml(c: Cup) {
