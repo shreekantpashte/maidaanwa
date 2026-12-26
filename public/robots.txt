@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://maidaanwa.vercel.app/sitemap.xml

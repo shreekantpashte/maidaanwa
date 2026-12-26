@@ -32,7 +32,7 @@ export function review(title: string, html: string, go: string): Promise<boolean
 export const reviewTeam = (name: string, captain: string | null, players: string[]) => `<h3>${esc(name)}${captain ? ` <span class="muted">Captain: ${esc(captain)}</span>` : ''}</h3><p>${players.length ? `<b>${players.length} players:</b> ${esc(players.join(', '))}` : 'No players'}</p>`;
 export const reviewWarn = (list: (string | false)[]) => list.filter(Boolean).map((x) => `<p class="practice">${esc(x)}</p>`).join('');
 /** What to do next in a demo, with a tick for what is done. */
-export const steps = (list: [boolean, string][]) => `<ol class="steps">${list.map(([ok, text]) => `<li${ok ? ' class="ok"' : ''}>${esc(text)}${ok ? '<span class="sr-only"> (done)</span>' : ''}</li>`).join('')}</ol>`;
+export const steps = (list: [boolean, string][]) => `<ol class="todo">${list.map(([ok, text]) => `<li${ok ? ' class="ok"' : ''}>${esc(text)}${ok ? '<span class="sr-only"> (done)</span>' : ''}</li>`).join('')}</ol>`;
 
 export function openRoom(code: string, onState: (s: State) => void, watcher = false) {
   let state: State | null = null, log: Entry[] = [], logStatus = '', offset = 0, picsAt = 0, busy = false, again = false, settleAt = 0;

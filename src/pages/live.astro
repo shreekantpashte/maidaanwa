@@ -18,7 +18,7 @@ import Room from '../layouts/Room.astro';
   import { $, openRoom, say } from '../scripts/room';
   const code = new URLSearchParams(location.search).get('a');
   if (!code) {
-    $('#name').textContent = 'Live and results';
+    $('#name').textContent = 'Live and results'; document.title = document.title.replace('Live auction', 'Live and results');
     $('#show').hidden = $('#full').hidden = $('#rules-link').hidden = $('#guest').hidden = true;
     openEvents();
     $('#find').hidden = false;

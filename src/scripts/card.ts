@@ -35,7 +35,7 @@ export function inningsHtml(c: Card, n: number) {
   const i = innings(c.balls, n), name = nameOf(c), [bats] = teams(c, n), e = i.extras, all = e.wide + e.noball + e.bye + e.legbye;
   if (!i.balls.length) return '';
   const rest = bats.members.filter((p) => c.players.includes(p.id) && !i.batters.some((b) => b.id === p.id));
-  return `<section class="card panel inn"><h2>${esc(bats.name)} <span class="num">${score(i.runs, i.wickets, i.count)}</span></h2>
+  return `<section class="card panel inn"><h2>${esc(bats.name)} <span class="num" style="white-space:nowrap">${score(i.runs, i.wickets, i.count)}</span></h2>
     ${table(['Batter', 'R', 'B', '4s', '6s', 'SR'], i.batters.map((b) => [`${esc(name(b.id))}<small class="muted">${esc(howOut(b, name, (id) => !c.players.includes(id)))}</small>`, `<b>${b.runs}</b>`, String(b.balls), String(b.fours), String(b.sixes), rate(b.runs, b.balls, 100)]))}
     <p><b>Extras ${all}</b> <span class="muted">(wides ${e.wide}, no balls ${e.noball}, byes ${e.bye}, leg byes ${e.legbye})</span></p>
     ${rest.length ? `<p class="muted">${c.match.status === 'live' ? 'Still to bat' : 'Did not bat'}: ${rest.map((p) => esc(p.name)).join(', ')}</p>` : ''}
