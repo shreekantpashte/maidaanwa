@@ -7,7 +7,7 @@ for (const role of ['anon', 'authenticated']) {
 }
 await no(rpc(null, 'create_auction', { p_name: 'Hack' }), 'permission denied');
 const granted = (await db.query(`select string_agg(proname, ',' order by proname) f from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute')`)).rows[0].f;
-ok(granted === 'accept_rules,auction_log,auction_pics,auction_state,key_works,match_card,place_bid,settle,team_invite,tournament_pics,tournament_state', 'anon may call only: ' + granted);
+ok(granted === 'accept_rules,auction_log,auction_pics,auction_state,key_works,match_card,place_bid,public_events,settle,team_invite,tournament_pics,tournament_state', 'anon may call only: ' + granted);
 for (const f of ['do_bid', 'close_lot', 'own', 'own_setup', 'team_max']) ok(!(await db.query(`select has_function_privilege('authenticated', oid, 'execute') h from pg_proc where proname = '${f}'`)).rows[0].h, f + ' is internal');
 
 // ── setup, links and start checks

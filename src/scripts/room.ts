@@ -6,7 +6,7 @@ import { play, soundButton } from './sound';
 export type Team = { id: number; name: string; captain: string; ready: boolean; left: number; max: number | null };
 export type Player = { id: number; name: string; grp: string; role: string | null; status: string; team_id: number | null; price: number | null; instead_of?: string | null };
 export type Lot = { id: number; player_id: number; round: number; base: number; status: string; team_id: number | null; price: number | null; ends_at: string | null; paused_left: number | null; next: number | null };
-export type State = { now: string; auction: RuleNumbers & { code: string; name: string; event_at: string | null; status: string; places: number | null; version: number; pics: number; demo?: boolean }; lot: Lot | null; teams: Team[]; players: Player[] };
+export type State = { now: string; auction: RuleNumbers & { code: string; name: string; event_at: string | null; status: string; places: number | null; version: number; pics: number; demo?: boolean; listed?: boolean | null }; lot: Lot | null; teams: Team[]; players: Player[] };
 type Entry = { id: number; at: string; kind: string; player_id: number | null; team_id: number | null; amount: number | null; by_organiser: boolean; note: string | null };
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;

@@ -1,5 +1,5 @@
 // Organiser: create an auction, set it up, run it. Every action is a database function that checks the owner.
-import { auctionRow, cupRow, loadPlans, locked, myAuctions, myTournaments, planNote, showUser, signIn, signOut } from './account';
+import { auctionRow, cupRow, loadPlans, locked, myAuctions, myTournaments, planNote, showListed, showUser, signIn, signOut } from './account';
 import { excelText } from '../lib/excel';
 import { info, limitsHtml } from '../lib/explain';
 import { autoRules, rupees, type RuleNumbers } from '../lib/rules';
@@ -45,6 +45,7 @@ let filled = false, noted = false;
 /** Once, when the auction is known: a demo has its own note and no real start. */
 function note(demo: boolean) {
   noted = true;
+  showListed(code!, demo ? undefined : room.state!.auction.listed);
   if (!demo) return void planNote($('#plan'), 'auction');
   $('#demo').hidden = false; $('#go').hidden = true; $('#start-text').textContent = 'You see all details once more before it starts. After the start you can clear it, correct the lists and start again.'; $('#practise').textContent = 'Check details and start'; $('#practise').className = 'btn btn-primary'; $<HTMLAnchorElement>('#manage .back').href = '/organiser/demo/';
 }

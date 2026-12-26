@@ -5,7 +5,7 @@ import { $, esc, ist, set } from './room';
 
 export type Side = { id: number; name: string; captain: string | null; grp: string; members: { id: number; name: string; role: string | null }[] };
 export type News = { id: number; side_id: number | null; at: string; body: string };
-export type Cup = { role: 'owner' | 'admin' | 'scorer' | null; tournament: { code: string; name: string; place: string | null; about: string | null; starts_on: string | null; ends_on: string | null; status: string; groups: number; overs: number; wickets: number; pts_win: number; pts_tie: number; auction: string | null; only_score?: boolean; demo?: boolean }; sides: Side[]; matches: Match[]; table: Row[]; news: News[] };
+export type Cup = { role: 'owner' | 'admin' | 'scorer' | null; tournament: { code: string; name: string; place: string | null; about: string | null; starts_on: string | null; ends_on: string | null; status: string; groups: number; overs: number; wickets: number; pts_win: number; pts_tie: number; auction: string | null; only_score?: boolean; demo?: boolean; listed?: boolean | null }; sides: Side[]; matches: Match[]; table: Row[]; news: News[] };
 type Pics = { tournament: string | null; sides: Record<string, string>; members: Record<string, string> };
 export const STATUS: Record<string, string> = { draft: 'Draft', upcoming: 'Upcoming', live: 'Live', completed: 'Completed' };
 

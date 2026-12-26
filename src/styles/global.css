@@ -191,7 +191,7 @@ summary { cursor: pointer; } .stack summary { display: flex; flex-wrap: wrap; al
 .stack form { margin-top: 1rem; padding-top: .4rem; }
 .match p { margin: .25rem 0; } .match .mh { font-size: .88rem; } .match .mr { font-weight: 700; color: var(--brand); }
 .ms { display: flex; align-items: center; gap: .4rem; font-size: 1.05rem; } .ms .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ms.won { font-weight: 800; }
-.livetag { color: #fff; background: #be123c; border-radius: 6px; padding: .1rem .4rem; font-size: .75rem; }
+.livetag { font-weight: 700; color: #fff; background: #be123c; border-radius: 6px; padding: .1rem .4rem; font-size: .75rem; }
 fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 14px; padding: .6rem .9rem .9rem; } legend { font-weight: 750; padding: 0 .3rem; }
 .me { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding-block: .9rem; } .me .grow { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; } .me p { margin: 0; } .me .uname { font-weight: 800; font-size: 1.1rem; line-height: 1.3; } .me.big .uname { font-size: 1.5rem; }
 .face { flex: none; width: 3rem; height: 3rem; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--grad); color: #fff; font-weight: 800; font-size: 1.2rem; } .face img { width: 100%; height: 100%; object-fit: cover; } .me.big .face { width: 4.5rem; height: 4.5rem; font-size: 1.8rem; }

@@ -8,21 +8,25 @@ import Room from '../layouts/Room.astro';
     <div class="row" style="justify-content:space-between;margin-bottom:1rem"><h1 id="name" data-bar>Live auction</h1>
       <div class="row"><a class="btn btn-ghost btn-sm" id="rules-link" href="/rules/">Rules</a><button type="button" class="btn btn-ghost btn-sm" id="full">Full screen</button></div></div>
     <p class="alert" id="alert" role="alert" hidden></p>
-    <form class="card panel row" id="find" hidden><label style="flex:1 1 16rem">Live link or auction code<input name="a" required autocomplete="off" /></label><button class="btn btn-primary" style="align-self:end">Watch</button></form>
+    <div id="events"></div>
+    <form class="card panel row" id="find" hidden style="margin-top:1.6rem"><label style="flex:1 1 16rem">Have a link or an auction code? Paste it here<input name="a" required autocomplete="off" /></label><button class="btn btn-primary" style="align-self:end">Open</button></form>
     <div id="show"><Room><div class="chips" id="bids-now" aria-label="Bids for this player" style="margin-top:.8rem"></div></Room></div>
   </main>
 </Base>
 <script>
+  import { openEvents } from '../scripts/events';
   import { $, openRoom, say } from '../scripts/room';
   const code = new URLSearchParams(location.search).get('a');
   if (!code) {
-    $('#name').textContent = 'Watch an auction';
-    $('#show').hidden = $('#full').hidden = true;
+    $('#name').textContent = 'Live and results';
+    $('#show').hidden = $('#full').hidden = $('#rules-link').hidden = $('#guest').hidden = true;
+    openEvents();
     $('#find').hidden = false;
     $('#find').addEventListener('submit', (e) => {
       e.preventDefault();
       const text = String(new FormData(e.currentTarget as HTMLFormElement).get('a')).trim();
-      location.href = `/live/?a=${encodeURIComponent(text.match(/[?&]a=(\w+)/)?.[1] ?? text)}`;
+      const cup = text.match(/[?&]t=(\w+)/)?.[1], match = text.match(/[?&]m=(\d+)/)?.[1];
+      location.href = cup ? match ? `/scorecard/?t=${cup}&m=${match}` : `/tournament/?t=${cup}` : `/live/?a=${encodeURIComponent(text.match(/[?&]a=(\w+)/)?.[1] ?? text)}`;
     });
   } else {
     $<HTMLAnchorElement>('#rules-link').href = `/rules/?a=${encodeURIComponent(code)}`;

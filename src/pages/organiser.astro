@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Listed from '../layouts/Listed.astro';
 import Scene from '../layouts/Scene.astro';
 import Room from '../layouts/Room.astro';
 import { DEMO } from '../lib/plans';
@@ -55,6 +56,7 @@ const money = [
       <a class="back" href="/organiser/">← All auctions</a>
       <h1 id="name" data-bar style="margin:.4rem 0 1rem"></h1>
       <div class="row" id="share"><a class="btn btn-ghost btn-sm" id="live" target="_blank">Open live screen</a><button type="button" class="btn btn-ghost btn-sm" id="copy-live">Copy live link</button><button type="button" class="btn btn-ghost btn-sm" id="csv" hidden>Download teams (CSV)</button></div>
+      <Listed />
 
       <div class="card panel locked" id="demo" hidden><div><b>Free demo with your own teams</b><div id="steps"></div></div><a class="btn btn-ghost" href="/pricing/">See plans</a></div>
 
