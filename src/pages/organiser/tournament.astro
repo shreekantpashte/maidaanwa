@@ -14,6 +14,7 @@ import { STAGES } from '../../lib/fixtures';
       <p class="practice" id="draft" hidden style="margin-top:.8rem">Draft: only you and your helpers can see this tournament. Choose Upcoming or Live below to publish it.</p>
       <div class="card panel" id="steps" hidden style="margin-top:.8rem"></div>
       <p class="plan" id="plan" hidden></p>
+      <div id="checks" data-plan></div>
 
       <div data-plan>
       <h2>1. Details</h2>
@@ -52,7 +53,7 @@ import { STAGES } from '../../lib/fixtures';
         <p class="muted">Every team plays every other team in its group once. You can change each match afterwards.</p>
         <button class="btn btn-primary">Make league fixtures</button>
       </form>
-      <div class="row" style="margin:.8rem 0" data-full><button type="button" class="btn btn-ghost" id="next">Make the next knockout round</button></div>
+      <div class="row" style="margin:.8rem 0;align-items:end" data-full><label id="style" style="flex:1 1 20rem;max-width:26rem" hidden>After the league<select><option value="semi">Semi-finals: 1st v 4th, 2nd v 3rd</option><option value="ipl">IPL style: Qualifiers and Eliminator</option></select></label><button type="button" class="btn btn-ghost" id="next">Make the next knockout round</button></div>
       <details class="card panel"><summary>Add one match yourself</summary>
         <form id="one" style="margin-top:.8rem"><div class="fields">
           <label data-full>Stage<select name="stage">{Object.entries(STAGES).map(([k, v]) => <option value={k}>{v}</option>)}</select></label>

@@ -322,7 +322,7 @@ begin
     n.bat_first := coalesce(n.bat_first, m.side1);
     if n.r1 <> n.r2 then n.winner := case when n.r1 > n.r2 then m.side1 else m.side2 end;
     elsif m.stage = 'group' then n.winner := null;
-    elsif n.winner is null or n.winner not in (m.side1, m.side2) then raise exception 'The scores are level. Choose who won the deciding over'; end if;
+    elsif n.winner is null or n.winner not in (m.side1, m.side2) then raise exception 'The scores are level. Choose who won the super over'; end if;
   elsif n.status = 'no_result' and m.stage <> 'group' then
     if n.winner is null or n.winner not in (m.side1, m.side2) then raise exception 'Choose which team goes to the next round'; end if;
   else n.winner := null; end if;

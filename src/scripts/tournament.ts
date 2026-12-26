@@ -1,6 +1,8 @@
 // Organiser: one tournament. Every action is a database function that checks the owner.
-import { balls, groupMatches, nextRound, overs, timeOf, type Match } from '../lib/fixtures';
+import { checks, leftOut } from '../lib/checks';
+import { balls, groupMatches, iplStarted, isLevel, nextRound, overs, playoffs, timeOf, type Match } from '../lib/fixtures';
 import { newsText, reminderText, resultsText, scheduleText } from '../lib/share';
+import type { Ball } from '../lib/scoring';
 import { picture } from '../lib/pictures';
 import { call, sb } from '../lib/supabase';
 import { loadPics, matchHtml, moreHtml, nameIn, newsHtml, sidePic, tableHtml, type Cup } from './cup';
@@ -10,7 +12,7 @@ import { $, esc, review, reviewTeam, reviewWarn, say, set, steps } from './room'
 
 const code = new URLSearchParams(location.search).get('t'), link = `${location.origin}/tournament/?t=${code}`;
 type Helper = { id: number; name: string; role: string; joined: boolean; token: string | null };
-let c: Cup, filled = false, helpers: Helper[] = [];
+let c: Cup, bought: { code?: string | null; players: { name: string; instead_of?: string | null }[] } = { players: [] }, filled = false, helpers: Helper[] = [];
 const text = (e: unknown) => (e as Error).message;
 const local = (iso: string | null) => iso ? new Date(Date.parse(iso) + 5.5 * 3600e3).toISOString().slice(0, 16) : '';   // datetime-local has no time zone: India time
 const iso = (v: string) => v ? v + ':00+05:30' : null;
@@ -21,6 +23,8 @@ async function load() {
   if (!s) throw new Error('This tournament was not found, or it is not yours.');
   c = s;
   if (c.role === 'owner') helpers = await call<Helper[]>('tournament_helpers', { p_code: code });
+  const a = c.tournament.auction;                                    // the auction the teams came from: who was replaced there later?
+  if (a && a !== bought.code && c.role !== 'scorer') bought = { code: a, players: (await call<{ players: [] } | null>('auction_state', { p_code: a }).catch(() => null))?.players ?? [] };
   draw();
 }
 /** Run one action with its button locked, then show the new state. */
@@ -35,6 +39,9 @@ const option = (v: string | number, label: string, on = false) => `<option value
 function matchForm(m: Match) {
   const name = nameIn(c), two = [m.side1, m.side2], plan = c.role === 'scorer' ? ' disabled' : '', num = (k: string, label: string, v: number | null, max: number) => `<label>${label}<input name="${k}" type="number" inputmode="numeric" min="0" max="${max}" value="${v ?? ''}"${m.balls ? ' readonly' : ''} /></label>`;
   const team = (i: 1 | 2) => `<fieldset><legend>${esc(name(two[i - 1]))}</legend><div class="three">${num('r' + i, 'Runs', m[`r${i}`], 999)}${num('w' + i, 'Wickets', m[`w${i}`], c.tournament.wickets)}<label>Overs<input name="b${i}" inputmode="decimal" placeholder="14.3" value="${overs(m[`b${i}`])}"${m.balls ? ' readonly' : ''} /></label></div></fieldset>`;
+  const chosen = m.status === 'no_result' || isLevel(m) ? m.winner : null;      // a winner by runs is not a choice: it must not stay when the score is corrected
+  const squads = two.map((id) => c.sides.find((s) => s.id === id)!), names = squads.flatMap((s) => s.members.map((p) => p.name)), star = (n: string) => option(esc(n), n, n === m.best);
+  const best = names.length ? `<select name="best">${option('', 'Not chosen')}${m.best && !names.includes(m.best) ? star(m.best) : ''}${squads.map((s) => `<optgroup label="${esc(s.name)}">${s.members.map((p) => star(p.name)).join('')}</optgroup>`).join('')}</select>` : `<input name="best" maxlength="60" value="${esc(m.best)}" />`;
   const ballsRow = `<p class="row"><a class="btn btn-lime btn-sm" href="/organiser/score/?t=${esc(code)}&m=${m.id}">${m.balls ? 'Open ball-by-ball scoring' : 'Score ball by ball'}</a>${m.balls ? '<span class="muted">Runs, wickets and overs come from the balls.</span>' : m.r1 === null ? '<span class="muted">Or type only the totals below.</span>' : ''}</p>`;
   return `${m.balls || (m.status !== 'done' && m.status !== 'no_result') ? ballsRow : ''}<form data-match="${m.id}"><div class="fields">
       <label>Status<select name="status">${[['scheduled', 'Not started'], ['live', 'Live'], ['done', 'Finished'], ['no_result', 'No result (rain)'], ['walkover', 'Walkover (a team did not come)']].map(([k, v]) => option(k, v, (m.walkover ? 'walkover' : m.status) === k)).join('')}</select></label>
@@ -42,9 +49,9 @@ function matchForm(m: Match) {
       <label>Toss won by<select name="toss_winner">${option('', 'Not yet')}${two.map((id) => option(id, name(id), m.toss_winner === id)).join('')}</select></label>
       <label>Bats first<select name="bat_first">${two.map((id) => option(id, name(id), m.bat_first === id)).join('')}</select></label></div>
     <div class="fields" style="margin:.9rem 0">${team(1)}${team(2)}</div>
-    <div class="fields"><label>${m.stage === 'group' ? 'Only for a walkover: who gets the win' : 'Only if level, no result or walkover: who goes through'}<select name="winner">${option('', 'Not needed')}${two.map((id) => option(id, name(id), m.winner === id)).join('')}</select></label>
+    <div class="fields"><label>${m.stage === 'group' ? 'Only for a super over or walkover: who won' : 'Only if level, no result or walkover: who goes through'}<select name="winner">${option('', 'Not needed')}${two.map((id) => option(id, name(id), chosen === id)).join('')}</select></label>
       <label>Overs for this match<input name="overs" type="number" inputmode="numeric" min="1" max="${c.tournament.overs}" value="${m.overs ?? c.tournament.overs}" /></label><label>New target after rain (if any)<input name="target" type="number" inputmode="numeric" min="1" max="999" value="${m.target ?? ''}" /></label>
-      <label>Player of the match<input name="best" maxlength="60" value="${esc(m.best)}" /></label><label>Note<input name="note" maxlength="200" value="${esc(m.note)}" /></label></div>
+      <label>Player of the match${best}</label><label>Note<input name="note" maxlength="200" value="${esc(m.note)}" /></label></div>
     <div class="row" style="margin-top:.9rem"><button class="btn btn-primary btn-sm">Save match</button>${m.status === 'scheduled' && !plan ? `<button type="button" class="btn btn-ghost btn-sm" data-wa="match:${m.id}">Send reminder</button><button type="button" class="btn btn-danger btn-sm" data-rmmatch="${m.id}">Remove match</button>` : ''}</div></form>
     ${two.some((id) => c.sides.find((s) => s.id === id)!.members.length) ? `<form data-lineup="${m.id}"><b>Who plays (at most 11 from each team)</b><div class="fields" style="margin:.6rem 0;align-items:start">${two.map((id) => `<fieldset><legend>${esc(name(id))}</legend>${c.sides.find((s) => s.id === id)!.members.map((p) => `<label class="tick"><input type="checkbox" name="p" value="${p.id}"${m.players.includes(p.id) ? ' checked' : ''} /> ${esc(p.name)}</label>`).join('') || '<span class="muted">No players in the list</span>'}</fieldset>`).join('')}</div><button class="btn btn-ghost btn-sm">Save players</button></form>` : ''}`;
 }
@@ -71,6 +78,8 @@ function draw() {
   const records = $<HTMLAnchorElement>('#records'); records.href = `/organiser/records/?t=${encodeURIComponent(code!)}`; records.hidden = c.role === 'scorer' || !c.matches.some((m) => m.r1 !== null);
   if (t.status !== 'draft') $('#plan').hidden = true;
   if (!filled) { filled = true; if (t.demo) demo(); else if (t.status === 'draft' && c.role === 'owner') planNote($('#plan'), t.only_score ? 'score' : 'tournament', code!); for (const i of $('#details').querySelectorAll<HTMLInputElement>('[name]')) i.value = String((t as any)[i.name] ?? ''); $<HTMLInputElement>('#make [name=venue]').value = t.place ?? ''; if (t.starts_on) $<HTMLInputElement>('#make [name=first]').value = t.starts_on + 'T08:00'; }
+  set('#checks', reviewWarn(checks(c.sides, c.matches, bought.players)));
+  $('#style').hidden = t.groups !== 1 || c.sides.length < 4 || c.matches.some((m) => m.stage !== 'group');
   $('#count').textContent = c.sides.length ? `(${c.sides.length})` : '';
   const groups = t.groups > 1 ? 'ABCD'.slice(0, t.groups).split('') : [];
   set('#sides', c.sides.map((s) => `<details class="card panel"${s.members.length ? '' : ' open'}><summary>${sidePic(s.id)}<b>${esc(s.name)}</b> <span class="muted">${groups.length ? `Group ${s.grp} · ` : ''}${s.members.length} players${s.captain ? ` · ${esc(s.captain)}` : ''}</span></summary>
@@ -102,7 +111,8 @@ function listen() {
     e.preventDefault();
     const f = e.target as HTMLFormElement, d = data(f), b = f.querySelector<HTMLButtonElement>('button:not([type=button])')!;
     if (f.id === 'details') {
-      const { name, about, place, status, starts_on, ends_on, ...numbers } = d;
+      const { name, about, place, status, starts_on, ends_on, ...numbers } = d, t = c.tournament, played = c.matches.filter((m) => m.stage === 'group' && (m.status === 'done' || m.status === 'no_result')).length;
+      if (played && (Number(d.pts_win) !== t.pts_win || Number(d.pts_tie) !== t.pts_tie) && !confirm(`${played} league result${played === 1 ? ' is' : 's are'} already saved. New points change the whole table at once. Tell every team with an announcement. Change the points?`)) return;
       filled = !await act(b, 'save_tournament', { p: { name, about, place, status, starts_on: starts_on || null, ends_on: ends_on || null, ...Object.fromEntries(Object.entries(numbers).map(([k, v]) => [k, Number(v)])) } }, 'Details saved');
       if (!filled) draw();
     } else if (f.id === 'import') { if (await act(b, 'import_auction', { p_auction: d.a }, 'Teams added')) { await loadPics(code!); draw(); } }
@@ -120,7 +130,14 @@ function listen() {
     else if (f.dataset.squad) act(b, 'add_members', { p_side: Number(f.dataset.squad), p_members: d.list.split('\n').map((l) => l.split(/[,\t]/)).filter((x) => x[0].trim()).map(([name, role]) => ({ name, role: role ?? '' })) }, 'Players added');
     else if (f.id === 'helper') { if (await act(b, 'add_helper', { p_name: d.name, p_role: d.role }, 'Link is ready. Press Copy link and send it to that person')) f.reset(); }
     else if (f.id === 'say') { if (await act(b, 'add_news', { p_side: d.side ? Number(d.side) : null, p_body: d.body }, 'Announcement published')) f.reset(); }
-    else if (f.dataset.lineup) act(b, 'set_lineup', { p_match: Number(f.dataset.lineup), p_members: new FormData(f).getAll('p').map(Number) }, 'Players saved');
+    else if (f.dataset.lineup) {
+      const id = Number(f.dataset.lineup), ticked = new FormData(f).getAll('p').map(Number);
+      if (c.matches.find((m) => m.id === id)!.balls) try {
+        const gone = leftOut((await call<{ balls: Ball[] }>('match_card', { p_code: code, p_match: id })).balls, ticked, c.sides.flatMap((s) => s.members));
+        if (gone.length && !confirm(`${gone.join(', ')} already batted or bowled in this match. Take them out only if a substitute plays for them. Take out?`)) return;
+      } catch (e) { return say(text(e)); }
+      act(b, 'set_lineup', { p_match: id, p_members: ticked }, 'Players saved');
+    }
     else if (f.dataset.match) {
       const n = (v: string) => v === '' ? null : Number(v), b1 = d.b1 ? balls(d.b1) : null, b2 = d.b2 ? balls(d.b2) : null;
       if ((d.b1 && b1 === null) || (d.b2 && b2 === null)) return say('Write overs like 14.3 (14 overs and 3 balls). The number after the dot is 0 to 5');
@@ -141,9 +158,11 @@ function listen() {
     else if (d.rmmatch && confirm('Remove this match?')) act(b, 'remove_match', { p_match: Number(d.rmmatch) }, 'Match removed');
   });
   $('#next').addEventListener('click', () => {
+    const go = (list: { stage: string; side1: number; side2: number }[]) => act($<HTMLButtonElement>('#next'), 'add_matches', { p_matches: list.map((x) => ({ ...x, venue: c.tournament.place })) }, 'Next round is ready. Open each match to set its time');
     try {
+      if (iplStarted(c.matches) || (!$('#style').hidden && $<HTMLSelectElement>('#style select').value === 'ipl')) return void go(playoffs(c.table, c.matches));
       const { stage, pairs } = nextRound(c.tournament.groups, c.table, c.matches, c.sides.map((s) => [crypto.getRandomValues(new Uint32Array(1))[0], s.id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
-      act($<HTMLButtonElement>('#next'), 'add_matches', { p_matches: pairs.map(([side1, side2]) => ({ stage, side1, side2, venue: c.tournament.place })) }, 'Next round is ready. Open each match to set its time');
+      go(pairs.map(([side1, side2]) => ({ stage, side1, side2 })));
     } catch (e) { say(text(e)); $('#alert').scrollIntoView({ block: 'center' }); }
   });
   $('#file').addEventListener('change', async (e) => {

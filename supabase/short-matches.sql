@@ -50,8 +50,10 @@ begin
     diff := n.r1 - n.r2;                                                                       -- above 0: side1 won
     if n.target is not null then diff := case when n.bat_first = m.side1 then n.target - 1 - n.r2 else n.r1 - n.target + 1 end; end if;
     if diff <> 0 then n.winner := case when diff > 0 then m.side1 else m.side2 end;
-    elsif m.stage = 'group' then n.winner := null;
-    elsif n.winner is null or n.winner not in (m.side1, m.side2) then raise exception 'The scores are level. Choose who won the deciding over'; end if;
+    elsif m.stage = 'group' then
+      -- a tie, unless a super-over winner is named; an older winner stays only while the level score stays
+      if n.winner not in (m.side1, m.side2) or (not p ? 'winner' and (m.status, m.r1, m.r2, m.target, m.bat_first) is distinct from ('done', n.r1, n.r2, n.target, n.bat_first)) then n.winner := null; end if;
+    elsif n.winner is null or n.winner not in (m.side1, m.side2) then raise exception 'The scores are level. Choose who won the super over'; end if;
   elsif n.walkover then
     if n.winner is null or n.winner not in (m.side1, m.side2) then raise exception 'Walkover: choose which team gets the win'; end if;
   elsif n.status = 'no_result' and m.stage <> 'group' then

@@ -2,7 +2,7 @@
 export type Row = { id: number; name: string; grp: string; played: number; won: number; lost: number; tied: number; none: number; nrr: number; pts: number };
 export type Match = { id: number; stage: string; side1: number; side2: number; at: string | null; venue: string | null; status: string; toss_winner: number | null; bat_first: number | null; umpires: string | null; players: number[]; changes: { at: string; by: string; now: Partial<Match> }[]; r1: number | null; w1: number | null; b1: number | null; r2: number | null; w2: number | null; b2: number | null; winner: number | null; best: string | null; note: string | null; balls?: number; pause?: string | null; overs?: number | null; target?: number | null; walkover?: boolean };
 type Pair = [number, number];
-export const STAGES: Record<string, string> = { group: 'League', quarter: 'Quarter-final', semi: 'Semi-final', third: 'Third place', final: 'Final' };
+export const STAGES: Record<string, string> = { group: 'League', quarter: 'Quarter-final', semi: 'Semi-final', q1: 'Qualifier 1', elim: 'Eliminator', q2: 'Qualifier 2', third: 'Third place', final: 'Final' };
 
 /** Everybody plays everybody once. The first team stays, the others move one place each round; an odd team rests. */
 export function roundRobin(ids: number[]): Pair[][] {
@@ -52,6 +52,22 @@ export function nextRound(groups: number, table: Row[], matches: Match[], order:
   return groups === 2 ? { stage: 'semi', pairs: [[a[0], b[1]], [b[0], a[1]]] } : { stage: 'quarter', pairs: [[a[0], b[1]], [c[0], d[1]], [b[0], a[1]], [d[0], c[1]]] };
 }
 
+/** IPL-style playoffs, one step at a time: Qualifier 1 and Eliminator, then Qualifier 2, then the final. */
+export const iplStarted = (matches: Match[]) => matches.some((m) => ['q1', 'elim', 'q2'].includes(m.stage));
+export function playoffs(table: Row[], matches: Match[]): { stage: string; side1: number; side2: number }[] {
+  const one = (stage: string) => matches.find((m) => m.stage === stage), closed = (m: Match) => m.status === 'done' || m.status === 'no_result', [q1, elim, q2] = ['q1', 'elim', 'q2'].map(one);
+  if (one('final')) throw new Error('The final is already in the list');
+  if (!matches.filter((m) => m.stage !== 'third').every(closed)) throw new Error('Enter the result of every match first');
+  if (!iplStarted(matches)) {
+    if (!matches.length) throw new Error('Make the league fixtures first');
+    if (table.length < 4) throw new Error('IPL-style playoffs need at least 4 teams');
+    const [a, b, c, d] = table.map((r) => r.id);
+    return [{ stage: 'q1', side1: a, side2: b }, { stage: 'elim', side1: c, side2: d }];
+  }
+  if (!q1 || !elim) throw new Error(`Add the ${q1 ? 'Eliminator' : 'Qualifier 1'} yourself first`);
+  return q2 ? [{ stage: 'final', side1: q1.winner!, side2: q2.winner! }] : [{ stage: 'q2', side1: q1.winner === q1.side1 ? q1.side2 : q1.side1, side2: elim.winner! }];
+}
+
 /** "14.3" overs = 87 balls; null if it is not a number of overs. */
 export const balls = (overs: string) => /^\d{1,2}(\.[0-5])?$/.test(overs.trim()) ? Number(overs.trim().split('.')[0]) * 6 + Number(overs.trim().split('.')[1] ?? 0) : null;
 export const overs = (b: number | null) => b === null ? '' : b % 6 ? `${Math.floor(b / 6)}.${b % 6}` : String(b / 6);
@@ -62,12 +78,17 @@ export const targetOf = (m: Match, first: number) => m.target ?? first + 1;
 /** What is different from the other matches: "10 overs a side", "new target 85". */
 export const shorter = (m: Match) => [m.overs && `${m.overs} over${m.overs === 1 ? '' : 's'} a side`, m.target && `new target ${m.target}`].filter(Boolean).join(', ');
 
+/** Runs above (first team won) or below (second team won) a level score. */
+const ahead = (m: Match) => { const [first, second] = m.bat_first === m.side2 ? [m.r2!, m.r1!] : [m.r1!, m.r2!]; return targetOf(m, first) - 1 - second; };
+/** A finished match with equal scores: a tie, or decided by a super over. */
+export const isLevel = (m: Match) => m.status === 'done' && !ahead(m);
+
 export function result(m: Match, name: (id: number) => string, wickets: number) {
   if (m.walkover && m.winner) return `${name(m.winner)} won by walkover`;
   if (m.status === 'no_result') return m.winner ? `No result. ${name(m.winner)} goes through` : 'No result';
   if (m.status !== 'done') return '';
-  const two = m.bat_first === m.side2, [first, second] = two ? [m.r2!, m.r1!] : [m.r1!, m.r2!], short = targetOf(m, first) - 1 - second;
-  if (!short) return m.winner ? `Scores level. ${name(m.winner)} won the deciding over` : 'Match tied';
+  const short = ahead(m);
+  if (!short) return m.winner ? `Scores level. ${name(m.winner)} won the super over` : 'Match tied';
   const by = m.winner === m.bat_first ? [Math.abs(short), 'run'] : [wickets - (m.winner === m.side1 ? m.w1! : m.w2!), 'wicket'];
   return `${name(m.winner!)} won by ${by[0]} ${by[1]}${by[0] === 1 ? '' : 's'}${m.target ? ` (new target ${m.target})` : ''}`;
 }
