@@ -22,5 +22,10 @@ await db.exec(`truncate ${tables.join(', ')} cascade`); await db.exec(sql); ok(a
 const real = globalThis.fetch, env = { PAGES: { fetch: async () => Response.json({ url: 'https://db', key: 'k' }) } }; let seen;
 globalThis.fetch = async (u, o) => { seen = [u, o.method, o.headers.apikey]; return new Response('{}'); }; await worker.scheduled(null, env); ok(seen.join() === 'https://db/rest/v1/rpc/public_events,POST,k', String(seen));
 globalThis.fetch = async () => new Response('', { status: 540 }); await no(worker.scheduled(null, env), '540'); globalThis.fetch = real;
+// videos in parts, as iPhones ask for them
+const film = Uint8Array.from({ length: 1000 }, (_, i) => i % 251), pages = { PAGES: { fetch: async (r) => typeof r === 'string' ? Response.json({ videos: { '/videos/a.mp4': 1000 } }) : new Response(new ReadableStream({ start(c) { for (let i = 0; i < 1000; i += 64) c.enqueue(film.slice(i, i + 64)); c.close(); } }), { headers: { etag: '"a"' } }) } };
+const get = async (range, more = {}) => { const r = await worker.fetch(new Request('https://x/videos/a.mp4', { headers: { ...(range && { range }), ...more } }), pages), b = new Uint8Array(await r.arrayBuffer()); return [r.status, b, r.headers.get('content-range')]; };
+for (const [range, a, b] of [['bytes=0-1', 0, 1], ['bytes=0-', 0, 999], ['bytes=100-299', 100, 299], ['bytes=63-64', 63, 64], ['bytes=128-191', 128, 191], ['bytes=990-5000', 990, 999], ['bytes=-10', 990, 999]]) { const [s, x, h] = await get(range); ok(s === 206 && h === `bytes ${a}-${b}/1000` && Buffer.compare(Buffer.from(x), Buffer.from(film.slice(a, b + 1))) === 0, range + ' ' + s + ' ' + h + ' ' + x.length); }
+ok((await get())[1].length === 1000 && (await get())[0] === 200 && (await get('bytes=0-1', { 'if-range': '"old"' }))[0] === 200 && (await get('bytes=1000-'))[0] === 416, 'whole file, a newer file, and too far');
 ok(/"directory": "\.\/dist"/.test(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')), 'the pages come from dist');
 finish();
