@@ -37,7 +37,7 @@ const FRIENDLY: [string, string][] = [
 ];
 
 export async function call<T = any>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await sb.rpc(fn, args);
-  if (error) throw new Error(FRIENDLY.find(([k]) => error.message.includes(k))?.[1] ?? error.message);
+  const { data, error, status } = await sb.rpc(fn, args);
+  if (error) throw Object.assign(new Error(FRIENDLY.find(([k]) => error.message.includes(k))?.[1] ?? error.message), { status });
   return data as T;
 }

@@ -7,5 +7,13 @@ import Base from '../layouts/Base.astro';
     <h1 style="margin:1rem 0 .6rem">No internet</h1>
     <p class="muted">Check your mobile data or Wi-Fi. In a live auction, call your organiser: the auction can be paused, or your bid can be entered for you.</p>
     <button type="button" class="btn btn-primary" onclick="location.reload()">Try again</button>
+    <section class="card panel" id="saved" style="margin-top:2rem;text-align:left" hidden><h2 style="margin-top:0">Score without internet</h2><p class="muted">These matches are saved on this phone.</p><div class="stack"></div></section>
   </main>
 </Base>
+<script is:inline>
+  for (const k of Object.keys(localStorage).filter((x) => x.startsWith('score:'))) try {
+    const [, t, m] = k.split(':'), { sides } = JSON.parse(localStorage.getItem(k)).card, a = document.createElement('a');
+    a.className = 'btn btn-ghost'; a.href = '/organiser/score/?t=' + encodeURIComponent(t) + '&m=' + m; a.textContent = sides[0].name + ' v ' + sides[1].name;
+    document.querySelector('#saved div').append(a); document.querySelector('#saved').hidden = false;
+  } catch {}
+</script>
