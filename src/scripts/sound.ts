@@ -6,6 +6,7 @@ const SOUNDS = {
   tick: [[1100, 0, .06, 'square']],
   bid: [[660, 0, .09], [990, .08, .14]],
   sold: [[150, 0, .12, 'square'], [150, .18, .12, 'square'], [523, .36, .18], [659, .5, .18], [784, .64, .5]],   // two knocks, then up
+  turn: [[880, 1.3, .16], [1175, 1.5, .16], [1568, 1.7, .4]],                                                      // after the sound of the last card
   unsold: [[392, 0, .25, 'triangle'], [330, .25, .25, 'triangle'], [247, .5, .6, 'triangle']],                    // down
 } satisfies Record<string, Note[]>;
 

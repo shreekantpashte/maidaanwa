@@ -102,7 +102,7 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
     set('#st', html);
     set('#face', a.status === 'finished' ? '' : pic('players', p?.id ?? null));
     $('#clock').hidden = lot?.status !== 'open';
-    $('#cards').hidden = !cards.length;
+    $('#cards').hidden = !cards.length; $('#cards').classList.toggle('many', cards.length > 24);
     set('#cards', cards.map((n) => `<button type="button" data-card="${n}" aria-label="Closed card ${n}" disabled>${n}</button>`).join(''));   // the captain whose turn it is can press them (bid.ts)
 
     set('#teams', teams.map((t) => {
@@ -127,7 +127,7 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
         rules: `${tm} accepted the rules`, link: `New link made for ${tm}`, start: a.draw ? 'Lucky draw started, cards shuffled' : 'Auction started', finish: a.draw ? 'Lucky draw complete' : 'Auction complete',
         player: `${pl} comes up. Base price ${rupees(e.amount!)}`, bid: `${tm} bid ${rupees(e.amount!)} for ${pl}${e.by_organiser ? ' <span class="note">(entered by organiser)</span>' : ''}`,
         sold: `SOLD: ${pl} to ${tm} for ${rupees(e.amount!)}`, unsold: `${pl} unsold`, drawn: a.draw ? `${tm} opened card ${e.amount}: ${pl}${e.by_organiser ? ' <span class="note">(opened by organiser)</span>' : ''}` : `Final draw: ${pl} to ${tm}`, pause: 'Paused by organiser', resume: 'Started again', reopen: a.draw ? 'Lucky draw opened again by organiser' : 'Auction opened again by organiser',
-        late: `<span class="note">Late player added: ${pl}. Reason: ${esc(e.note)}</span>`, replace: `<span class="note">Player replaced: ${esc(e.note)}</span>`, name: `<span class="note">Name corrected: ${esc(e.note)}</span>`,
+        late: `<span class="note">Late player added: ${e.player_id ? `${pl}. Reason: ` : ''}${esc(e.note)}</span>`, out: `<span class="note">Player is not coming: ${esc(e.note)}</span>`, replace: `<span class="note">Player replaced: ${esc(e.note)}</span>`, name: `<span class="note">Name corrected: ${esc(e.note)}</span>`,
         cancel: `<span class="note">Cancelled: ${pl}${e.team_id ? `, ${tm} at ${rupees(e.amount!)}` : ''}. Reason: ${esc(e.note)}</span>`,
       } as Record<string, string>)[e.kind] ?? '';
     };

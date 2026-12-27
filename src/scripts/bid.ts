@@ -2,6 +2,7 @@
 import { rupees } from '../lib/rules';
 import { call } from '../lib/supabase';
 import { $, esc, openRoom, pic, say, set, type State, type Team } from './room';
+import { play } from './sound';
 import { showRules } from './rules-view';
 
 const token = location.hash.slice(1), store = 'key-' + token;
@@ -17,6 +18,7 @@ async function start() {
   if (inv.used) return say('This link is already used on another phone. If that was not you, tell the organiser and ask for a new link.');
   $('#hello').textContent = `${s.teams.find((t) => t.id === inv.team_id)!.name}: ${s.auction.name}`;
   showRules($('#rules'), s.auction);
+  if (key) say('The rules have changed. Read them and accept them again.');
   $('#accept').hidden = false;
   $('#yes').addEventListener('click', async (e) => {
     const b = e.currentTarget as HTMLButtonElement;
@@ -43,11 +45,13 @@ function room(inv: Invite, key: string) {
   const view = (s: State) => {
     const t = s.teams.find((x) => x.id === inv.team_id);
     if (!t) return say('Your team was removed. Ask the organiser.');
+    if (!t.ready) return location.reload();                     // the rules changed or the link was replaced: the start of this page says what to do
     set('#team', pic('teams', t.id) + esc(t.name));
     if (s.auction.draw) {                                       // lucky draw: the cards are the buttons
       const cards = s.cards ?? [], mine = s.auction.draw_team === t.id && cards.length > 0;
       b.hidden = true; $('#calc-open').hidden = true;
       $('#why').textContent = mine ? `Your turn. Tap a card.` : s.auction.status === 'finished' ? 'Lucky draw complete' : s.auction.status === 'setup' ? 'The lucky draw has not started' : cards.length ? `${s.teams.find((x) => x.id === s.auction.draw_team)?.name} is choosing a card` : 'All cards are open';
+      if (mine && !$('.bidbar').classList.contains('turn')) { play('turn'); navigator.vibrate?.([250, 120, 250]); $('#stage').scrollIntoView({ block: 'nearest' }); }
       $('.bidbar').classList.toggle('turn', mine);
       for (const c of document.querySelectorAll<HTMLButtonElement>('#cards button')) c.disabled = !mine || sending;
       return;

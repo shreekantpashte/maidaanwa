@@ -119,10 +119,13 @@ function view(s: State) {
   // corrections after the start; not while somebody is on the stage
   $('#fix').hidden = setup && !teams.length && !players.length;
   $('#fix-late').hidden = $('#fix-swap').hidden = $('#fix-undo').hidden = !(['live', 'finished'].includes(a.status) || (a.demo && a.status === 'practice'));
+  const closed = players.filter((p) => p.status === 'waiting');
+  $('#fix-out').hidden = !a.draw || !closed.length || $('#fix-swap').hidden;
   if (a.draw) $('#fix-undo').hidden = true;
   $('#fix-wait').hidden = !((a.status === 'live' || a.demo) && open);
   const inTeam = (p: Player) => teams.find((t) => t.id === p.team_id)?.name, opt = (v: string | number, text: string) => `<option value="${v}">${esc(text)}</option>`;
   set('#fix-swap select', opt('', 'Choose') + players.map((p) => opt(p.id, `${p.name} (${inTeam(p) ?? 'no team'})`)).join(''));
+  set('#fix-out select', opt('', 'Choose') + closed.map((p) => opt(p.id, `${p.name} (Group ${p.grp})`)).join(''));
   set('#fix-undo select', opt('', 'Choose') + players.filter((p) => p.price).map((p) => opt(p.id, `${p.name}: ${inTeam(p)}, ${rupees(p.price!)}`)).join(''));
   set('#fix-name select', opt('', 'Choose') + teams.map((t) => opt('team:' + t.id, `Team ${t.name}`)).join('') + players.map((p) => opt('player:' + p.id, p.name)).join(''));
   $('#for-captain').hidden = !open || paused || lot.next === null;
@@ -161,6 +164,7 @@ function manage() {
     if (await act(b, 'late_players', { p_players: players, p_reason: d.reason }, room.state!.auction.draw ? 'Players added. The captains can open the new cards' : 'Players added. Press Next player to auction them')) { f.reset(); $('#run').scrollIntoView(); }
   });
   onForm('#fix-swap form', async (f, d, b) => { if (await act(b, 'replace_player', { p_player: Number(d.id), p_name: d.name, p_role: d.role, p_reason: d.reason }, 'Player replaced. Everyone sees it in the record')) f.reset(); });
+  onForm('#fix-out form', async (f, d, b) => { if (confirm('Take this card out of the draw? This cannot be undone, but you can add the player again as a late player.') && await act(b, 'player_out', { p_player: Number(d.id), p_reason: d.reason }, 'The card is out. Everyone sees it in the record')) f.reset(); });
   onForm('#fix-undo form', async (f, d, b) => {
     if (!confirm('Undo this sale? The money returns and the player comes up for bidding again.')) return;
     if (await act(b, 'cancel_sale', { p_player: Number(d.id), p_reason: d.reason }, 'Sale cancelled. Press Next player to auction the player again')) { f.reset(); $('#run').scrollIntoView(); }
@@ -238,7 +242,7 @@ function manage() {
   const enough = () => { const { teams: t, players: p, auction: a } = room.state!, most = a.demo ? t.length * DEMO.squad : Infinity; if (t.length > 1 && p.length >= t.length * 6 && p.length <= most) return true; say(t.length < 2 ? 'Add at least 2 teams' : p.length > most ? `The demo has exactly ${DEMO.squad} players for each team: ${most} for ${t.length} teams, and you have ${p.length}. Remove ${p.length - most}, or add a team` : `Each team needs at least 6 players: ${t.length * 6} for ${t.length} teams, and you have ${p.length}`); $('#alert').scrollIntoView({ block: 'center' }); return false; };
   on('#practise', async (b) => { if (!room.state!.auction.demo || (enough() && await check('Start the demo'))) act(b, 'start_auction', { p_practice: true }); });
   on('#go', async (b) => { if (enough() && await check(room.state!.auction.draw ? 'Start the real draw' : 'Start the real auction')) act(b, 'start_auction', { p_practice: false }); });
-  on('#next', (b) => act(b, 'next_player'));
+  on('#next', (b) => { const a = room.state!.auction; act(b, a.draw ? 'draw_for' : 'next_player', a.draw ? { p_team: a.draw_team } : {}); });
   on('#pause', (b) => act(b, 'pause_auction', { p_pause: room.state!.lot!.paused_left === null }));
   on('#end', (b) => confirm('Clear this practice?') && act(b, 'end_practice'));
   on('#cancel', (b) => { const id = room.state!.lot!.id, reason = prompt('Why? Everyone will see this reason.'); if (reason !== null) act(b, 'cancel_lot', { p_lot: id, p_reason: reason }); });

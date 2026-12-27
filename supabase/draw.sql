@@ -8,8 +8,9 @@ alter table players  add column if not exists card int;            -- the number
 -- After the start and after every opened card: shuffle new cards, then choose whose turn it is.
 -- The team with the fewest players, then with the fewest of this group, then by chance: so teams stay equal, or one player apart, in size and in every group.
 create or replace function draw_next() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
-declare a auctions; g text;
+declare a auctions; g text; stay boolean := tg_op = 'INSERT';     -- a late or missing player does not take the turn away from an equal team
 begin
+  if tg_table_name = 'auctions' then stay := to_jsonb(old) ->> 'status' = to_jsonb(new) ->> 'status'; end if;
   select * into a from auctions where id = case when tg_table_name = 'auctions' then (to_jsonb(new) ->> 'id')::bigint else (to_jsonb(new) ->> 'auction_id')::bigint end;
   if not a.draw or a.status not in ('practice','live') then return null; end if;
   if tg_table_name = 'auctions' or tg_op = 'INSERT' then
@@ -17,7 +18,7 @@ begin
   end if;
   select min(grp) into g from players where auction_id = a.id and status = 'waiting';
   update auctions set draw_team = case when g is not null then (select t.id from teams t left join players p on p.team_id = t.id where t.auction_id = a.id
-    group by t.id order by count(p.id), count(p.id) filter (where p.grp = g), gen_random_uuid() limit 1) end where id = a.id;
+    group by t.id order by count(p.id), count(p.id) filter (where p.grp = g), (stay and t.id = a.draw_team) desc, gen_random_uuid() limit 1) end where id = a.id;
   return null;
 end $$;
 drop trigger if exists draw_next on auctions;
@@ -39,6 +40,31 @@ begin
   insert into lots (auction_id, player_id, round, base, status, team_id, price) values (a.id, p.id, 1, 0, 'drawn', p_team, 0);
   update players set status = 'placed', team_id = p_team, price = 0 where id = p.id;
   insert into log (auction_id, kind, player_id, team_id, amount, by_organiser) values (a.id, 'drawn', p.id, p_team, p.card, p_by_organiser);
+  if a.status = 'live' and not exists (select 1 from players where auction_id = a.id and status = 'waiting') then
+    update auctions set status = 'finished' where id = a.id;
+    insert into log (auction_id, kind) values (a.id, 'finish');
+  end if;
+end $$;
+
+-- The organiser opens a card for a captain whose phone has failed. Only for the team on the button: if that captain was faster, nothing happens.
+create or replace function draw_for(p_code text, p_team bigint) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare a auctions := own(p_code);
+begin
+  if a.draw and a.draw_team <> p_team then raise exception 'This captain has just opened a card. Now it is another team''s turn'; end if;
+  perform open_card(a, p_team, null, true);
+end $$;
+
+-- A player on a closed card who is not coming, and nobody comes instead: the card leaves the draw.
+create or replace function player_out(p_code text, p_player bigint, p_reason text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare a auctions := own_quiet(p_code, p_reason); p players;
+begin
+  if not a.draw then raise exception 'This is only for a lucky draw'; end if;
+  select * into p from players where id = p_player and auction_id = a.id and status = 'waiting';
+  if not found then raise exception 'This card is already open. Use "Replace a player"'; end if;
+  update log set note = left(p.name || coalesce('. Reason: ' || note, ''), 200), player_id = null where player_id = p.id;   -- the record keeps its lines
+  delete from players where id = p.id;
+  insert into log (auction_id, kind, by_organiser, note) values (a.id, 'out', true, left(p.name || '. Reason: ' || trim(p_reason), 200));
+  update auctions set places = ceil((select count(*) from players where auction_id = a.id)::numeric / (select count(*) from teams where auction_id = a.id)), status = status where id = a.id;   -- draw_next: new cards, new turn
   if a.status = 'live' and not exists (select 1 from players where auction_id = a.id and status = 'waiting') then
     update auctions set status = 'finished' where id = a.id;
     insert into log (auction_id, kind) values (a.id, 'finish');
@@ -99,11 +125,11 @@ begin
   insert into log (auction_id, kind, by_organiser) values (a.id, 'start', true);
 end $$;
 
--- As in schema.sql. In a lucky draw it opens any card for the team whose turn it is: for a captain whose phone has failed.
+-- As in schema.sql, for auctions only.
 create or replace function next_player(p_code text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
 declare a auctions := own(p_code); p players; tm bigint; r int;
 begin
-  if a.draw then perform open_card(a, a.draw_team, null, true); return; end if;
+  if a.draw then raise exception 'Refresh this page, then try again'; end if;     -- a page from before draw_for()
   if a.status not in ('practice','live') then raise exception 'The auction is not running'; end if;
   perform close_lot(a);
   if exists (select 1 from lots where auction_id = a.id and status = 'open') then raise exception 'Finish the current player first'; end if;
@@ -132,6 +158,6 @@ begin
   insert into log (auction_id, kind, player_id, amount) values (a.id, 'player', p.id, case r when 1 then base_price(a, p.grp) else a.reserve end);
 end $$;
 
-revoke execute on function draw_next(), open_card(auctions, bigint, int, boolean), draw_card(uuid, int), set_draw(text, boolean), auction_state(text), start_auction(text, boolean), next_player(text) from public, anon, authenticated;
+revoke execute on function draw_next(), open_card(auctions, bigint, int, boolean), draw_card(uuid, int), draw_for(text, bigint), player_out(text, bigint, text), set_draw(text, boolean), auction_state(text), start_auction(text, boolean), next_player(text) from public, anon, authenticated;
 grant execute on function draw_card(uuid, int), auction_state(text) to anon, authenticated;
-grant execute on function set_draw(text, boolean), start_auction(text, boolean), next_player(text) to authenticated;
+grant execute on function draw_for(text, bigint), player_out(text, bigint, text), set_draw(text, boolean), start_auction(text, boolean), next_player(text) to authenticated;

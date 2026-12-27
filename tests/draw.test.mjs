@@ -53,18 +53,34 @@ for (const [n, groups] of [[4, 'AAAABBBBBBBBCCCCCCCCCCCC'], [4, 'A'.repeat(7) + 
   await rpc(null, 'draw_card', { p_key: keys[turn], p_card: 2 });
   n = await state(code); ok(n.lot.player_id === who && n.auction.draw_team === other && n.cards.join() === '1', 'card 2 was opened, then the other team');
   await no(org('cancel_lot', code, { p_lot: n.lot.id, p_reason: 'I want another one' }), 'Only a sale');      // nobody can try again
-  await org('next_player', code);                                    // the organiser for a captain without a phone
+  await no(org('draw_for', code, { p_team: turn }), 'just opened a card');           // both pressed together: the other team keeps its choice
+  ok((await state(code)).cards.join() === '1', 'no card was opened by the late press');
+  await no(rpc(OTHER, 'draw_for', { p_code: code, p_team: other }), 'not yours'); await no(org('next_player', code), 'Refresh');
+  await org('draw_for', code, { p_team: other });                    // the organiser for a captain without a phone
   const log = await rpc(null, 'auction_log', { p_code: code });
   ok(log.at(-1).by_organiser && log.at(-2).amount === 2 && !log.at(-2).by_organiser, 'the record shows the card and who opened it');
-  await play(s); await org('next_player', code); ok((await state(code)).auction.status === 'practice', 'practice waits to be cleared');
+  await play(s); ok((await state(code)).auction.status === 'practice', 'practice waits to be cleared');
   await org('end_practice', code);
   n = await state(code); ok(!n.cards && n.players.every((p) => p.status === 'waiting'), 'cleared');
-  await org('start_auction', code, { p_practice: false }); n = await play(s); ok(n.auction.status === 'finished', 'the real draw');
+  await org('start_auction', code, { p_practice: false });
+  // two players are not coming: one before, one as the last closed card
+  n = await state(code); const gone = n.players.find((p) => p.grp === 'B'), had = n.auction.draw_team;
+  await no(org('player_out', code, { p_player: gone.id, p_reason: '' }), 'reason'); await org('player_out', code, { p_player: gone.id, p_reason: 'Went home' });
+  n = await state(code); ok(n.players.length === 11 && n.auction.draw_team === had && n.cards.length === 2, 'the card is out, the turn stays');
+  await no(rpc(OTHER, 'player_out', { p_code: code, p_player: n.players[0].id, p_reason: 'No reason' }), 'not yours');
+  while (n.players.filter((p) => p.status === 'waiting').length > 1) { await rpc(null, 'draw_card', { p_key: keys[n.auction.draw_team], p_card: n.cards[0] }); n = await state(code); }
+  await no(org('player_out', code, { p_player: n.players.find((p) => p.team_id).id, p_reason: 'Went home' }), 'already open');
+  await org('player_out', code, { p_player: n.players.find((p) => p.status === 'waiting').id, p_reason: 'Went home' });
+  n = await play(s); ok(n.players.length === 10 && n.auction.places === 5 && (await rpc(null, 'auction_log', { p_code: code })).filter((e) => e.kind === 'out').length === 2, 'both are in the record'); ok(n.auction.status === 'finished', 'the real draw');
 
   // late player: only the new card, the smaller or equal team; then the teams go into a tournament
   await org('late_players', code, { p_players: [{ name: 'Late One', grp: 'A' }], p_reason: 'Came late' });
   n = await state(code); ok(n.auction.status === 'live' && n.cards.join() === '1' && n.auction.draw_team, 'opens again for one card');
-  n = await play(s); ok(n.auction.status === 'finished' && n.players.length === 13, 'finished again');
+  n = await play(s); ok(n.auction.status === 'finished' && n.players.length === 11, 'finished again');
+  await org('late_players', code, { p_players: [{ name: 'Late Two', grp: 'B' }], p_reason: 'Came late' }); n = await state(code);
+  await org('player_out', code, { p_player: n.players.find((p) => p.name === 'Late Two').id, p_reason: 'Left again' });
+  ok((await rpc(null, 'auction_log', { p_code: code })).some((e) => e.kind === 'late' && e.note === 'Late Two. Reason: Came late'), 'the record keeps the late player');
+  n = await state(code); ok(n.auction.status === 'finished', 'finished without that card');
   await org('replace_player', code, { p_player: n.players[0].id, p_name: 'New Name', p_role: '', p_reason: 'Injured' });
   const cup = await rpc(ORG, 'create_tournament', { p_name: 'Draw cup' }); ok(await org('import_auction', cup, { p_auction: code }) === 2, 'teams go into a tournament');
 }
@@ -73,7 +89,7 @@ for (const [n, groups] of [[4, 'AAAABBBBBBBBCCCCCCCCCCCC'], [4, 'A'.repeat(7) + 
 {
   const s = await setup(2, 'A'.repeat(12), { purse: 100, max_bid: 100, reserve: 20, bases: [20] });
   await no(org('start_auction', s.code, { p_practice: true }), 'more money');
-  await no(rpc(null, 'draw_card', { p_key: s.keys[s.teams[0]], p_card: 1 }), 'not a lucky draw');
+  await no(rpc(null, 'draw_card', { p_key: s.keys[s.teams[0]], p_card: 1 }), 'not a lucky draw'); await no(org('draw_for', s.code, { p_team: s.teams[0] }), 'not a lucky draw');
   await org('set_draw', s.code, { p_draw: true }); await org('start_auction', s.code, { p_practice: true });
   await no(rpc(null, 'place_bid', { p_key: s.keys[s.teams[0]], p_lot: 1, p_amount: 20 }), 'no longer');        // the old key ended with the old rules
 }
@@ -90,6 +106,6 @@ for (const [n, groups] of [[4, 'AAAABBBBBBBBCCCCCCCCCCCC'], [4, 'A'.repeat(7) + 
   const { code } = await rpc(OTHER, 'start_demo', { p_kind: 'auction' }), o = (fn, a = {}) => rpc(OTHER, fn, { p_code: code, ...a });
   await o('set_draw', { p_draw: true }); for (const i of [1, 2]) await o('add_team', { p_name: 'Team ' + i, p_captain: 'Captain ' + i });
   await o('add_players', { p_players: Array.from({ length: 12 }, (_, i) => ({ name: 'Player ' + i, grp: 'A' })) }); await o('start_auction', { p_practice: true });
-  for (let i = 0; i < 6; i++) await o('next_player'); await no(o('next_player'), 'free demo ends');
+  for (let i = 0; i < 6; i++) await o('draw_for', { p_team: (await state(code)).auction.draw_team }); await no(o('draw_for', { p_team: (await state(code)).auction.draw_team }), 'free demo ends');
 }
 finish();
