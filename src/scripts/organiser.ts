@@ -53,9 +53,9 @@ function note(demo: boolean) {
 /** All details once more. The same for a demo and for the real auction. */
 function check(go: string) {
   const { auction: a, teams, players } = room.state!, both = teams.filter((t) => players.some((p) => p.name.trim().toLowerCase() === t.captain.trim().toLowerCase())).map((t) => t.captain), over = players.length % teams.length;
-  return review('Check your details', `<p class="muted">Teams, players and rules are locked after the start.${a.demo ? '' : ' <b>The real auction cannot be run again.</b>'}</p>
+  return review('Check your details', `<p class="muted">Teams, players and rules are locked after the start.${a.demo ? '' : ` <b>The real ${a.draw ? 'draw' : 'auction'} cannot be run again.</b>`}</p>
     ${reviewWarn([both.length > 0 && `${both.join(', ')}: this name is a captain and also in the player list. Captains must not be in the list.`, over > 0 && `${players.length} players for ${teams.length} teams: the teams will not have the same number of players.`])}
-    <p><b>${esc(a.name)}</b><br>${rupees(a.purse)} for each team · base prices ${a.bases.map((b, i) => `${LETTERS[i]} ${rupees(b)}`).join(', ')} · highest price ${rupees(a.max_bid)} · ${a.timer} seconds after each bid</p>
+    <p><b>${esc(a.name)}</b><br>${a.draw ? 'Lucky draw: captains take turns and open a hidden card. No money, no bids.' : `${rupees(a.purse)} for each team · base prices ${a.bases.map((b, i) => `${LETTERS[i]} ${rupees(b)}`).join(', ')} · highest price ${rupees(a.max_bid)} · ${a.timer} seconds after each bid`}</p>
     <h3>${teams.length} teams</h3><p>${teams.map((t) => `<b>${esc(t.name)}</b> (${esc(t.captain)})`).join(', ')}</p>
     ${a.bases.map((_, i) => players.filter((p) => p.grp === LETTERS[i])).filter((g) => g.length).map((g) => reviewTeam('Group ' + g[0].grp, null, g.map((p) => p.name))).join('')}`, go);
 }
@@ -73,9 +73,14 @@ function view(s: State) {
   const { auction: a, teams, players, lot } = s, setup = a.status === 'setup', running = ['practice', 'live'].includes(a.status);
   $('#name').textContent = a.name;
   if (a.demo) set('#steps', steps([[teams.length > 1, `Add your teams and captains: ${teams.length} of 2 to ${DEMO.teams}`], [teams.length > 1 && (!setup || players.length === teams.length * DEMO.squad), `Add your players: ${players.length} of ${Math.max(2, teams.length) * DEMO.squad}. That is ${DEMO.squad} for each team`], [!setup, 'Check the details and start'],
-    [players.filter((p) => p.status === 'placed').length >= DEMO.players, `Press Next player and bid with the team buttons. The demo stops after ${DEMO.players} sold players`]]));
+    [players.filter((p) => p.status === 'placed').length >= DEMO.players, a.draw ? `Open the cards. The demo stops after ${DEMO.players} players` : `Press Next player and bid with the team buttons. The demo stops after ${DEMO.players} sold players`]]));
   $('#setup').hidden = $('#start-box').hidden = !setup;
   $('#run').hidden = setup;
+  // auction or lucky draw
+  for (const i of document.querySelectorAll<HTMLInputElement>('#ways input')) i.checked = (i.value === 'draw') === !!a.draw;
+  for (const e of document.querySelectorAll<HTMLElement>('[data-bids]')) e.hidden = !!a.draw;
+  $('#draw-rule').hidden = $('#draw-help').hidden = !a.draw; $<HTMLAnchorElement>('#draw-rules').href = `/rules/?a=${code}`;
+  if (!a.demo) $('#go').textContent = a.draw ? 'Start the real draw' : 'Start the real auction';
   $('#pics-box').hidden = !setup || !teams.length && !players.length;
   $('#links-box').hidden = a.status === 'finished' || !teams.length;
   if (a.status === 'finished' && !asked) { asked = true; downloads(); }
@@ -91,7 +96,7 @@ function view(s: State) {
   if (setup) {
     const np = players.length, nt = teams.length, fit = $('#fit'), { each, groups } = nt && np ? need(s) : { each: 0, groups: 0 };
     const wrong = np < nt * 6 ? `${np} players for ${nt} teams. Add ${nt * 6 - np} more: each team needs at least 6.` : np > nt * 15 ? `${np} players are too many for ${nt} teams: at most 15 each. Add a team.` : '';
-    fit.hidden = !each || (!wrong && each === a.squad && groups === a.bases.length);
+    fit.hidden = !each || (!wrong && (!!a.draw || (each === a.squad && groups === a.bases.length)));
     fit.firstElementChild!.textContent = wrong || `Your list has ${each} players per team and ${groups} groups. The prices were made for ${a.squad} players and ${a.bases.length} groups.`;
     fit.querySelector('button')!.hidden = !!wrong;
   }
@@ -104,7 +109,8 @@ function view(s: State) {
   const open = lot?.status === 'open', left = players.filter((p) => p.status !== 'placed'), paused = open && lot.paused_left !== null;
   $('#next').parentElement!.parentElement!.hidden = !running;
   $<HTMLButtonElement>('#next').disabled = open || (a.status === 'practice' && !left.length);
-  $('#next').textContent = left.length ? (left.every((p) => p.status === 'left') ? 'Draw next player' : 'Next player') : 'Finish auction';
+  $('#next').textContent = a.draw ? left.length ? `Open a card for ${teams.find((t) => t.id === a.draw_team)?.name}` : 'All cards are open' : left.length ? (left.every((p) => p.status === 'left') ? 'Draw next player' : 'Next player') : 'Finish auction';
+  $('#pause').hidden = $('#cancel').hidden = !!a.draw;
   $<HTMLButtonElement>('#pause').disabled = !open;
   $('#pause').textContent = paused ? 'Continue' : 'Pause';
   $<HTMLButtonElement>('#cancel').disabled = !lot || !['open', 'sold'].includes(lot.status);
@@ -113,6 +119,7 @@ function view(s: State) {
   // corrections after the start; not while somebody is on the stage
   $('#fix').hidden = setup && !teams.length && !players.length;
   $('#fix-late').hidden = $('#fix-swap').hidden = $('#fix-undo').hidden = !(['live', 'finished'].includes(a.status) || (a.demo && a.status === 'practice'));
+  if (a.draw) $('#fix-undo').hidden = true;
   $('#fix-wait').hidden = !((a.status === 'live' || a.demo) && open);
   const inTeam = (p: Player) => teams.find((t) => t.id === p.team_id)?.name, opt = (v: string | number, text: string) => `<option value="${v}">${esc(text)}</option>`;
   set('#fix-swap select', opt('', 'Choose') + players.map((p) => opt(p.id, `${p.name} (${inTeam(p) ?? 'no team'})`)).join(''));
@@ -142,11 +149,16 @@ function manage() {
   });
   const reprice = (squad: number, groups: number) => { filled = false; return { p: autoRules(room.state!.auction.purse, squad, groups) }; };
   $('#fit button').addEventListener('click', (e) => { const { each, groups } = need(room.state!); act(e.currentTarget as HTMLButtonElement, 'save_rules', reprice(each, groups), 'Prices updated. Captains must accept the rules again'); });
+  $('#ways').addEventListener('change', async (e) => {
+    const draw = (e.target as HTMLInputElement).value === 'draw';
+    if (room.state!.teams.some((t) => t.ready) && !confirm('The rules change, so every captain must open the link and accept again. Continue?')) return view(room.state!);
+    if (!await act(null, 'set_draw', { p_draw: draw }, draw ? 'Lucky draw is chosen' : 'Auction is chosen')) view(room.state!);
+  });
   onForm('#fix-late form', async (f, d, b) => {
     const { players, errors } = parsePlayers(d.list);
     if (errors.length || !players.length) return say(errors.slice(0, 5).join('. ') || 'Write at least one player');
-    if (!confirm(`Add ${players.length} players? Teams get more places, and the auction opens again for them.`)) return;
-    if (await act(b, 'late_players', { p_players: players, p_reason: d.reason }, 'Players added. Press Next player to auction them')) { f.reset(); $('#run').scrollIntoView(); }
+    if (!confirm(`Add ${players.length} players? Teams get more places, and the ${room.state!.auction.draw ? 'draw' : 'auction'} opens again for them.`)) return;
+    if (await act(b, 'late_players', { p_players: players, p_reason: d.reason }, room.state!.auction.draw ? 'Players added. The captains can open the new cards' : 'Players added. Press Next player to auction them')) { f.reset(); $('#run').scrollIntoView(); }
   });
   onForm('#fix-swap form', async (f, d, b) => { if (await act(b, 'replace_player', { p_player: Number(d.id), p_name: d.name, p_role: d.role, p_reason: d.reason }, 'Player replaced. Everyone sees it in the record')) f.reset(); });
   onForm('#fix-undo form', async (f, d, b) => {
@@ -168,7 +180,7 @@ function manage() {
       if (more) await call('save_rules', { p_code: code, ...reprice(squad, groups) });   // a new group needs a price first
       const n = await call<number>('add_players', { p_code: code, p_players: players });
       await refresh();
-      say(`${n} players added${n < players.length ? `. ${players.length - n} were already in the list` : ''}${more ? `. There are now ${groups} groups, so the prices were updated. Check them in the rules` : ''}`, true);
+      say(`${n} players added${n < players.length ? `. ${players.length - n} were already in the list` : ''}${more && !room.state!.auction.draw ? `. There are now ${groups} groups, so the prices were updated. Check them in the rules` : ''}`, true);
       return true;
     } catch (e) { say(errText(e)); return false; } finally { b.disabled = false; }
   };
@@ -217,7 +229,7 @@ function manage() {
     else if (d.rmp) act(b, 'remove_player', { p_player: Number(d.rmp) });
     else if (d.rmt && confirm(`Remove ${team(d.rmt).name}?`)) act(b, 'remove_team', { p_team: Number(d.rmt) });
     else if (d.copy) copy(linkOf(d.copy));
-    else if (d.wa) open(`https://wa.me/?text=${encodeURIComponent(`${s.auction.name}: ${team(d.wa).name}, this is your private bidding link. Open it on the phone you will bid from and accept the rules. Do not forward it.\n${linkOf(d.wa)}`)}`, '_blank', 'noopener');
+    else if (d.wa) open(`https://wa.me/?text=${encodeURIComponent(`${s.auction.name}: ${team(d.wa).name}, this is your private captain’s link. Open it on the phone you will use and accept the rules. Do not forward it.\n${linkOf(d.wa)}`)}`, '_blank', 'noopener');
     else if (d.new && confirm(`Make a new link for ${team(d.new).name}? The old phone stops working, and everyone sees this in the record.`)) act(b, 'new_link', { p_team: Number(d.new) }, 'New link is ready. Send it to the captain');
     else if (d.bid) act(b, 'organiser_bid', { p_team: Number(d.bid), p_lot: s.lot!.id, p_amount: Number(d.amt) });
   });
@@ -225,7 +237,7 @@ function manage() {
   const on = (sel: string, fn: (b: HTMLButtonElement) => void) => $(sel).addEventListener('click', () => fn($<HTMLButtonElement>(sel)));
   const enough = () => { const { teams: t, players: p, auction: a } = room.state!, most = a.demo ? t.length * DEMO.squad : Infinity; if (t.length > 1 && p.length >= t.length * 6 && p.length <= most) return true; say(t.length < 2 ? 'Add at least 2 teams' : p.length > most ? `The demo has exactly ${DEMO.squad} players for each team: ${most} for ${t.length} teams, and you have ${p.length}. Remove ${p.length - most}, or add a team` : `Each team needs at least 6 players: ${t.length * 6} for ${t.length} teams, and you have ${p.length}`); $('#alert').scrollIntoView({ block: 'center' }); return false; };
   on('#practise', async (b) => { if (!room.state!.auction.demo || (enough() && await check('Start the demo'))) act(b, 'start_auction', { p_practice: true }); });
-  on('#go', async (b) => { if (enough() && await check('Start the real auction')) act(b, 'start_auction', { p_practice: false }); });
+  on('#go', async (b) => { if (enough() && await check(room.state!.auction.draw ? 'Start the real draw' : 'Start the real auction')) act(b, 'start_auction', { p_practice: false }); });
   on('#next', (b) => act(b, 'next_player'));
   on('#pause', (b) => act(b, 'pause_auction', { p_pause: room.state!.lot!.paused_left === null }));
   on('#end', (b) => confirm('Clear this practice?') && act(b, 'end_practice'));

@@ -1,16 +1,17 @@
 ---
 // The part every auction page shows: player on the stage, teams, players still to come, public record.
 ---
-<p class="practice" id="practice" hidden>PRACTICE ONLY. Nothing here counts; the record is cleared before the real auction.</p>
+<p class="practice" id="practice" hidden data-draw="PRACTICE ONLY. Nothing here counts; the record is cleared and the cards are shuffled again before the real draw.">PRACTICE ONLY. Nothing here counts; the record is cleared before the real auction.</p>
 <section class="stage" id="stage">
   <div class="show"><div id="face"></div><div id="st" aria-live="polite"></div></div>
   <div class="clock num" id="clock" role="timer" hidden></div>
 </section>
+<div class="cards" id="cards" role="group" aria-label="Closed cards" hidden></div>
 <slot />
 <div class="row" style="justify-content:space-between"><h2>Teams</h2><button type="button" class="btn btn-ghost btn-sm" id="sound"></button></div>
 <div class="teams" id="teams"></div>
 <h2>Players to come</h2>
 <div class="chips" id="pool"></div>
-<h2>Auction record</h2>
+<h2 data-draw="Draw record">Auction record</h2>
 <p class="muted">Every step with its time, newest first. Nobody can change or delete it in the app.</p>
-<ol class="record card" id="record" tabindex="0" aria-label="Auction record"></ol>
+<ol class="record card" id="record" tabindex="0" aria-label="Record"></ol>

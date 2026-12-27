@@ -1,8 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import Rupee from '../layouts/Rupee.astro';
-import { DEMO, launch, LAUNCH, PACKS, PLANS, REFUND_DAYS } from '../lib/plans';
+import { DEMO, launch, LAUNCH, PACKS, PARTS, PLANS, REFUND_DAYS } from '../lib/plans';
 const faq = [
+  ['Auction or lucky draw: what is the difference?', 'In an auction every team gets the same pretend money and captains bid for players. In a lucky draw there is no money: captains take turns and open a hidden card, and the player on it joins the team. Both are in the Auction only and the Full tournament plan, for the same price. You choose for each event.'],
   ['What is free?', `Setting up teams, players and rules, and a free demo: a practice auction with your own captains that stops after ${DEMO.players} sold players, and one private tournament with ${DEMO.overs} overs of scoring in each innings. You pay when you start the real auction, or publish the tournament or the scorecards.`],
   ['Can I get my money back?', `Yes, all of it, within ${REFUND_DAYS} days after we approve the payment, if you have not used the plan. After you start the real auction, or publish the tournament or scorecards, there is no refund.`],
   ['Can I practise the whole auction?', 'Yes, after we approve your payment. Then you can run full practice auctions with all players until you start the real one.'],
@@ -13,7 +14,7 @@ const faq = [
   ['Is the money in the auction real?', 'No. Teams bid with pretend rupees. Only the price on this page is real money.'],
 ];
 ---
-<Base title="Pricing" description="One price for one event: full tournament, auction only, or scorecard only. The demo is free." index>
+<Base title="Pricing" description="One price for one event: full tournament, only the teams by auction or lucky draw, or only live scorecards. The demo is free." index>
   <main class="pricing">
     <section class="top"><div class="wrap">
       {launch && <p class="offer" style="margin:0 auto 1.2rem" data-launch>Launch offer until {LAUNCH.last}</p>}
@@ -25,11 +26,19 @@ const faq = [
         {p.id === 'full' && <p class="tag">Complete package</p>}
         <h2>{p.name}</h2>
         <p class="text">{p.text}</p>
+        <p class="best"><span>Choose this if</span> {p.best}</p>
         <p class="price num"><b><Rupee now={p.price} was={p.was} cross /></b> for one event</p>
         {p.ready ? <a class={`btn ${p.id === 'full' ? 'btn-lime' : 'btn-primary'}`} href={`/organiser/pay/?plan=${p.id}`}>Choose {p.name.toLowerCase()}</a> : <p class="soon">Coming soon</p>}
-        <ul class="has">{p.items.map((i) => <li>{i}</li>)}</ul>
+        <ul class="has">{PARTS.map((x) => { const on = (x.in as readonly string[]).includes(p.id); return <li class={on ? '' : 'no'}><b>{x.name}</b><span>{on ? x.short : 'Not in this plan'}</span></li>; })}</ul>
       </li>)}
     </ul>
+    <section class="wrap compare"><h2>Compare the plans</h2>
+      <div class="card scroll" tabindex="0" role="group" aria-label="Compare the plans"><table>
+        <thead><tr><td></td>{PLANS.map((p) => <th scope="col">{p.name}<small class="num"><Rupee now={p.price} was={p.was} /></small></th>)}</tr></thead>
+        {PARTS.map((x) => <tbody><tr class="part"><th scope="rowgroup" colspan="4">{x.name}</th></tr>{x.items.map((i) => <tr><th scope="row">{i}</th>{PLANS.map((p) => <td>{(x.in as readonly string[]).includes(p.id) ? <span class="yes">✓<span class="sr-only">Yes</span></span> : <span class="nope">–<span class="sr-only">No</span></span>}</td>)}</tr>)}</tbody>)}
+        <tbody><tr class="part"><th scope="rowgroup" colspan="4">In every plan</th></tr><tr><th scope="row">Searchable help and PDF guide</th>{PLANS.map(() => <td><span class="yes">✓<span class="sr-only">Yes</span></span></td>)}</tr><tr><th scope="row">Valid for</th>{PLANS.map(() => <td>1 event, within 1 year</td>)}</tr></tbody>
+      </table></div>
+    </section>
     <p class="wrap" id="partner" hidden><span class="practice" style="display:block;margin-top:1.4rem">Your partner code <b></b> is saved. Your discount appears when you pay.</span></p>
     <section class="wrap free turf"><div><h2>You own a turf, or run a club or an association?</h2><p class="muted">Get a free code and earn with every sale, or take a package from <Rupee now={PACKS[0].price} was={PACKS[0].was} /> for {PACKS[0].events} tournaments.</p></div><a class="btn btn-primary" href="/partners/">For partners</a></section>
     <section class="wrap free"><div><h2>Not sure yet? Try it first</h2><p class="muted">Sign in and open the demo: an auction, a tournament and a scorecard with your own teams and players. It costs nothing.</p></div><a class="btn btn-ghost" href="/organiser/demo/">Start the free demo</a></section>
@@ -49,8 +58,10 @@ const faq = [
   .tag { width: fit-content; text-transform: none; letter-spacing: 0; margin: 0 0 1rem; padding: .35rem .8rem; border-radius: 999px; background: var(--lime); color: #0d2404; font-size: .88rem; font-weight: 750; }
   .plans h2 { font-size: 1.6rem; margin: 0; } .text { margin: .4rem 0 0; min-height: 3.2em; } .price { margin: 1rem 0 1.2rem; } .price b { display: block; font-size: clamp(2.4rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -.04em; } .price b :global(s) { margin-left: .5rem; font-size: .5em; font-weight: 600; letter-spacing: 0; opacity: .75; } .full .price b { color: var(--lime); font-size: clamp(2.9rem, 5vw, 4rem); }
   .plans .btn { width: 100%; } .soon { display: grid; place-items: center; min-height: 48px; margin: 0; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-weight: 700; }
-  .has { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: .6rem; } .has li { position: relative; padding-left: 1.6rem; line-height: 1.4; } .has li::before { content: ''; position: absolute; left: .1rem; top: .35em; width: .8rem; height: .4rem; border: solid var(--brand); border-width: 0 0 3px 3px; rotate: -45deg; } .full .has li::before { border-color: var(--lime); }
+  .best { margin: .9rem 0 0; font-weight: 650; min-height: 2.9em; } .best span { display: block; font-size: .85rem; font-weight: 500; opacity: .8; }
+  .has { list-style: none; padding: 1.2rem 0 0; margin: 1.3rem 0 0; border-top: 1px solid var(--line); display: grid; gap: .9rem; } .full .has { border-color: #ffffff40; } .has li { position: relative; padding-left: 1.8rem; line-height: 1.35; } .has span { display: block; font-size: .95rem; opacity: .85; } .has .no { color: var(--muted); } .has li.no::before { border-width: 0 0 3px 0; rotate: 0deg; border-color: currentColor; top: .2em; }
+  .compare { margin-top: clamp(3rem, 6vw, 5rem); } .compare h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); margin-bottom: 1rem; } .compare table { width: 100%; border-collapse: collapse; } .compare :is(td, th) { padding: .7rem 1rem; text-align: center; border-bottom: 1px solid var(--line); font-weight: 500; } .compare tbody th { text-align: left; } .compare thead th { font-weight: 800; font-size: 1.05rem; vertical-align: top; } .compare small { display: block; font-size: .92rem; font-weight: 600; color: var(--muted); } .compare .part th { background: var(--surface-2); font-weight: 800; } .compare tr > :nth-child(2):not([colspan]) { background: #16a34a14; } .yes { color: #15803d; font-weight: 800; font-size: 1.2rem; } .nope { color: var(--muted); } .has li::before { content: ''; position: absolute; left: .1rem; top: .35em; width: .8rem; height: .4rem; border: solid var(--brand); border-width: 0 0 3px 3px; rotate: -45deg; } .full .has li::before { border-color: var(--lime); }
   .free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: clamp(3.5rem, 7vw, 5.5rem); } .free h2, .ask h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); margin-bottom: .5rem; } .free p { margin: 0; font-size: 1.1rem; }
   .ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 2rem; padding-block: clamp(3.5rem, 7vw, 5.5rem); } details { border-bottom: 1px solid var(--line); } summary { padding: 1.1rem 0; font-weight: 700; font-size: 1.1rem; } details p { margin: 0 0 1.2rem; max-width: 60ch; }
-  @media (max-width: 900px) { .plans, .ask { grid-template-columns: minmax(0, 1fr); } .plans > li.card { margin-top: 0; } .text { min-height: 0; } .ask { gap: 0; } }
+  @media (max-width: 900px) { .plans, .ask { grid-template-columns: minmax(0, 1fr); } .plans > li.card { margin-top: 0; } .text, .best { min-height: 0; } .compare :is(td, th) { padding: .55rem .4rem; font-size: .88rem; } .compare thead th { font-size: .85rem; } .compare tbody th { padding-left: .8rem; min-width: 7.5rem; } .ask { gap: 0; } }
 </style>

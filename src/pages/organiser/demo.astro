@@ -5,7 +5,7 @@ import Videos from '../../layouts/Videos.astro';
 import { DEMO, launch } from '../../lib/plans';
 const size = `2 to ${DEMO.teams} teams with ${DEMO.squad} players each (4 teams = ${DEMO.teams * DEMO.squad} players)`;
 const DEMOS = [
-  { id: 'auction', icon: 'trophy', name: 'Auction', text: 'Enter your teams, captains and players. Check the details, then run the auction and bid.',
+  { id: 'auction', icon: 'trophy', name: 'Auction', text: 'Enter your teams, captains and players. Choose auction or lucky draw, check the details, then run it.',
     limits: [size, `Stops after ${DEMO.players} sold players`, 'It cannot become the real auction'] },
   { id: 'tournament', icon: 'chart', name: 'Tournament', text: 'Enter your teams and players, make the fixtures, enter results and see the points table.',
     limits: [size, 'At most 10 matches', `${DEMO.overs} overs in each innings`, 'Private: no public page for guests', 'No helpers'] },

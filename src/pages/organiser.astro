@@ -20,7 +20,7 @@ const money = [
       <div class="gate-side">
         <Scene />
         <h1>Everything for your auction and tournament</h1>
-        <ul><li>Try a short practice auction with your captains for free</li><li>Send every captain a private bidding link</li><li>Turn the sold teams into a tournament</li><li>Invite scorers and co-organisers</li></ul>
+        <ul><li>Try a short practice auction with your captains for free</li><li>Auction or lucky draw: send every captain a private link</li><li>Turn the sold teams into a tournament</li><li>Invite scorers and co-organisers</li></ul>
       </div>
       <div class="gate-main">
       <h2>Organiser sign in</h2>
@@ -39,8 +39,8 @@ const money = [
       <h1 style="margin-top:2rem">Your auctions</h1>
       <ul class="list" id="mine"></ul>
       <div class="card panel locked" id="auctions-locked" hidden><div><b>Auctions are locked</b><p class="muted">Your plan is for scorecards only. The Auction only and Full tournament plans open the player auction. You can try it in the free demo.</p></div><a class="btn btn-lime" href="/organiser/pay/?plan=auction">Unlock auctions</a></div>
-      <div id="auctions-open"><h2>New auction</h2>
-      <form class="card panel row" id="new"><label class="grow" style="flex:1 1 16rem">Auction name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form></div>
+      <div id="auctions-open"><h2>New auction or lucky draw</h2>
+      <form class="card panel row" id="new"><label class="grow" style="flex:1 1 16rem">Name<input name="name" required minlength="3" maxlength="60" /></label><button class="btn btn-primary" style="align-self:end">Create</button></form></div>
       <h1 style="margin-top:3rem">Your tournaments and scorecards</h1>
       <p class="muted">Teams, fixtures, results and points table, with one public link.</p>
       <ul class="list" id="cups"></ul>
@@ -62,22 +62,28 @@ const money = [
       <div class="card panel locked" id="demo" hidden><div><b>Free demo with your own teams</b><div id="steps"></div></div><a class="btn btn-ghost" href="/pricing/">See plans</a></div>
 
       <div id="setup" hidden>
+        <h2>How do the teams get their players?</h2>
+        <form><fieldset class="ways" id="ways"><legend class="sr-only">How do the teams get their players?</legend>
+          <label class="card"><input type="radio" name="way" value="auction" /><span><b>Auction</b><span class="muted">Every team gets the same pretend money. Captains bid, and the highest bid wins the player.</span></span></label>
+          <label class="card"><input type="radio" name="way" value="draw" /><span><b>Lucky draw</b><span class="muted">No money and no bids. Captains take turns and open a hidden card. The player on it joins the team.</span></span></label>
+        </fieldset></form>
         <h2>1. Rules</h2>
         <form class="card panel" id="rules">
           <div class="fields">
             <label>Tournament name<input name="name" required minlength="3" maxlength="60" /></label>
             <div class="f"><label>Date and time (India)<input name="event_at" type="datetime-local" /></label><button type="button" class="info" data-info="event_at" aria-label="About date and time">i</button></div>
-            <div class="f"><label>Seconds after each bid<input name="timer" type="number" inputmode="numeric" min="5" max="60" required /></label><button type="button" class="info" data-info="timer" aria-label="About seconds after each bid">i</button></div>
-            {size.map(([k, l, min, max]) => <div class="f"><label>{l}<input name={k} type="number" inputmode="numeric" min={min} max={max} required data-auto /></label><button type="button" class="info" data-info={k} aria-label={`About ${l}`}>i</button></div>)}
+            <div class="f" data-bids><label>Seconds after each bid<input name="timer" type="number" inputmode="numeric" min="5" max="60" required /></label><button type="button" class="info" data-info="timer" aria-label="About seconds after each bid">i</button></div>
+            {size.map(([k, l, min, max]) => <div class="f" data-bids><label>{l}<input name={k} type="number" inputmode="numeric" min={min} max={max} required data-auto /></label><button type="button" class="info" data-info={k} aria-label={`About ${l}`}>i</button></div>)}
           </div>
-          <h3 style="margin-top:1.2rem">Prices</h3>
+          <p class="muted" id="draw-rule" hidden style="margin:1rem 0">A lucky draw needs no prices. Put the best players in Group A: each group is shared equally, so no team gets all the stars. <a id="draw-rules" target="_blank">Read the rules the captains will see</a></p>
+          <div data-bids><h3 style="margin-top:1.2rem">Prices</h3>
           <p class="muted" style="margin:.2rem 0 .8rem">Set automatically when you change the players, groups or money above. You can still change any price before you save.</p>
           <div class="fields" id="bases" style="margin-bottom:.9rem"></div>
           <div class="fields">
             {money.map(([k, l]) => <div class="f"><label>{l}<input name={k} type="number" inputmode="decimal" min={k === 'step_from' ? 0 : .1} max="100" step="0.1" required data-money /></label><button type="button" class="info" data-info={k} aria-label={`About ${l}`}>i</button></div>)}
           </div>
           <div class="limits" id="limits"></div>
-          <p class="muted">If you change any number, every captain must accept the rules again and needs to open the link once more.</p>
+          <p class="muted">If you change any number, every captain must accept the rules again and needs to open the link once more.</p></div>
           <button class="btn btn-primary">Save rules</button>
         </form>
 
@@ -113,13 +119,13 @@ const money = [
 
       <div id="start-box" hidden>
         <h2>4. Start</h2>
-        <div class="card panel"><p id="start-text" style="margin-top:0">Run a practice first. You can clear it and practise again. The real auction can be run only once.</p>
+        <div class="card panel"><p id="start-text" style="margin-top:0">Run a practice first. You can clear it and practise again. The real one can be run only once.</p>
           <p class="plan" id="plan" hidden></p>
           <div class="row"><button type="button" class="btn btn-ghost" id="practise">Start practice</button><button type="button" class="btn btn-primary" id="go">Start the real auction</button></div></div>
       </div>
 
       <div id="run" hidden>
-        <h2>Auction room</h2>
+        <h2 data-draw="Lucky draw">Auction room</h2>
         <Room>
           <div class="card panel" style="margin-top:.8rem">
             <div class="row">
@@ -128,6 +134,7 @@ const money = [
               <button type="button" class="btn btn-danger btn-sm" id="cancel">Cancel this sale</button>
               <button type="button" class="btn btn-danger btn-sm" id="end" hidden>Clear practice</button>
             </div>
+            <p class="muted" id="draw-help" hidden style="margin:.8rem 0 0">Captains open the cards on their own phones. If a phone fails, use this button: the app then picks a card by chance, and everyone sees that you opened it.</p>
             <div id="for-captain" hidden>
               <p class="muted" style="margin:1rem 0 .4rem">Bid for a captain whose phone has failed. It is shown to everyone as entered by organiser.</p>
               <div class="row" id="bids"></div>
@@ -138,10 +145,10 @@ const money = [
 
       <div id="fix" hidden>
         <h2>Corrections</h2>
-        <p class="muted">Everyone sees each correction in the auction record. <a href="/organiser/help/">Search your problem in Help</a></p>
+        <p class="muted">Everyone sees each correction in the record. <a href="/organiser/help/">Search your problem in Help</a></p>
         <p class="practice" id="fix-wait" hidden>Finish the player on the stage first.</p>
-        <details class="card fixbox" id="fix-late"><summary>Add players who came late</summary><form><p class="muted">They are auctioned with the money the teams still have. A finished auction opens again only for them; all other sales stay.</p><label>One player on each line: name, group, role<textarea name="list" rows="3" required placeholder="Amit Rao, B, Batter"></textarea></label><label>Reason<input name="reason" required minlength="3" maxlength="200" /></label><button class="btn btn-primary btn-sm">Add players</button></form></details>
-        <details class="card fixbox" id="fix-swap"><summary>Replace a player (injured or not coming)</summary><form><p class="muted">The new player gets the same team, group and price.</p><label>Player who leaves<select name="id" required></select></label><div class="fields"><label>New player<input name="name" required minlength="2" maxlength="60" /></label><label>Role<input name="role" maxlength="40" /></label></div><label>Reason<input name="reason" required minlength="3" maxlength="100" /></label><button class="btn btn-primary btn-sm">Replace</button></form></details>
+        <details class="card fixbox" id="fix-late"><summary>Add players who came late</summary><form><p class="muted" data-draw="Their cards are opened by the teams with the fewest players. A finished draw opens again only for them; all teams stay.">They are auctioned with the money the teams still have. A finished auction opens again only for them; all other sales stay.</p><label>One player on each line: name, group, role<textarea name="list" rows="3" required placeholder="Amit Rao, B, Batter"></textarea></label><label>Reason<input name="reason" required minlength="3" maxlength="200" /></label><button class="btn btn-primary btn-sm">Add players</button></form></details>
+        <details class="card fixbox" id="fix-swap"><summary>Replace a player (injured or not coming)</summary><form><p class="muted" data-draw="The new player gets the same team and group.">The new player gets the same team, group and price.</p><label>Player who leaves<select name="id" required></select></label><div class="fields"><label>New player<input name="name" required minlength="2" maxlength="60" /></label><label>Role<input name="role" maxlength="40" /></label></div><label>Reason<input name="reason" required minlength="3" maxlength="100" /></label><button class="btn btn-primary btn-sm">Replace</button></form></details>
         <details class="card fixbox" id="fix-undo"><summary>Undo an older sale</summary><form><p class="muted">The money returns to the team and the player comes up again. For the last sale you can also press Cancel this sale above.</p><label>Sale<select name="id" required></select></label><label>Reason<input name="reason" required minlength="3" maxlength="200" /></label><button class="btn btn-danger btn-sm">Undo this sale</button></form></details>
         <details class="card fixbox" id="fix-name"><summary>Correct a name</summary><form><label>Team or player<select name="id" required></select></label><div class="fields"><label>Name<input name="name" required minlength="2" maxlength="60" /></label><label><span id="extra-label">Role</span><input name="extra" maxlength="60" /></label></div><button class="btn btn-primary btn-sm">Save name</button></form></details>
       </div>

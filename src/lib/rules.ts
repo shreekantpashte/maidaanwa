@@ -1,6 +1,6 @@
 // The auction rules in words. Used by the rules page, the captain's "I accept" screen and docs/RULES.md (npm run rules),
 // always with the numbers of that auction, so the text can never disagree with what the database enforces.
-export type RuleNumbers = { purse: number; max_bid: number; reserve: number; squad: number; bases: number[]; step_low: number; step_from: number; step_high: number; timer: number };
+export type RuleNumbers = { purse: number; max_bid: number; reserve: number; squad: number; bases: number[]; step_low: number; step_from: number; step_high: number; timer: number; draw?: boolean };
 /** Prices and steps that fit any team size (6 to 15 players) and 1 to 10 groups. More players per team = lower prices, so the money lasts.
  *  A team that buys one equal share of every group at base price spends about a third of its money. */
 export function autoRules(purse: number, squad: number, groups: number) {
@@ -17,7 +17,23 @@ export const LANGS = [['en', 'English'], ['hi', 'हिंदी'], ['mr', 'म�
 export type Lang = (typeof LANGS)[number][0];
 
 type Section = { h: string; items: string[] };
+/** Lucky draw: no money, no bids. The same rules as supabase/draw.sql. */
+const DRAW: Record<Lang, Section[]> = {
+  en: [
+    { h: 'How it works', items: ['There is no money and no bidding. Players are on hidden cards, and nobody can see who is on which card: not the captains and not the organiser.', 'The app shuffles the cards when the draw starts.', 'When it is your turn, tap any closed card on your phone. The player on it joins your team at once.'] },
+    { h: 'Fair teams', items: ['Group A is opened first, then B, and so on.', 'The team with the fewest players chooses next. If teams are equal, the app picks the turn by chance.', 'All teams get the same number of players, or one apart, in total and in every group. Each team has 6 to 15 players. Captains are not counted.'] },
+    { h: 'Transparency', items: ['Everyone sees every card, its time and all teams live. Nobody can change or delete the record in the app.', 'An opened card stays. Nobody can draw again to get another player.', 'If a captain’s phone fails, the organiser can open a card for that team. The app then picks the card by chance, and it is shown as “opened by organiser”.', 'Each team’s link works on one phone only. The organiser’s decision is final.'] }],
+  hi: [
+    { h: 'यह कैसे चलता है', items: ['इसमें पैसे और बोली नहीं हैं। खिलाड़ी बंद कार्डों पर हैं, और किस कार्ड पर कौन है यह किसी को नहीं दिखता: न कप्तान को, न आयोजक को।', 'ड्रॉ शुरू होते ही ऐप कार्ड फेंट देता है।', 'अपनी बारी आने पर अपने फ़ोन पर कोई भी बंद कार्ड दबाएँ। उस पर जो खिलाड़ी है, वह तुरंत आपकी टीम में आ जाता है।'] },
+    { h: 'बराबर टीमें', items: ['पहले Group A के कार्ड खुलते हैं, फिर B के, और इसी तरह आगे।', 'जिस टीम में सबसे कम खिलाड़ी हैं, वह पहले चुनती है। टीमें बराबर हों तो बारी ऐप random तय करता है।', 'सभी टीमों को बराबर खिलाड़ी मिलते हैं, ज़्यादा से ज़्यादा एक का फ़र्क, कुल मिलाकर भी और हर Group में भी। हर टीम में 6 से 15 खिलाड़ी। कप्तान इसमें नहीं गिने जाते।'] },
+    { h: 'पारदर्शिता', items: ['हर कार्ड, उसका समय और सभी टीमें सबको लाइव दिखती हैं। ऐप में कोई रिकॉर्ड बदल या मिटा नहीं सकता।', 'खुला हुआ कार्ड नहीं बदलता। दूसरा खिलाड़ी पाने के लिए कोई फिर से कार्ड नहीं खोल सकता।', 'कप्तान का फ़ोन न चले तो आयोजक उस टीम का कार्ड खोल सकता है। तब कार्ड ऐप random चुनता है, और वह "आयोजक ने खोला" लिखकर दिखता है।', 'हर टीम का लिंक सिर्फ़ एक फ़ोन पर चलता है। आयोजक का फ़ैसला अंतिम है।'] }],
+  mr: [
+    { h: 'हे कसे चालते', items: ['यात पैसे आणि बोली नाही. खेळाडू बंद कार्डांवर आहेत, आणि कोणत्या कार्डावर कोण आहे हे कोणालाच दिसत नाही: कर्णधाराला नाही आणि आयोजकालाही नाही.', 'ड्रॉ सुरू होताच ॲप कार्डे मिसळते.', 'तुमची पाळी आल्यावर तुमच्या फोनवर कोणतेही बंद कार्ड दाबा. त्यावरचा खेळाडू लगेच तुमच्या टीममध्ये येतो.'] },
+    { h: 'समान टीम', items: ['आधी Group A ची कार्डे उघडतात, मग B ची, आणि असेच पुढे.', 'ज्या टीममध्ये सर्वात कमी खेळाडू आहेत ती आधी निवडते. टीम समान असतील तर पाळी ॲप random ठरवते.', 'सर्व टीमना समान खेळाडू मिळतात, जास्तीत जास्त एकाचा फरक, एकूण आणि प्रत्येक Group मध्येही. प्रत्येक टीममध्ये 6 ते 15 खेळाडू. कर्णधार यात मोजले जात नाहीत.'] },
+    { h: 'पारदर्शकता', items: ['प्रत्येक कार्ड, त्याची वेळ आणि सर्व टीम सर्वांना लाइव्ह दिसतात. ॲपमध्ये कोणीही नोंद बदलू किंवा पुसू शकत नाही.', 'उघडलेले कार्ड बदलत नाही. दुसरा खेळाडू मिळवण्यासाठी कोणीही पुन्हा कार्ड उघडू शकत नाही.', 'कर्णधाराचा फोन चालला नाही तर आयोजक त्या टीमचे कार्ड उघडू शकतो. तेव्हा कार्ड ॲप random निवडते, आणि ते "आयोजकाने उघडले" असे दिसते.', 'प्रत्येक टीमची लिंक फक्त एकाच फोनवर चालते. आयोजकाचा निर्णय अंतिम आहे.'] }],
+};
 export function rules(n: RuleNumbers, lang: Lang): Section[] {
+  if (n.draw) return DRAW[lang];
   // example: a team that needs `squad` players buys two at the limit
   const left = Math.max(0, n.purse - 2 * n.max_bid), exMax = Math.min(n.max_bid, left - (n.squad - 3) * n.reserve);
   const base = n.bases.map((x, i) => `Group ${'ABCDEFGHIJ'[i]} ${rupees(x, lang)}`).join(', ');

@@ -44,6 +44,14 @@ function room(inv: Invite, key: string) {
     const t = s.teams.find((x) => x.id === inv.team_id);
     if (!t) return say('Your team was removed. Ask the organiser.');
     set('#team', pic('teams', t.id) + esc(t.name));
+    if (s.auction.draw) {                                       // lucky draw: the cards are the buttons
+      const cards = s.cards ?? [], mine = s.auction.draw_team === t.id && cards.length > 0;
+      b.hidden = true; $('#calc-open').hidden = true;
+      $('#why').textContent = mine ? `Your turn. Tap a card.` : s.auction.status === 'finished' ? 'Lucky draw complete' : s.auction.status === 'setup' ? 'The lucky draw has not started' : cards.length ? `${s.teams.find((x) => x.id === s.auction.draw_team)?.name} is choosing a card` : 'All cards are open';
+      $('.bidbar').classList.toggle('turn', mine);
+      for (const c of document.querySelectorAll<HTMLButtonElement>('#cards button')) c.disabled = !mine || sending;
+      return;
+    }
     const l = s.lot, open = l?.status === 'open' && ['practice', 'live'].includes(s.auction.status);
     $('#calc-open').hidden = !open;
     if (open) set('#calc-text', myLimit(s, t));
@@ -71,6 +79,15 @@ function room(inv: Invite, key: string) {
   const enable = () => { b.disabled = sending || amount === null || Date.now() < holdUntil; };
 
   const r = openRoom(inv.code, view);
+  $('#cards').addEventListener('click', async (e) => {
+    const c = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-card]');
+    if (!c || c.disabled || sending) return;
+    sending = true; say(null);
+    for (const x of document.querySelectorAll<HTMLButtonElement>('#cards button')) x.disabled = true;
+    try { await call('draw_card', { p_key: key, p_card: Number(c.dataset.card) }); }
+    catch (err) { say((err as Error).message); }
+    sending = false; await r.load();
+  });
   b.addEventListener('click', async () => {
     if (amount === null) return;
     sending = true; enable(); say(null);
