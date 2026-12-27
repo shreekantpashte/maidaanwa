@@ -144,8 +144,10 @@ export function openRoom(code: string, onState: (s: State) => void, watcher = fa
   }, 200);
 
   soundButton();
-  sb.channel('auction-' + code).on('broadcast', { event: 'changed' }, () => setTimeout(load, watcher ? Math.random() * 300 : 0)).subscribe();
-  setInterval(() => { if (!document.hidden) load(); }, watcher ? 5000 : 2000);   // in case a live message is missed
+  let live = false, turn = 0;
+  sb.channel('auction-' + code).on('broadcast', { event: 'changed' }, () => setTimeout(load, watcher ? Math.random() * 300 : 0)).subscribe((x) => { live = x === 'SUBSCRIBED'; });
+  // in case a live message is missed. Watchers with a good live line ask every 20 seconds: the free database plan has a limit on data
+  setInterval(() => { if (!document.hidden && (!watcher || !live || ++turn % 4 === 0)) load(); }, watcher ? 5000 : 2000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   load();
   return { load, get state() { return state; } };

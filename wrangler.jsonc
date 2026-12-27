@@ -1,0 +1,9 @@
+// Cloudflare: the ready pages in dist, and one small timed job. Vercel ignores this file.
+{
+  "name": "maidaanwa",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./dist", "binding": "PAGES", "not_found_handling": "404-page" },
+  "triggers": { "crons": ["17 */3 * * *"] },
+  "observability": { "enabled": true }
+}

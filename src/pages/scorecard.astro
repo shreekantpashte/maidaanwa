@@ -31,5 +31,5 @@ import Base from '../layouts/Base.astro';
     } catch (e) { say((e as Error).message); }
   }
   if (!code || !id) say('Open this page from the link the organiser shared.');
-  else { load(); setInterval(() => { if (live && !document.hidden) load(); }, 10000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); }); }
+  else { load(); setInterval(() => { if (live && !document.hidden) load(); }, 15000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); }); }
 </script>

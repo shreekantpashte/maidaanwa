@@ -29,6 +29,17 @@ Use new accounts or new projects for everything here. Never share a password, th
    - `PUBLIC_SUPABASE_ANON_KEY` = publishable key
 3. Deploy and copy the website address. If you change a variable later, deploy again.
 
+### Or Cloudflare (its free plan has no rule against a site that sells)
+
+Both can run at the same time with the same database.
+
+1. dash.cloudflare.com → sign up → **Workers & Pages → Create → Import a repository** → connect GitHub and choose the repository.
+2. Project name: `maidaanwa` (it must be the same as in `wrangler.jsonc`). Build command: `npm run build`. Deploy command: `npx wrangler deploy`.
+3. **Build variables**: the same two as above, `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY`. Then deploy.
+4. Open `/connection.json` on the new address. It must show the Project URL, not empty quotes. If it is empty, check step 3 and deploy again.
+5. Supabase → **Authentication → URL Configuration → Redirect URLs**: add `https://YOUR-NEW-ADDRESS/**`.
+6. The next day: the Worker → **Logs**. The timed job runs every 3 hours, so a free database is used every day. It must show no errors.
+
 ## 5. Connect them
 
 Supabase → **Authentication → URL Configuration**:
@@ -53,6 +64,14 @@ Supabase → **Authentication → URL Configuration**:
    Before you sell: fill `SELLER` in `src/data/brand.ts`. The legal pages show it.
 5. Prices are in `src/lib/plans.ts` and in `price_of` in `supabase/payments.sql`. Change both.
 
+## 8. Free plans: what to do every week
+
+1. **Payments admin → Backup → Download backup.** The free database plan makes no backups. Keep the file private. The PDF guides and `private/` are not in it.
+2. Supabase → **Usage**: the free plan has 5 GB of data (egress) each month. Take the paid plan at about 3 GB, at about 5 sales in a month, or before a big paid event.
+3. Read every email from Supabase. It writes before it pauses a project.
+
+To restore: the file brings back every row that was deleted after the backup and changes no other row. Try it on a practice database first.
+
 ## On your own computer, without any account
 
 Run `npm run demo` in one window and `npm run dev` in a second one, both without a `.env` file. Open the address that `npm run dev` shows and add `/organiser/`. The sign-in button works with one click, without a Google account.
@@ -61,6 +80,6 @@ Run `npm run demo` in one window and `npm run dev` in a second one, both without
 
 The answers and the guides are not in this public repository. They are in the folder `private/` on the owner's computer only, so keep a copy of it.
 
-1. `node private/build.mjs` makes `private/run-this.sql`: plan-year.sql, corrections.sql, scoring.sql, free-demo.sql, refunds.sql, partners.sql, demos.sql, listing.sql, records.sql, short-matches.sql, playoffs.sql and all answers. Paste it in the Supabase SQL Editor and run it. Running it again is safe.
+1. `node private/build.mjs` makes `private/run-this.sql`: plan-year.sql, corrections.sql, scoring.sql, free-demo.sql, refunds.sql, partners.sql, demos.sql, listing.sql, records.sql, short-matches.sql, playoffs.sql, backup.sql and all answers. Paste it in the Supabase SQL Editor and run it. Running it again is safe.
 2. In Supabase open **Storage → guides** and upload `private/auction-guide.pdf` and `private/tournament-guide.pdf`. Keep the names and keep the bucket private.
 3. To change an answer: edit `private/topics.txt`, then do step 1 again. For new PDFs run `node private/guide.mjs logo.webp` and upload them again.

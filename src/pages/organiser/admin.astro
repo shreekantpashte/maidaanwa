@@ -21,6 +21,7 @@ import Base from '../../layouts/Base.astro';
         <label>Help contact that customers see<input name="contact" maxlength="60" /></label></div>
         <p class="muted">Signed-in organisers see these three on the payment page.</p>
         <button class="btn btn-primary">Save</button></form>
+      <h2>Backup</h2><p class="muted">Every event, player, score and payment in one file. Do it once a week and after each big event, when no auction or match is running. The file is private: keep it on your computer and send it to nobody.</p><button type="button" class="btn btn-ghost btn-sm" id="backup">Download backup</button>
     </div>
   </main>
 </Base>
@@ -33,6 +34,7 @@ import Base from '../../layouts/Base.astro';
   import { orderRow, type Order, type Plans } from '../../scripts/account';
   import { $, esc, say } from '../../scripts/room';
   import { inr } from '../../lib/plans';
+  import { backupSql } from '../../lib/backup';
   import { contactsCsv, GROUPS, paymentsCsv, revenue, type Lead } from '../../lib/revenue';
   const form = $<HTMLFormElement>('#settings');
   type Partner = { id: number; name: string; kind: string; area: string; phone: string; upi: string | null; address: string | null; map: string | null; code: string; status: 'pending' | 'approved' | 'blocked'; email: string | null; sales: number; wait: number; due: number; paid: number };
@@ -97,6 +99,11 @@ import Base from '../../layouts/Base.astro';
       b.disabled = true;
       try { await call('stop_offers', { p_user: b.dataset.stop }); await load(); say('Saved. Send no more offers to this person', true); } catch (x) { say((x as Error).message); b.disabled = false; }
       $('#alert').scrollIntoView({ block: 'center' });
+    });
+    $('#backup').addEventListener('click', async (e) => {
+      const b = e.target as HTMLButtonElement; b.disabled = true;
+      try { const { sql, count } = await backupSql(call, (t) => { b.textContent = `Reading ${t}…`; }); download(sql, `maidaanwa-backup-${new Date().toLocaleDateString('en-CA')}.sql`); b.textContent = `Saved ${count} rows. Download again`; } catch (x) { say((x as Error).message); b.textContent = 'Download backup'; $('#alert').scrollIntoView({ block: 'center' }); }
+      b.disabled = false;
     });
     $('#leads-csv').addEventListener('click', () => download(contactsCsv(leads), 'maidaanwa-offers.csv'));
     form.addEventListener('submit', async (e) => {
