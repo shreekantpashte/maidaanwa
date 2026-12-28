@@ -10,6 +10,8 @@ import { picture, sameName } from '../lib/pictures';
 import { DEMO } from '../lib/plans';
 import { $, chip, esc, ist, openRoom, pic, review, reviewTeam, reviewWarn, say, set, steps, type Player, type State } from './room';
 
+const count = (n: number) => `${n} player${n === 1 ? '' : 's'}`;
+
 const code = new URLSearchParams(location.search).get('a');
 let room: ReturnType<typeof openRoom>, links: Record<string, string> = {};
 const errText = (e: unknown) => (e as Error).message;
@@ -160,8 +162,10 @@ function manage() {
   onForm('#fix-late form', async (f, d, b) => {
     const { players, errors } = parsePlayers(d.list);
     if (errors.length || !players.length) return say(errors.slice(0, 5).join('. ') || 'Write at least one player');
-    if (!confirm(`Add ${players.length} players? Teams get more places, and the ${room.state!.auction.draw ? 'draw' : 'auction'} opens again for them.`)) return;
-    if (await act(b, 'late_players', { p_players: players, p_reason: d.reason }, room.state!.auction.draw ? 'Players added. The captains can open the new cards' : 'Players added. Press Next player to auction them')) { f.reset(); $('#run').scrollIntoView(); }
+    const low = (n: string) => n.trim().toLowerCase(), twice = players.filter((p, i) => room.state!.players.some((x) => low(x.name) === low(p.name)) || players.findIndex((x) => low(x.name) === low(p.name)) < i);
+    if (twice.length) return say(`Already in the list: ${twice.map((p) => p.name).join(', ')}. If this is another person, add something to the name, for example ${twice[0].name} 2. Nobody was added yet`);
+    if (!confirm(`Add ${count(players.length)}? Teams get more places, and the ${room.state!.auction.draw ? 'draw' : 'auction'} opens again for them.`)) return;
+    if (await act(b, 'late_players', { p_players: players, p_reason: d.reason }, room.state!.auction.draw ? `${count(players.length)} added. The captains can go on opening cards` : `${count(players.length)} added. Press Next player to go on`)) { f.reset(); $('#run').scrollIntoView(); }
   });
   onForm('#fix-swap form', async (f, d, b) => { if (await act(b, 'replace_player', { p_player: Number(d.id), p_name: d.name, p_role: d.role, p_reason: d.reason }, 'Player replaced. Everyone sees it in the record')) f.reset(); });
   onForm('#fix-out form', async (f, d, b) => { if (confirm('Take this card out of the draw? This cannot be undone, but you can add the player again as a late player.') && await act(b, 'player_out', { p_player: Number(d.id), p_reason: d.reason }, 'The card is out. Everyone sees it in the record')) f.reset(); });
@@ -184,7 +188,7 @@ function manage() {
       if (more) await call('save_rules', { p_code: code, ...reprice(squad, groups) });   // a new group needs a price first
       const n = await call<number>('add_players', { p_code: code, p_players: players });
       await refresh();
-      say(`${n} players added${n < players.length ? `. ${players.length - n} were already in the list` : ''}${more && !room.state!.auction.draw ? `. There are now ${groups} groups, so the prices were updated. Check them in the rules` : ''}`, true);
+      say(`${count(n)} added${n < players.length ? `. ${players.length - n} ${players.length - n === 1 ? 'was' : 'were'} already in the list` : ''}${more && !room.state!.auction.draw ? `. There are now ${groups} groups, so the prices were updated. Check them in the rules` : ''}`, true);
       return true;
     } catch (e) { say(errText(e)); return false; } finally { b.disabled = false; }
   };
@@ -247,12 +251,12 @@ function manage() {
   on('#end', (b) => confirm('Clear this practice?') && act(b, 'end_practice'));
   on('#cancel', (b) => { const id = room.state!.lot!.id, reason = prompt('Why? Everyone will see this reason.'); if (reason !== null) act(b, 'cancel_lot', { p_lot: id, p_reason: reason }); });
   on('#csv', () => {
-    const { teams, players } = room.state!;
+    const { teams, players, auction: { draw } } = room.state!;
     const cell = (v: unknown) => { let x = String(v ?? ''); if (/^[=+\-@]/.test(x)) x = `'${x}`; return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
-    const rows = [['Team', 'Captain', 'Player', 'Group', 'Role', 'Price (₹ Lakh)', 'In place of'], ...teams.flatMap((t) => players.filter((p) => p.team_id === t.id).map((p) => [t.name, t.captain, p.name, p.grp, p.role, p.price ? p.price / 10 : 'Draw', p.instead_of]))];
+    const rows = [['Team', 'Captain', 'Player', 'Group', 'Role', ...(draw ? [] : ['Price (₹ Lakh)']), 'In place of'], ...teams.flatMap((t) => players.filter((p) => p.team_id === t.id).map((p) => [t.name, t.captain, p.name, p.grp, p.role, ...(draw ? [] : [p.price ? p.price / 10 : 'Draw']), p.instead_of]))];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
-    a.download = 'auction-teams.csv'; a.click();
+    a.download = draw ? 'draw-teams.csv' : 'auction-teams.csv'; a.click();
   });
   return refresh();
 }
