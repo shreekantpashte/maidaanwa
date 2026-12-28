@@ -15,12 +15,14 @@ const count = (n: number) => `${n} player${n === 1 ? '' : 's'}`;
 const code = new URLSearchParams(location.search).get('a');
 let room: ReturnType<typeof openRoom>, links: Record<string, string> = {};
 const errText = (e: unknown) => (e as Error).message;
+/** An error the organiser must see, also when the button was far down the page. */
+const fail = (msg: string) => { say(msg); $('#alert').scrollIntoView({ block: 'nearest' }); };
 
 /** Run one action with its button locked, then show the result. Returns false if it failed. */
 async function act(b: HTMLButtonElement | null, fn: string, args: Record<string, unknown> = {}, done?: string) {
   if (b) b.disabled = true;
   try { await call(fn, { p_code: code, ...args }); say(done ?? null, true); await refresh(); return true; }
-  catch (e) { say(errText(e)); return false; }
+  catch (e) { fail(errText(e)); return false; }
   finally { if (b) b.disabled = false; if (room.state) view(room.state); }
 }
 async function refresh() { links = await call('team_links', { p_code: code }); await room.load(); }
@@ -161,9 +163,9 @@ function manage() {
   });
   onForm('#fix-late form', async (f, d, b) => {
     const { players, errors } = parsePlayers(d.list);
-    if (errors.length || !players.length) return say(errors.slice(0, 5).join('. ') || 'Write at least one player');
+    if (errors.length || !players.length) return fail(errors.slice(0, 5).join('. ') || 'Write at least one player');
     const low = (n: string) => n.trim().toLowerCase(), twice = players.filter((p, i) => room.state!.players.some((x) => low(x.name) === low(p.name)) || players.findIndex((x) => low(x.name) === low(p.name)) < i);
-    if (twice.length) return say(`Already in the list: ${twice.map((p) => p.name).join(', ')}. If this is another person, add something to the name, for example ${twice[0].name} 2. Nobody was added yet`);
+    if (twice.length) return fail(`Already in the list: ${twice.map((p) => p.name).join(', ')}. If this is another person, add something to the name, for example ${twice[0].name} 2. Nobody was added yet`);
     if (!confirm(`Add ${count(players.length)}? Teams get more places, and the ${room.state!.auction.draw ? 'draw' : 'auction'} opens again for them.`)) return;
     if (await act(b, 'late_players', { p_players: players, p_reason: d.reason }, room.state!.auction.draw ? `${count(players.length)} added. The captains can go on opening cards` : `${count(players.length)} added. Press Next player to go on`)) { f.reset(); $('#run').scrollIntoView(); }
   });
@@ -190,12 +192,12 @@ function manage() {
       await refresh();
       say(`${count(n)} added${n < players.length ? `. ${players.length - n} ${players.length - n === 1 ? 'was' : 'were'} already in the list` : ''}${more && !room.state!.auction.draw ? `. There are now ${groups} groups, so the prices were updated. Check them in the rules` : ''}`, true);
       return true;
-    } catch (e) { say(errText(e)); return false; } finally { b.disabled = false; }
+    } catch (e) { fail(errText(e)); return false; } finally { b.disabled = false; }
   };
   onForm('#add', async (f, d, b) => {
     const { players, errors } = parsePlayers(d.list);
-    if (errors.length) return say(errors.slice(0, 5).join('. ') + (errors.length > 5 ? `. And ${errors.length - 5} more.` : ''));
-    if (!players.length) return say('Write at least one player');
+    if (errors.length) return fail(errors.slice(0, 5).join('. ') + (errors.length > 5 ? `. And ${errors.length - 5} more.` : ''));
+    if (!players.length) return fail('Write at least one player');
     if (await add(players, b)) f.reset();
   });
   again(() => room.state!, add);
